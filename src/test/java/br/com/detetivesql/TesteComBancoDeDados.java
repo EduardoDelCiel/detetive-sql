@@ -1,5 +1,8 @@
 package br.com.detetivesql;
 
+import java.nio.charset.StandardCharsets;
+
+import com.jayway.jsonpath.JsonPath;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
@@ -55,9 +58,34 @@ abstract class TesteComBancoDeDados {
     @Autowired
     MockMvcTester mvc;
 
-    /** Chama o POST /consultas como a tela vai chamar. */
+    private String token;
+
+    /** O token de um jogador cadastrado só para este teste. */
+    String token() {
+        if (token == null) {
+            token = cadastrar("Detetive de Teste");
+        }
+        return token;
+    }
+
+    /** Cadastra um jogador pelo POST /jogadores e devolve o token dele. */
+    String cadastrar(String nome) {
+        MvcTestResult resposta = mvc.post().uri("/jogadores")
+                .contentType(MediaType.APPLICATION_JSON).content(json("nome", nome)).exchange();
+        return JsonPath.read(new String(resposta.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8), "$.token");
+    }
+
+    /** Chama o POST /consultas como a tela vai chamar, com o jogador deste teste. */
     MvcTestResult consultar(String sql) {
-        String corpo = "{\"sql\": \"" + sql.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\"}";
-        return mvc.post().uri("/consultas").contentType(MediaType.APPLICATION_JSON).content(corpo).exchange();
+        return consultar(token(), sql);
+    }
+
+    MvcTestResult consultar(String token, String sql) {
+        return mvc.post().uri("/consultas").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(json("sql", sql)).exchange();
+    }
+
+    static String json(String campo, String valor) {
+        return "{\"" + campo + "\": \"" + valor.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\"}";
     }
 }
