@@ -1,0 +1,27 @@
+# PostgreSQL para desenvolvimento: um servidor com os dois bancos do jogo.
+#   detetive_sistema: jogadores, fases, respostas, progresso e consultas
+#   detetive_caso:    pessoas, acessos, depoimentos e compras
+# As senhas vêm do arquivo .env, que não vai para o GitHub (veja .env.example).
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no arquivo .env}
+      SISTEMA_DB_PASSWORD: ${SISTEMA_DB_PASSWORD:?defina SISTEMA_DB_PASSWORD no arquivo .env}
+      CASO_DB_PASSWORD: ${CASO_DB_PASSWORD:?defina CASO_DB_PASSWORD no arquivo .env}
+    ports:
+      # Só aceita conexões do próprio computador
+      - "127.0.0.1:${POSTGRES_PORTA:-5432}:5432"
+    volumes:
+      - dados-postgres:/var/lib/postgresql
+      # Scripts que o PostgreSQL roda só na primeira subida, com o volume vazio
+      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Testa pela rede (-h) para só ficar pronto depois que os bancos forem criados
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  dados-postgres:

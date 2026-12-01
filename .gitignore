@@ -30,3 +30,6 @@ target/
 .idea/
 *.iml
 .vscode/
+
+# Senhas e configurações locais: ficam só no seu computador
+.env
