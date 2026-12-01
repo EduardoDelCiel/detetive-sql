@@ -20,6 +20,7 @@ class FaseControllerTests extends TesteComBancoDeDados {
                 .hasStatusOk()
                 .bodyJson().isLenientlyEqualTo("""
                         {"terminou": false, "numero": 1, "titulo": "A porta que lembra de tudo", "conceito": "WHERE",
+                         "dicas": [], "totalDeDicas": 4,
                          "tabelas": [{"nome": "acessos",
                                       "descricao": "Cada vez que um crachá encostou numa porta. Não existe registro de saída",
                                       "colunas": [{"nome": "id", "tipo": "integer"},
@@ -77,7 +78,8 @@ class FaseControllerTests extends TesteComBancoDeDados {
                 .params(Sha256.hex(campea)).update();
         assertThat(faseAtual(campea))
                 .hasStatusOk()
-                .bodyJson().isLenientlyEqualTo("{\"terminou\": true, \"numero\": null, \"tabelas\": []}");
+                .bodyJson().isLenientlyEqualTo(
+                        "{\"terminou\": true, \"numero\": null, \"tabelas\": [], \"dicas\": [], \"totalDeDicas\": 0}");
         assertThat(faseAtual(campea)).bodyJson().satisfies(json -> {
             assertThat(json).extractingPath("$.epilogo").asString()
                     .startsWith("Caso encerrado! O culpado é Murilo Tavares").endsWith("Quack.");
