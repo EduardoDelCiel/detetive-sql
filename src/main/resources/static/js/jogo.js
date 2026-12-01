@@ -1,5 +1,6 @@
 // Controla as telas do jogo: abertura, investigação e encerramento.
 import { api, sessao } from './api.js';
+import { criarTerminal } from './terminal.js';
 
 const $ = (seletor) => document.querySelector(seletor);
 
@@ -63,9 +64,43 @@ function recomecar() {
 
 // ---------------------------------------------------------- investigação
 
+const CONSULTA_INICIAL = '-- Escreva sua consulta e aperte Executar\nSELECT *\nFROM acessos\nLIMIT 10;';
+
+const terminal = criarTerminal({ aoExecutar: executarConsulta });
+let consultasFeitas = 0;
+
 async function abrirInvestigacao() {
   $('#hud-agente').textContent = sessao.ler()?.nome ?? '-';
+  if (terminal.vazio()) terminal.escrever(CONSULTA_INICIAL);
   mostrarTela('investigacao');
+}
+
+async function executarConsulta(sql) {
+  const resumo = $('#resumo-resultado');
+  resumo.textContent = 'Executando…';
+  try {
+    const resultado = await api.consultar(sql);
+    resumo.textContent = `${resultado.linhas.length} linha(s)`;
+    contarConsulta();
+  } catch (falha) {
+    if (falha.status === 401) {
+      perderSessao();
+      return;
+    }
+    resumo.textContent = falha.message;
+    if (falha.status === 400) contarConsulta();
+  }
+}
+
+function contarConsulta() {
+  consultasFeitas += 1;
+  $('#hud-consultas').textContent = consultasFeitas;
+}
+
+/** O servidor não reconhece mais o token (o banco foi recriado, por exemplo). */
+function perderSessao() {
+  sessao.esquecer();
+  prepararAbertura('Não encontrei sua investigação. Comece uma nova.');
 }
 
 // ---------------------------------------------------------------- início
