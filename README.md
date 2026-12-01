@@ -39,10 +39,15 @@ Para rodar os testes, com o Docker ligado:
 Com a aplicação rodando, abra <http://localhost:8080>. A tela é feita só com HTML, CSS e JavaScript, sem framework, e fica em `src/main/resources/static`.
 
 1. **Abertura:** a história do caso e o seu nome de detetive.
-2. **Investigação:** o HUD mostra as quatro fases, o tempo e quantas consultas você já fez. O dossiê traz a pista da fase, e os arquivos liberados mostram as tabelas e as colunas que você pode usar. Escreva o SQL no terminal e execute com o botão ou com `Ctrl + Enter`. Tocar no nome de uma tabela ou coluna coloca o nome no terminal, e tocar numa célula do resultado anota o valor na conclusão.
-3. **Caso encerrado:** depois da quarta fase aparecem o epílogo, com a solução do caso, e o seu placar.
+2. **Investigação:** o HUD mostra as quatro fases, o tempo e quantas consultas você já fez. Na primeira vez, a janela "Como jogar" explica os quatro passos, que também aparecem numerados na tela:
+   1. Leia a pista no dossiê. Ao lado dele ficam as tabelas do caso, com as colunas.
+   2. Escreva o SQL no terminal e execute com o botão ou com `Ctrl + Enter`. Enquanto você digita, o terminal sugere comandos, tabelas e colunas: as setas escolhem, e `Enter` ou `Tab` completam. Tocar numa tabela ou coluna também coloca o nome no terminal.
+   3. Veja o resultado. Tocar numa célula anota o valor na resposta.
+   4. Envie a resposta.
+3. **Dicas:** a lâmpada no canto de baixo tem 4 dicas por fase, que abrem uma de cada vez, da mais leve até a resposta. O SQL de uma dica vai para o terminal com um toque.
+4. **Caso encerrado:** depois da quarta fase aparecem o epílogo, com a solução do caso, e o seu placar, com o tempo, as consultas e as dicas usadas.
 
-A investigação fica guardada no navegador. Se você fechar a página ou apertar Sair, dá para continuar depois de onde parou, mas o relógio do caso não para. A tela também funciona no celular.
+A investigação fica guardada no navegador. Se você fechar a página ou apertar Sair, dá para continuar depois de onde parou, mas o relógio do caso não para. A tela tem modo claro e modo escuro: ela começa como o seu sistema e o botão com o sol ou a lua troca. Também funciona no celular.
 
 ## Testar a API
 
@@ -51,9 +56,10 @@ Com a aplicação rodando, dá para jogar pelo Postman, pelo Insomnia ou pelo te
 | Endpoint | O que envia | O que recebe |
 |---|---|---|
 | `POST /jogadores` | `{"nome": "Ana"}` | `{"token": "..."}` |
-| `GET /fases/atual` | o token | a fase atual: número, título, conceito, pista e as tabelas liberadas, com as colunas. Também traz `investigacao`, com o nome do agente, o início, o tempo em segundos e o número de consultas. Depois da última fase, vem `terminou: true` e o `epilogo` |
+| `GET /fases/atual` | o token | a fase atual: número, título, conceito, pista e as tabelas liberadas, com as colunas. Também traz as `dicas` já abertas na fase, o `totalDeDicas` e a `investigacao`, com o nome do agente, o início, o tempo em segundos, o número de consultas e de dicas abertas. Depois da última fase, vem `terminou: true` e o `epilogo` |
 | `POST /consultas` | o token e `{"sql": "..."}` | `{"colunas": [...], "linhas": [[...]], "cortado": false}` |
 | `POST /respostas` | o token e `{"resposta": "..."}` | `{"acertou": true, "terminou": false}` |
+| `POST /dicas` | o token e `{"numero": 1}` | `{"numero": 1, "texto": "...", "consulta": "SELECT ..."}`, uma dica da fase atual |
 
 O token vai no cabeçalho `Authorization: Bearer SEU_TOKEN`. Os erros sempre vêm como `{"erro": "..."}`, com o status 400 (pedido inválido), 401 (sem token válido), 409 (caso já resolvido) ou 503 (servidor ocupado).
 
@@ -85,6 +91,8 @@ E mande a resposta da fase:
 curl -X POST localhost:8080/respostas -H 'Authorization: Bearer SEU_TOKEN' -H 'Content-Type: application/json' -d '{"resposta": "BZ-1234, BZ-5678"}'
 ```
 
+As dicas abrem em ordem, de 1 a 4, sem pular: a 4 é a resposta da fase. Pedir de novo uma dica já aberta devolve a mesma dica, e cada dica aberta fica registrada no banco do sistema.
+
 Cada consulta traz no máximo 200 linhas, e o campo `cortado` diz se havia mais. Consultas que passam de 5 segundos são interrompidas, e resultados com mais de 2 MB são recusados; os limites ficam em `detetive.consultas`, no `application.yml`. Toda consulta e toda resposta ficam registradas no banco do sistema, ligadas ao jogador.
 
 ## Como o SQL do jogador é protegido
@@ -106,7 +114,7 @@ Um único PostgreSQL guarda os dois bancos do jogo, cada um com o seu usuário:
 
 | Banco | Usuário | O que guarda |
 |---|---|---|
-| `detetive_sistema` | `detetive_sistema` | jogadores, fases, respostas, progresso e consultas |
+| `detetive_sistema` | `detetive_sistema` | jogadores, fases, dicas, respostas, progresso e consultas |
 | `detetive_caso` | `detetive_caso` | pessoas, acessos, depoimentos e compras |
 
 Um usuário não consegue se conectar ao banco do outro. Para abrir os bancos no DBeaver, use `localhost`, a porta do `.env` (5432, se você não mudou) e o usuário e a senha de cada banco.
