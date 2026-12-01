@@ -563,6 +563,48 @@ input:focus-visible { outline: none; border-color: var(--destaque); box-shadow: 
 .aviso--erro .aviso__titulo { animation: falhar 1.2s linear infinite; }
 .aviso--fim .aviso__caixa { color: var(--ouro); }
 
+/* ------------------------------------------------- a lâmpada de dicas */
+
+.lampada {
+  font-family: var(--fonte-hud);
+  font-weight: 400;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ouro);
+  background: var(--painel);
+  border: 2px solid var(--ouro);
+  box-shadow: var(--sombra-painel), var(--brilho-ouro);
+  transition: background-color .15s, color .15s, transform .1s;
+}
+.lampada:hover, .lampada[aria-expanded="true"] { color: #2a1d00; background: #ffcf5c; border-color: #ffcf5c; }
+.lampada:active { transform: translateY(1px); }
+.lampada:focus-visible { outline: 2px solid var(--ouro); outline-offset: 3px; }
+.lampada__contador { color: inherit; background: rgba(255, 207, 92, .14); border: 1px solid currentColor; font-size: .85rem; }
+
+/* as dicas vêm num bloco de notas amarelo, como o bilhete do dossiê */
+.painel-dicas {
+  color: var(--nota-tinta);
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 27px, rgba(58, 48, 21, .08) 27px 28px),
+    linear-gradient(180deg, var(--nota), var(--nota-escura));
+  border: 1px solid rgba(58, 48, 21, .25);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .35), 0 2px 6px rgba(0, 0, 0, .25);
+  animation: surgir .18s ease-out;
+}
+.painel-dicas__titulo { font-family: var(--fonte-maquina); font-weight: 400; }
+.painel-dicas__explica { color: #5b4c1e; }
+.dica-item { background: rgba(255, 255, 255, .6); border: 1px solid rgba(58, 48, 21, .15); }
+.dica-item__titulo { font-family: var(--fonte-maquina); font-weight: 400; color: var(--carimbo); }
+.dica-item__texto code { padding: 0 4px; font-size: .9em; color: #0b4f75; background: rgba(255, 255, 255, .75); border-radius: 3px; }
+.dica-item__consulta { color: #e4f6ec; background: #13212b; }
+.dica-item[data-estado="proxima"] { padding: 0; background: none; border: 0; }
+.dica-item[data-estado="fechada"] { color: #6b5c2e; background: none; border: 1px dashed rgba(58, 48, 21, .35); }
+.painel-dicas .botao { color: #1d2a33; background: rgba(255, 255, 255, .65); border-color: rgba(58, 48, 21, .35); box-shadow: none; }
+.painel-dicas .botao:hover { background: #fff; border-color: #1d2a33; }
+.painel-dicas .botao--principal { color: #fff7c2; background: #1d2a33; border-color: #1d2a33; }
+.painel-dicas .botao--principal:hover { color: #fff; background: #0f1a22; }
+.painel-dicas .mensagem--erro { color: var(--carimbo); }
+
 /* --------------------------------------------------------- como jogar */
 
 .dialogo { border-color: var(--borda-forte); box-shadow: 0 24px 60px rgba(0, 0, 0, .4); }

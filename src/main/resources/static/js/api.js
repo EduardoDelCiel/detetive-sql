@@ -75,4 +75,5 @@ export const api = {
   faseAtual: () => pedir('GET', '/fases/atual'),
   consultar: (sql) => pedir('POST', '/consultas', { sql }),
   responder: (resposta) => pedir('POST', '/respostas', { resposta }),
+  abrirDica: (numero) => pedir('POST', '/dicas', { numero }),
 };

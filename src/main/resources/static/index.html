@@ -340,6 +340,22 @@
         </section>
       </div>
     </main>
+
+    <!-- A lâmpada de dicas, no canto de baixo: 4 por fase, da mais fraca até a resposta -->
+    <button type="button" id="botao-dicas" class="lampada" aria-expanded="false" aria-controls="painel-dicas">
+      <svg class="icone" aria-hidden="true"><use href="#icone-lampada"/></svg>
+      Dicas
+      <span id="contador-dicas" class="lampada__contador">0/4</span>
+    </button>
+    <section id="painel-dicas" class="painel-dicas" aria-labelledby="titulo-dicas" hidden>
+      <header class="painel-dicas__topo">
+        <h2 id="titulo-dicas" class="painel-dicas__titulo">Dicas da fase <span id="fase-das-dicas">-</span></h2>
+        <button type="button" id="fechar-dicas" class="painel-dicas__fechar" aria-label="Fechar as dicas">×</button>
+      </header>
+      <p class="painel-dicas__explica">Abra uma de cada vez: a primeira é a mais leve, e a última mostra a resposta.</p>
+      <ol id="lista-dicas" class="lista-dicas"></ol>
+      <p id="erro-dicas" class="mensagem mensagem--erro" role="alert" hidden></p>
+    </section>
   </div>
 
   <!-- Encerramento: o relatório do caso resolvido -->
@@ -358,6 +374,7 @@
         <div><dt>Agente</dt><dd id="placar-agente">-</dd></div>
         <div><dt>Tempo</dt><dd id="placar-tempo">-</dd></div>
         <div><dt>Consultas</dt><dd id="placar-consultas">-</dd></div>
+        <div><dt>Dicas</dt><dd id="placar-dicas">-</dd></div>
       </dl>
       <section id="ranking" class="ranking" hidden></section>
       <button type="button" id="botao-nova-investigacao" class="botao botao--principal">Nova investigação</button>

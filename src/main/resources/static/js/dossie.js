@@ -126,6 +126,7 @@ export function mostrarEncerramento({ investigacao, epilogo }) {
   $('#placar-agente').textContent = investigacao.agente;
   $('#placar-tempo').textContent = formatarDuracao(investigacao.segundos * 1000);
   $('#placar-consultas').textContent = investigacao.consultas;
+  $('#placar-dicas').textContent = investigacao.dicas ?? 0;
   desenharTrilha(CONCEITOS.length + 1);
 }
 

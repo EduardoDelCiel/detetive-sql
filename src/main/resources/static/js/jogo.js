@@ -5,6 +5,7 @@ import { mostrarCarregando, mostrarErro, mostrarResultado } from './resultado.js
 import { formatarDuracao, mostrarEncerramento, mostrarFase } from './dossie.js';
 import { datilografar, semMovimento } from './efeitos.js';
 import { iniciarTema } from './tema.js';
+import { criarDicas } from './dicas.js';
 
 const $ = (seletor) => document.querySelector(seletor);
 
@@ -73,6 +74,14 @@ function recomecar() {
 const CONSULTA_INICIAL = '-- Escreva sua consulta e aperte Executar\nSELECT *\nFROM acessos\nLIMIT 10;';
 
 const terminal = criarTerminal({ aoExecutar: executarConsulta });
+const dicas = criarDicas({
+  aoUsarConsulta: (sql) => {
+    terminal.escrever(sql);
+    trazerParaPerto($('.terminal'));
+  },
+  aoPerderSessao: () => perderSessao(),
+  aoRecarregar: () => carregarFase(),
+});
 let consultasFeitas = 0;
 let relogio = null;
 
@@ -94,12 +103,14 @@ async function carregarFase() {
   $('#hud-consultas').textContent = consultasFeitas;
   if (dados.terminou) {
     pararRelogio();
+    dicas.fechar();
     mostrarEncerramento(dados);
     mostrarTela('encerramento');
     return;
   }
   ligarRelogio(dados.investigacao.segundos);
   mostrarFase(dados, (nome) => terminal.inserir(nome));
+  dicas.mostrar(dados);
   mostrarTela('investigacao');
   mostrarComoJogarNaPrimeiraVez();
 }
@@ -221,9 +232,10 @@ async function executarConsulta(sql) {
   trazerParaPerto($('.resultado'));
 }
 
-/** No celular o resultado fica embaixo do terminal: rola a tela até ele. */
+/** No celular os painéis ficam um embaixo do outro: rola a tela até o painel, se ele estiver fora de vista. */
 function trazerParaPerto(painel) {
-  if (painel.getBoundingClientRect().top > window.innerHeight * 0.6) {
+  const { top } = painel.getBoundingClientRect();
+  if (top < 0 || top > window.innerHeight * 0.6) {
     painel.scrollIntoView({ behavior: semMovimento() ? 'auto' : 'smooth', block: 'start' });
   }
 }
@@ -245,6 +257,7 @@ function contarConsulta() {
 /** O servidor não reconhece mais o token (o banco foi recriado, por exemplo). */
 function perderSessao() {
   pararRelogio();
+  dicas.fechar();
   sessao.esquecer();
   prepararAbertura('Não encontrei sua investigação. Comece uma nova.');
 }
@@ -263,6 +276,7 @@ $('#botao-continuar').addEventListener('click', abrirInvestigacao);
 $('#botao-recomecar').addEventListener('click', recomecar);
 $('#botao-sair').addEventListener('click', () => {
   pararRelogio();
+  dicas.fechar();
   prepararAbertura();
 });
 $('#form-resposta').addEventListener('submit', enviarResposta);
