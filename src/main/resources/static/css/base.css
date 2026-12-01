@@ -221,6 +221,18 @@ input:focus-visible, textarea:focus-visible, .botao:focus-visible, summary:focus
   color: transparent; background: transparent; caret-color: var(--destaque); outline: none;
 }
 .editor__texto::selection { color: transparent; background: rgba(108, 182, 255, .35); }
+/* As sugestões do autocomplete aparecem embaixo do cursor */
+.sugestoes {
+  position: absolute; z-index: 20; min-width: 230px; max-width: min(380px, calc(100% - 8px)); max-height: 236px;
+  overflow-y: auto; margin: 0; padding: 4px; list-style: none;
+  background: var(--painel); border: 1px solid var(--borda); border-radius: var(--raio);
+}
+.sugestao {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 18px;
+  padding: 6px 10px; border-radius: 4px; cursor: pointer; white-space: nowrap;
+}
+.sugestao__texto { font: .94rem var(--fonte-codigo); }
+.sugestao__detalhe { overflow: hidden; text-overflow: ellipsis; font-size: .78rem; color: var(--texto-fraco); }
 .sql-palavra { color: var(--secundaria); }
 .sql-texto { color: var(--ouro); }
 .sql-numero { color: #ff9e64; }

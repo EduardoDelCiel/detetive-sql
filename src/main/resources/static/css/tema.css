@@ -505,6 +505,12 @@ input:focus-visible { outline: none; border-color: var(--destaque); box-shadow: 
 .sql-numero { color: var(--sql-numero); }
 .sql-nome { color: var(--sql-nome); }
 .sql-comentario { color: var(--sql-comentario); font-style: italic; }
+.sugestoes { background: var(--painel); border-color: var(--borda-forte); box-shadow: 0 14px 30px rgba(0, 0, 0, .35); }
+.sugestao { color: var(--texto); }
+.sugestao:hover { background: var(--linha-foco); }
+.sugestao[aria-selected="true"] { background: var(--azul-suave); box-shadow: inset 0 0 0 1px var(--secundaria); }
+.sugestao[aria-selected="true"] .sugestao__texto { color: var(--secundaria); }
+.sugestao__detalhe { color: var(--texto-fraco); }
 .historico summary { font-family: var(--fonte-hud); }
 .historico button:hover { color: var(--destaque); }
 

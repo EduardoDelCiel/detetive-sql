@@ -110,6 +110,7 @@ async function carregarFase() {
   }
   ligarRelogio(dados.investigacao.segundos);
   mostrarFase(dados, (nome) => terminal.inserir(nome));
+  terminal.definirTabelas(dados.tabelas);
   dicas.mostrar(dados);
   mostrarTela('investigacao');
   mostrarComoJogarNaPrimeiraVez();

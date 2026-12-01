@@ -1,4 +1,6 @@
-// O terminal SQL: o editor com cores, o botão Executar e o histórico.
+// O terminal SQL: o editor com cores, as sugestões, o botão Executar e o histórico.
+
+import { criarSugestoes } from './autocompletar.js';
 
 const PALAVRAS = new Set(`
   SELECT FROM WHERE AND OR NOT IN IS NULL JOIN INNER LEFT RIGHT FULL OUTER CROSS ON USING AS
@@ -54,6 +56,7 @@ function guardarHistorico(historico) {
 export function criarTerminal({ aoExecutar }) {
   const campo = document.querySelector('#sql');
   const realce = document.querySelector('#realce');
+  const editor = document.querySelector('.editor');
   const botao = document.querySelector('#botao-executar');
   const caixaDoHistorico = document.querySelector('#historico');
   const listaDoHistorico = document.querySelector('#lista-historico');
@@ -64,8 +67,40 @@ export function criarTerminal({ aoExecutar }) {
     realce.scrollTop = campo.scrollTop;
   }
 
+  /**
+   * Onde está o cursor dentro do editor. A cópia colorida tem as mesmas medidas
+   * do texto: por um instante ela recebe um marcador no lugar do cursor, e
+   * depois volta a ser a cópia colorida.
+   */
+  function medirCursor() {
+    const posicao = campo.selectionStart;
+    const marcador = document.createElement('span');
+    marcador.textContent = '​';
+    realce.replaceChildren(campo.value.slice(0, posicao), marcador, `${campo.value.slice(posicao)}\n`);
+    realce.scrollTop = campo.scrollTop;
+    const cursor = marcador.getBoundingClientRect();
+    const caixa = editor.getBoundingClientRect();
+    atualizarRealce();
+    return { x: cursor.left - caixa.left, y: cursor.bottom - caixa.top };
+  }
+
+  /** Troca um trecho do texto como se o jogador tivesse digitado: o Ctrl+Z continua valendo. */
+  function substituir(inicio, fim, texto) {
+    campo.focus();
+    campo.setSelectionRange(inicio, fim);
+    if (!document.execCommand('insertText', false, texto)) {
+      campo.setRangeText(texto, inicio, fim, 'end');
+      atualizarRealce();
+    }
+  }
+
+  const sugestoes = criarSugestoes({
+    campo, editor, lista: document.querySelector('#sugestoes'), medirCursor, substituir,
+  });
+
   function escrever(sql) {
     campo.value = sql;
+    sugestoes.fechar();
     atualizarRealce();
   }
 
@@ -114,11 +149,20 @@ export function criarTerminal({ aoExecutar }) {
     }
   }
 
-  campo.addEventListener('input', atualizarRealce);
+  campo.addEventListener('input', () => {
+    atualizarRealce();
+    sugestoes.atualizar();
+  });
   campo.addEventListener('scroll', () => {
     realce.scrollTop = campo.scrollTop;
   });
   campo.addEventListener('keydown', (evento) => {
+    // As sugestões abertas ficam com as setas, o Enter, o Tab e o Esc
+    if (sugestoes.teclado(evento)) {
+      evento.preventDefault();
+      evento.stopPropagation();
+      return;
+    }
     if ((evento.ctrlKey || evento.metaKey) && evento.key === 'Enter') {
       evento.preventDefault();
       executar();
@@ -132,5 +176,11 @@ export function criarTerminal({ aoExecutar }) {
 
   atualizarRealce();
   desenharHistorico();
-  return { escrever, inserir, executar, vazio: () => campo.value.trim() === '' };
+  return {
+    escrever,
+    inserir,
+    executar,
+    vazio: () => campo.value.trim() === '',
+    definirTabelas: sugestoes.definirTabelas,
+  };
 }

@@ -289,13 +289,14 @@
               <span class="passo" aria-hidden="true">2</span>
               Escreva o SQL
             </h2>
-            <span class="dica"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> executa</span>
+            <span class="dica"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> executa · <kbd>Tab</kbd> completa</span>
           </header>
           <p class="terminal__conexao">conectado como <b>detetive_jogador</b> · somente leitura</p>
           <div class="editor">
             <pre id="realce" class="editor__realce" aria-hidden="true"></pre>
             <textarea id="sql" class="editor__texto" spellcheck="false" autocapitalize="off" autocomplete="off"
-                      aria-label="Consulta SQL"></textarea>
+                      aria-label="Consulta SQL" aria-autocomplete="list" aria-controls="sugestoes"></textarea>
+            <ul id="sugestoes" class="sugestoes" role="listbox" aria-label="Sugestões" hidden></ul>
           </div>
           <div class="terminal__acoes">
             <button type="button" id="botao-executar" class="botao botao--principal">
