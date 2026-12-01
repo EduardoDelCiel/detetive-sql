@@ -34,6 +34,16 @@ Para rodar os testes, com o Docker ligado:
 ./mvnw test
 ```
 
+## Jogar no navegador
+
+Com a aplicação rodando, abra <http://localhost:8080>. A tela é feita só com HTML, CSS e JavaScript, sem framework, e fica em `src/main/resources/static`.
+
+1. **Abertura:** a história do caso e o seu nome de detetive.
+2. **Investigação:** o HUD mostra as quatro fases, o tempo e quantas consultas você já fez. O dossiê traz a pista da fase, e os arquivos liberados mostram as tabelas e as colunas que você pode usar. Escreva o SQL no terminal e execute com o botão ou com `Ctrl + Enter`. Tocar no nome de uma tabela ou coluna coloca o nome no terminal, e tocar numa célula do resultado anota o valor na conclusão.
+3. **Caso encerrado:** depois da quarta fase aparecem o epílogo, com a solução do caso, e o seu placar.
+
+A investigação fica guardada no navegador. Se você fechar a página ou apertar Sair, dá para continuar depois de onde parou, mas o relógio do caso não para. A tela também funciona no celular.
+
 ## Testar a API
 
 Com a aplicação rodando, dá para jogar pelo Postman, pelo Insomnia ou pelo terminal:
@@ -41,7 +51,7 @@ Com a aplicação rodando, dá para jogar pelo Postman, pelo Insomnia ou pelo te
 | Endpoint | O que envia | O que recebe |
 |---|---|---|
 | `POST /jogadores` | `{"nome": "Ana"}` | `{"token": "..."}` |
-| `GET /fases/atual` | o token | a fase atual: número, título, conceito, pista e as tabelas liberadas, com as colunas |
+| `GET /fases/atual` | o token | a fase atual: número, título, conceito, pista e as tabelas liberadas, com as colunas. Também traz `investigacao`, com o nome do agente, o início, o tempo em segundos e o número de consultas. Depois da última fase, vem `terminou: true` e o `epilogo` |
 | `POST /consultas` | o token e `{"sql": "..."}` | `{"colunas": [...], "linhas": [[...]], "cortado": false}` |
 | `POST /respostas` | o token e `{"resposta": "..."}` | `{"acertou": true, "terminou": false}` |
 
@@ -126,3 +136,10 @@ docker compose down -v
 ```bash
 docker compose up -d
 ```
+
+## Créditos
+
+A tela usa duas fontes livres, com as licenças em `src/main/resources/static/fontes`:
+
+- **Share Tech Mono**, de Carrois Type Design (Ralph du Carrois), sob a SIL Open Font License 1.1.
+- **Special Elite**, de Brian J. Bonislawsky (Astigmatic), sob a Apache License 2.0.
