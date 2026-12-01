@@ -16,6 +16,12 @@ spring:
     hikari:
       pool-name: sistema
 
+  # O Flyway automático do Spring Boot cuidaria do banco do sistema, que só
+  # ganha tabelas na etapa 5. O banco do caso tem o próprio Flyway, criado em
+  # BancoDoCasoConfig, com as migrações em src/main/resources/db/caso.
+  flyway:
+    enabled: false
+
 detetive:
   # Banco do caso: pessoas, acessos, depoimentos e compras.
   # Só é usado por quem pedir explicitamente com @Qualifier("caso").

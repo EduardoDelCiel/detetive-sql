@@ -1,0 +1,44 @@
+package br.com.detetivesql;
+
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.MountableFile;
+
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+/**
+ * Base dos testes que precisam de banco: sobe um PostgreSQL temporário, com a
+ * mesma imagem e o mesmo script do compose.yaml, uma vez só para todos os
+ * testes. Precisa do Docker rodando.
+ */
+@SpringBootTest
+abstract class TesteComBancoDeDados {
+
+    static final String SENHA_SISTEMA = "senha-do-sistema";
+    static final String SENHA_CASO = "senha-do-caso";
+
+    static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine")
+            .withEnv("SISTEMA_DB_PASSWORD", SENHA_SISTEMA)
+            .withEnv("CASO_DB_PASSWORD", SENHA_CASO)
+            .withCopyFileToContainer(
+                    MountableFile.forHostPath("docker/postgres/01-criar-bancos.sh", 0755),
+                    "/docker-entrypoint-initdb.d/01-criar-bancos.sh");
+
+    static {
+        postgres.start();
+    }
+
+    /** As mesmas variáveis do .env, para testar também o application.yml. */
+    @DynamicPropertySource
+    static void conexoes(DynamicPropertyRegistry registry) {
+        registry.add("SISTEMA_DB_URL", () -> url("detetive_sistema"));
+        registry.add("SISTEMA_DB_PASSWORD", () -> SENHA_SISTEMA);
+        registry.add("CASO_DB_URL", () -> url("detetive_caso"));
+        registry.add("CASO_DB_PASSWORD", () -> SENHA_CASO);
+    }
+
+    static String url(String banco) {
+        return "jdbc:postgresql://" + postgres.getHost() + ":" + postgres.getMappedPort(5432) + "/" + banco;
+    }
+}

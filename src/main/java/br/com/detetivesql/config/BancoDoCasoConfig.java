@@ -3,6 +3,7 @@ package br.com.detetivesql.config;
 import javax.sql.DataSource;
 
 import com.zaxxer.hikari.HikariDataSource;
+import org.flywaydb.core.Flyway;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -40,5 +41,18 @@ public class BancoDoCasoConfig {
     @Qualifier("caso")
     JdbcClient casoJdbcClient(@Qualifier("caso") DataSource dataSource) {
         return JdbcClient.create(dataSource);
+    }
+
+    /**
+     * Na subida, cria e atualiza as tabelas e os dados do caso com as
+     * migrações de src/main/resources/db/caso. Cada arquivo roda uma vez só.
+     */
+    @Bean(initMethod = "migrate", defaultCandidate = false)
+    @Qualifier("caso")
+    Flyway casoFlyway(@Qualifier("caso") DataSource dataSource) {
+        return Flyway.configure()
+                .dataSource(dataSource)
+                .locations("classpath:db/caso")
+                .load();
     }
 }
