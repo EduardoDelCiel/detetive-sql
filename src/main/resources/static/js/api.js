@@ -1,0 +1,71 @@
+// Conversa com a API do jogo. O token do jogador vai no cabeçalho Authorization.
+
+const CHAVE = 'detetive-sql:sessao';
+let sessaoEmMemoria = null;
+
+/** O token e o nome do jogador, guardados no navegador para ele continuar depois. */
+export const sessao = {
+  ler() {
+    try {
+      const salva = localStorage.getItem(CHAVE);
+      if (salva) return JSON.parse(salva);
+    } catch {
+      // navegador sem armazenamento local: a sessão fica só nesta aba
+    }
+    return sessaoEmMemoria;
+  },
+  salvar(dados) {
+    sessaoEmMemoria = dados;
+    try {
+      localStorage.setItem(CHAVE, JSON.stringify(dados));
+    } catch {
+      // fica só na memória
+    }
+  },
+  esquecer() {
+    sessaoEmMemoria = null;
+    try {
+      localStorage.removeItem(CHAVE);
+    } catch {
+      // nada a apagar
+    }
+  },
+};
+
+/** Erro devolvido pela API, já com a mensagem para mostrar ao jogador. */
+export class ErroDaApi extends Error {
+  constructor(mensagem, status) {
+    super(mensagem);
+    this.status = status;
+  }
+}
+
+async function pedir(metodo, caminho, corpo) {
+  const cabecalhos = { Accept: 'application/json' };
+  if (corpo !== undefined) cabecalhos['Content-Type'] = 'application/json';
+  const token = sessao.ler()?.token;
+  if (token) cabecalhos.Authorization = `Bearer ${token}`;
+
+  let resposta;
+  try {
+    resposta = await fetch(caminho, {
+      method: metodo,
+      headers: cabecalhos,
+      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+    });
+  } catch {
+    throw new ErroDaApi('Sem conexão com o servidor. Confira se a aplicação está rodando.', 0);
+  }
+  const dados = await resposta.json().catch(() => ({}));
+  if (!resposta.ok) {
+    throw new ErroDaApi(dados.erro ?? `O servidor respondeu com o erro ${resposta.status}.`, resposta.status);
+  }
+  return dados;
+}
+
+export const api = {
+  cadastrar: (nome) => pedir('POST', '/jogadores', { nome }),
+  faseAtual: () => pedir('GET', '/fases/atual'),
+  consultar: (sql) => pedir('POST', '/consultas', { sql }),
+  responder: (resposta) => pedir('POST', '/respostas', { resposta }),
+};

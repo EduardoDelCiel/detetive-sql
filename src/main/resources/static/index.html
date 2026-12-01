@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Detetive SQL · O sumiço do troféu</title>
+  <meta name="description" content="Jogo de investigação: descubra quem levou o Pato de Ouro escrevendo consultas SQL de verdade.">
+  <meta name="theme-color" content="#05080c">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/base.css">
+  <script type="module" src="js/jogo.js"></script>
+</head>
+<body>
+
+  <!-- Abertura: a história do caso e o nome do detetive -->
+  <main id="abertura" class="tela abertura">
+    <div class="abertura__emblema" aria-hidden="true">
+      <svg class="emblema" viewBox="0 0 200 200"><use href="#emblema-caso"/></svg>
+    </div>
+
+    <section class="painel abertura__painel" aria-labelledby="titulo-jogo">
+      <p class="rotulo">Arquivo confidencial · Caso nº 001</p>
+      <h1 id="titulo-jogo" class="titulo-jogo">Detetive <span>SQL</span></h1>
+      <p class="subtitulo">O sumiço do troféu</p>
+
+      <div id="historia" class="historia">
+        <p>Sexta-feira, 13 de novembro de 2026. Última noite do Bug Zero, a maratona de programação mais barulhenta do país.</p>
+        <p>Amanhã, às 10h, a equipe campeã levaria para casa o Pato de Ouro: um patinho de borracha de bronze banhado a ouro, com 4 kg de pura tradição.</p>
+        <p>Às 23h01, na ronda do segurança, o pedestal estava vazio. No lugar do troféu, um patinho de borracha comum e um bilhete: "Quack." A câmera do corredor estava coberta por um adesivo.</p>
+        <p>Mas o prédio lembra de tudo: cada crachá que encosta numa porta, cada compra feita no evento, cada depoimento dado à segurança. Você tem acesso ao banco de dados. Descubra quem levou o pato antes da cerimônia.</p>
+      </div>
+
+      <form id="form-cadastro" class="cadastro" novalidate>
+        <label for="nome">Nome de detetive</label>
+        <div class="prompt">
+          <span aria-hidden="true">&gt;</span>
+          <input id="nome" name="nome" maxlength="30" autocomplete="nickname" placeholder="Digite seu nome" required>
+        </div>
+        <button type="submit" class="botao botao--principal">
+          <svg class="icone" aria-hidden="true"><use href="#icone-lupa"/></svg>
+          Iniciar investigação
+        </button>
+        <p id="erro-cadastro" class="mensagem mensagem--erro" role="alert" hidden></p>
+      </form>
+
+      <div id="retomar" class="retomar" hidden>
+        <p>Investigação em andamento: agente <strong id="retomar-nome"></strong></p>
+        <button type="button" id="botao-continuar" class="botao botao--principal">Continuar investigação</button>
+        <button type="button" id="botao-recomecar" class="botao">Começar do zero</button>
+        <p id="erro-retomar" class="mensagem mensagem--erro" role="alert" hidden></p>
+      </div>
+
+      <p class="abertura__rodape">
+        Escreva SQL de verdade para encontrar o culpado:
+        <code>WHERE</code> · <code>JOIN</code> · subconsultas · <code>GROUP BY</code>
+      </p>
+    </section>
+  </main>
+
+  <!-- Investigação: o HUD, o dossiê da fase, o terminal SQL e a conclusão -->
+  <div id="investigacao" class="tela investigacao" hidden>
+    <header class="hud">
+      <div class="hud__marca">
+        <svg class="icone icone--marca" aria-hidden="true"><use href="#icone-cartola"/></svg>
+        <div>
+          <strong>Detetive SQL</strong>
+          <span>Caso nº 001 · O sumiço do troféu</span>
+        </div>
+      </div>
+      <ol id="trilha" class="trilha" aria-label="Fases do caso"></ol>
+      <dl class="hud__status">
+        <div><dt>Agente</dt><dd id="hud-agente">-</dd></div>
+        <div><dt>Tempo</dt><dd id="hud-tempo">00:00:00</dd></div>
+        <div><dt>Consultas</dt><dd id="hud-consultas">0</dd></div>
+      </dl>
+      <button type="button" id="botao-pausar" class="botao botao--discreto">Pausar</button>
+    </header>
+
+    <main class="mesa">
+      <section class="painel dossie" aria-labelledby="titulo-fase">
+        <header class="painel__topo">
+          <p class="rotulo">
+            <svg class="icone" aria-hidden="true"><use href="#icone-pasta"/></svg>
+            Dossiê · Fase <span id="numero-fase">-</span> de 4
+          </p>
+          <span id="conceito-fase" class="selo" hidden></span>
+        </header>
+        <h2 id="titulo-fase" class="titulo-fase">Abrindo o dossiê…</h2>
+        <div id="pista" class="pista"></div>
+      </section>
+
+      <details class="painel arquivos" open>
+        <summary class="painel__topo">
+          <h2 class="rotulo">
+            <svg class="icone" aria-hidden="true"><use href="#icone-tabela"/></svg>
+            Arquivos liberados
+          </h2>
+        </summary>
+        <p class="dica">Toque no nome de uma tabela ou coluna para colocá-lo no terminal.</p>
+        <div id="esquema" class="esquema"></div>
+      </details>
+
+      <section class="painel terminal" aria-labelledby="titulo-terminal">
+        <header class="painel__topo">
+          <h2 id="titulo-terminal" class="rotulo">
+            <svg class="icone" aria-hidden="true"><use href="#icone-terminal"/></svg>
+            Terminal SQL
+          </h2>
+          <span class="dica"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> executa</span>
+        </header>
+        <div class="editor">
+          <pre id="realce" class="editor__realce" aria-hidden="true"></pre>
+          <textarea id="sql" class="editor__texto" spellcheck="false" autocapitalize="off" autocomplete="off"
+                    aria-label="Consulta SQL"></textarea>
+        </div>
+        <div class="terminal__acoes">
+          <button type="button" id="botao-executar" class="botao botao--principal">
+            <svg class="icone" aria-hidden="true"><use href="#icone-executar"/></svg>
+            Executar
+          </button>
+          <button type="button" id="botao-limpar" class="botao">Limpar</button>
+          <details id="historico" class="historico">
+            <summary>Últimas consultas</summary>
+            <ol id="lista-historico"></ol>
+          </details>
+        </div>
+      </section>
+
+      <section class="painel resultado" aria-labelledby="titulo-resultado">
+        <header class="painel__topo">
+          <h2 id="titulo-resultado" class="rotulo">
+            <svg class="icone" aria-hidden="true"><use href="#icone-lupa"/></svg>
+            Resultado
+          </h2>
+          <span id="resumo-resultado" class="resumo" aria-live="polite"></span>
+        </header>
+        <div id="area-resultado" class="area-resultado">
+          <p class="vazio">Execute uma consulta para ver os registros aqui.</p>
+        </div>
+      </section>
+
+      <section class="painel conclusao" aria-labelledby="titulo-conclusao">
+        <header class="painel__topo">
+          <h2 id="titulo-conclusao" class="rotulo">
+            <svg class="icone" aria-hidden="true"><use href="#icone-digital"/></svg>
+            Sua conclusão
+          </h2>
+        </header>
+        <form id="form-resposta" class="resposta">
+          <label for="resposta" class="visualmente-oculto">Resposta da fase</label>
+          <input id="resposta" name="resposta" maxlength="500" autocomplete="off" placeholder="Digite a resposta da fase">
+          <button type="submit" class="botao botao--principal">Enviar</button>
+        </form>
+        <p class="dica">Toque numa célula do resultado para anotar o valor aqui.</p>
+        <p id="retorno-resposta" class="mensagem" role="status"></p>
+      </section>
+    </main>
+  </div>
+
+  <!-- Encerramento: o caso resolvido -->
+  <main id="encerramento" class="tela encerramento" hidden>
+    <section class="painel encerramento__painel" aria-labelledby="titulo-encerramento">
+      <p class="carimbo" aria-hidden="true">Caso encerrado</p>
+      <svg class="pato-dourado" viewBox="0 0 64 64" aria-hidden="true"><use href="#icone-pato"/></svg>
+      <h1 id="titulo-encerramento" class="titulo-encerramento">Caso resolvido!</h1>
+      <div id="epilogo" class="epilogo"></div>
+      <dl class="placar">
+        <div><dt>Agente</dt><dd id="placar-agente">-</dd></div>
+        <div><dt>Tempo</dt><dd id="placar-tempo">-</dd></div>
+        <div><dt>Consultas</dt><dd id="placar-consultas">-</dd></div>
+      </dl>
+      <section id="ranking" class="ranking" hidden></section>
+      <button type="button" id="botao-nova-investigacao" class="botao botao--principal">Nova investigação</button>
+    </section>
+  </main>
+
+  <!-- Aviso por cima da tela: acerto, erro e fim do caso -->
+  <div id="aviso" class="aviso" role="status" aria-live="assertive" hidden>
+    <div class="aviso__caixa">
+      <p id="aviso-titulo" class="aviso__titulo"></p>
+      <p id="aviso-texto" class="aviso__texto"></p>
+    </div>
+  </div>
+
+</body>
+</html>
