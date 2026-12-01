@@ -44,3 +44,13 @@ detetive:
         pool-name: jogador
         maximum-pool-size: 5
         read-only: true
+        # Se as 5 conexões estiverem ocupadas, espera até 3 segundos por uma
+        connection-timeout: 3000
+        data-source-properties:
+          # O driver recusa resultados com mais de 2 MB
+          maxResultBuffer: 2M
+
+  # Limites do SQL do jogador
+  consultas:
+    maximo-de-linhas: 200
+    tempo-limite: 5s

@@ -30,6 +30,11 @@ GRANT CONNECT ON DATABASE detetive_caso TO detetive_jogador;
 ALTER ROLE detetive_jogador SET default_transaction_read_only = on;
 -- Todos os jogadores usam este usuário: um não pode ver a consulta do outro
 ALTER ROLE detetive_jogador SET track_activities = off;
+-- Limites no próprio banco, além dos que a aplicação já põe
+ALTER ROLE detetive_jogador CONNECTION LIMIT 10;
+ALTER ROLE detetive_jogador SET statement_timeout = '5s';
+ALTER ROLE detetive_jogador SET idle_in_transaction_session_timeout = '10s';
+ALTER ROLE detetive_jogador SET temp_file_limit = '50MB';
 
 -- Nem derrubar a conexão de outro jogador
 \connect detetive_caso

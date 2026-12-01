@@ -42,13 +42,13 @@ Com a aplicação rodando, o `POST /consultas` executa um SQL no banco do caso c
 curl -X POST localhost:8080/consultas -H 'Content-Type: application/json' -d '{"sql": "SELECT nome FROM pessoas ORDER BY nome LIMIT 2"}'
 ```
 
-A resposta traz as colunas e as linhas:
+A resposta traz as colunas, as linhas e se o resultado foi cortado:
 
 ```json
-{"colunas": ["nome"], "linhas": [["Adilson Ferraz"], ["Alice Bastos"]]}
+{"colunas": ["nome"], "linhas": [["Adilson Ferraz"], ["Alice Bastos"]], "cortado": false}
 ```
 
-Se o SQL não puder rodar, a resposta vem com o status 400 e o motivo no campo `erro`.
+Cada resposta traz no máximo 200 linhas, e o campo `cortado` diz se havia mais. Consultas que passam de 5 segundos são interrompidas, e resultados com mais de 2 MB são recusados. Os limites ficam em `detetive.consultas`, no `application.yml`. Se o SQL não puder rodar, a resposta vem com o status 400 e o motivo no campo `erro`.
 
 ## Os dois bancos
 

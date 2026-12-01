@@ -2,6 +2,8 @@ package br.com.detetivesql;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
+
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +39,47 @@ class ConsultaControllerTests extends TesteComBancoDeDados {
                         {"colunas": ["valor", "data_hora", "caro"],
                          "linhas": [[12.00, "2026-11-13 22:41:00", false]]}
                         """);
+    }
+
+    @Test
+    void resultadoGrandeEhCortadoEm200Linhas() {
+        assertThat(consultar("SELECT * FROM acessos"))
+                .hasStatusOk()
+                .bodyJson().satisfies(json -> {
+                    assertThat(json).extractingPath("$.linhas").asArray().hasSize(200);
+                    assertThat(json).extractingPath("$.cortado").isEqualTo(true);
+                });
+        // 4,6 milhões de combinações: o banco para de mandar linhas na 201ª
+        assertThat(consultar("SELECT a.id, b.id FROM acessos a CROSS JOIN acessos b"))
+                .hasStatusOk()
+                .bodyJson().extractingPath("$.linhas").asArray().hasSize(200);
+    }
+
+    @Test
+    void resultadoPequenoNaoEhCortado() {
+        assertThat(consultar("SELECT * FROM pessoas"))
+                .hasStatusOk()
+                .bodyJson().satisfies(json -> {
+                    assertThat(json).extractingPath("$.linhas").asArray().hasSize(74);
+                    assertThat(json).extractingPath("$.cortado").isEqualTo(false);
+                });
+    }
+
+    @Test
+    void consultaDemoradaEhInterrompida() {
+        long inicio = System.nanoTime();
+        assertThat(consultar("SELECT pg_sleep(60)"))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson().extractingPath("$.erro")
+                .isEqualTo("A consulta passou de 5 segundos e foi interrompida.");
+        assertThat(Duration.ofNanos(System.nanoTime() - inicio)).isLessThan(Duration.ofSeconds(8));
+    }
+
+    @Test
+    void valorGiganteEhRecusado() {
+        assertThat(consultar("SELECT repeat('x', 50000000)"))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson().extractingPath("$.erro").asString().startsWith("O resultado ficou grande demais");
     }
 
     @Test
