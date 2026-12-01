@@ -36,25 +36,46 @@ Para rodar os testes, com o Docker ligado:
 
 ## Testar a API
 
-Com a aplicação rodando, dá para testar pelo Postman, pelo Insomnia ou pelo terminal. Primeiro, cadastre um jogador. A resposta traz o token dele:
+Com a aplicação rodando, dá para jogar pelo Postman, pelo Insomnia ou pelo terminal:
+
+| Endpoint | O que envia | O que recebe |
+|---|---|---|
+| `POST /jogadores` | `{"nome": "Ana"}` | `{"token": "..."}` |
+| `GET /fases/atual` | o token | a fase atual: número, título, conceito, pista e as tabelas liberadas, com as colunas |
+| `POST /consultas` | o token e `{"sql": "..."}` | `{"colunas": [...], "linhas": [[...]], "cortado": false}` |
+| `POST /respostas` | o token e `{"resposta": "..."}` | `{"acertou": true, "terminou": false}` |
+
+O token vai no cabeçalho `Authorization: Bearer SEU_TOKEN`. Os erros sempre vêm como `{"erro": "..."}`, com o status 400 (pedido inválido), 401 (sem token válido), 409 (caso já resolvido) ou 503 (servidor ocupado).
+
+Para jogar pelo terminal, cadastre um jogador e guarde o token que vier na resposta:
 
 ```bash
 curl -X POST localhost:8080/jogadores -H 'Content-Type: application/json' -d '{"nome": "Ana"}'
 ```
 
-Os outros endpoints pedem esse token no cabeçalho `Authorization: Bearer`. O `POST /consultas` executa um SQL no banco do caso com o usuário somente leitura. Troque `SEU_TOKEN` pelo token recebido:
+Veja a pista da fase atual, trocando `SEU_TOKEN` pelo token recebido:
+
+```bash
+curl localhost:8080/fases/atual -H 'Authorization: Bearer SEU_TOKEN'
+```
+
+Investigue com SQL:
 
 ```bash
 curl -X POST localhost:8080/consultas -H 'Authorization: Bearer SEU_TOKEN' -H 'Content-Type: application/json' -d '{"sql": "SELECT nome FROM pessoas ORDER BY nome LIMIT 2"}'
 ```
 
-A resposta traz as colunas, as linhas e se o resultado foi cortado:
-
 ```json
 {"colunas": ["nome"], "linhas": [["Adilson Ferraz"], ["Alice Bastos"]], "cortado": false}
 ```
 
-Cada resposta traz no máximo 200 linhas, e o campo `cortado` diz se havia mais. Consultas que passam de 5 segundos são interrompidas, e resultados com mais de 2 MB são recusados. Os limites ficam em `detetive.consultas`, no `application.yml`. Se o SQL não puder rodar, a resposta vem com o status 400 e o motivo no campo `erro`.
+E mande a resposta da fase:
+
+```bash
+curl -X POST localhost:8080/respostas -H 'Authorization: Bearer SEU_TOKEN' -H 'Content-Type: application/json' -d '{"resposta": "BZ-1234, BZ-5678"}'
+```
+
+Cada consulta traz no máximo 200 linhas, e o campo `cortado` diz se havia mais. Consultas que passam de 5 segundos são interrompidas, e resultados com mais de 2 MB são recusados; os limites ficam em `detetive.consultas`, no `application.yml`. Toda consulta e toda resposta ficam registradas no banco do sistema, ligadas ao jogador.
 
 ## Como o SQL do jogador é protegido
 
