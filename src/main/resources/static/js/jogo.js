@@ -4,6 +4,7 @@ import { criarTerminal } from './terminal.js';
 import { mostrarCarregando, mostrarErro, mostrarResultado } from './resultado.js';
 import { formatarDuracao, mostrarEncerramento, mostrarFase } from './dossie.js';
 import { datilografar, semMovimento } from './efeitos.js';
+import { iniciarTema } from './tema.js';
 
 const $ = (seletor) => document.querySelector(seletor);
 
@@ -100,6 +101,30 @@ async function carregarFase() {
   ligarRelogio(dados.investigacao.segundos);
   mostrarFase(dados, (nome) => terminal.inserir(nome));
   mostrarTela('investigacao');
+  mostrarComoJogarNaPrimeiraVez();
+}
+
+// ---------------------------------------------------------- como jogar
+
+const comoJogar = $('#como-jogar');
+const CHAVE_COMO_JOGAR = 'detetive-sql:como-jogar';
+let comoJogarJaApareceu = false;
+
+function abrirComoJogar() {
+  if (!comoJogar.open) comoJogar.showModal();
+}
+
+/** Na primeira investigação deste navegador, explica os 4 passos. */
+function mostrarComoJogarNaPrimeiraVez() {
+  if (comoJogarJaApareceu) return;
+  comoJogarJaApareceu = true;
+  try {
+    if (localStorage.getItem(CHAVE_COMO_JOGAR)) return;
+    localStorage.setItem(CHAVE_COMO_JOGAR, 'visto');
+  } catch {
+    // sem armazenamento local, aparece uma vez a cada vez que a página abre
+  }
+  abrirComoJogar();
 }
 
 /**
@@ -243,6 +268,13 @@ $('#botao-sair').addEventListener('click', () => {
 $('#form-resposta').addEventListener('submit', enviarResposta);
 $('#botao-nova-investigacao').addEventListener('click', novaInvestigacao);
 window.addEventListener('detetive:conexao', (evento) => mostrarConexao(evento.detail.online));
+$('#botao-como-jogar').addEventListener('click', abrirComoJogar);
+iniciarTema();
+
+// A coluna da pista fica parada logo abaixo do HUD, que muda de altura conforme a largura da tela
+new ResizeObserver(([hud]) => {
+  document.documentElement.style.setProperty('--altura-hud', `${Math.round(hud.target.getBoundingClientRect().height)}px`);
+}).observe($('.hud'));
 
 // No celular os arquivos começam fechados, para o terminal ficar perto da pista
 if (telaPequena()) $('.arquivos').open = false;

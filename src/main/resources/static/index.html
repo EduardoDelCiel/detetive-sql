@@ -5,8 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Detetive SQL · O sumiço do troféu</title>
   <meta name="description" content="Jogo de investigação: descubra quem levou o Pato de Ouro escrevendo consultas SQL de verdade.">
-  <meta name="theme-color" content="#05080c">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0d1620">
+  <meta name="color-scheme" content="dark light">
+  <script>
+    // Modo claro ou escuro, aplicado antes de desenhar a página para ela não piscar.
+    // Vale a escolha guardada no navegador; sem escolha, a do sistema (js/tema.js troca).
+    (function () {
+      var tema;
+      try { tema = localStorage.getItem('detetive-sql:tema'); } catch (e) { tema = null; }
+      if (tema !== 'claro' && tema !== 'escuro') {
+        tema = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'escuro';
+      }
+      document.documentElement.dataset.tema = tema;
+    })();
+  </script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fontes/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fontes/special-elite.woff2" as="font" type="font/woff2" crossorigin>
@@ -72,6 +84,22 @@
     <symbol id="icone-sair" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9.5 16.5 5 12l4.5-4.5M5 12h10.5"/>
     </symbol>
+    <symbol id="icone-lampada" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9.2 17.6h5.6M10 20.6h4"/>
+      <path d="M12 2.8a6.2 6.2 0 0 0-3.7 11.2c.8.6 1.1 1.4 1.1 2.2v.4h5.2v-.4c0-.8.4-1.6 1.1-2.2A6.2 6.2 0 0 0 12 2.8Z"/>
+      <path d="M12 6.4a2.8 2.8 0 0 0-2.6 1.9" stroke-width="1.4"/>
+    </symbol>
+    <symbol id="icone-sol" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round">
+      <circle cx="12" cy="12" r="4.2"/>
+      <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>
+    </symbol>
+    <symbol id="icone-lua" viewBox="0 0 24 24" stroke-width="1.8" stroke-linejoin="round">
+      <path d="M20 14.6A8.2 8.2 0 1 1 9.4 4a6.6 6.6 0 0 0 10.6 10.6Z"/>
+    </symbol>
+    <symbol id="icone-ajuda" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17.2h.01"/>
+    </symbol>
     <symbol id="icone-clipe" viewBox="0 0 24 24" stroke-width="1.7" stroke-linecap="round">
       <path d="M10 8v8.5a2 2 0 0 0 4 0v-11a3.5 3.5 0 0 0-7 0V17a5 5 0 0 0 10 0V8"/>
     </symbol>
@@ -94,6 +122,11 @@
 
   <!-- Abertura: a capa do caso, a história e o nome do detetive -->
   <main id="abertura" class="tela abertura">
+    <button type="button" class="botao botao--discreto alternar-tema canto-da-tela" data-alternar-tema>
+      <svg class="icone icone-tema--sol" aria-hidden="true"><use href="#icone-sol"/></svg>
+      <svg class="icone icone-tema--lua" aria-hidden="true"><use href="#icone-lua"/></svg>
+      <span class="alternar-tema__texto">Modo claro</span>
+    </button>
     <div class="abertura__capa">
       <svg class="emblema" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
         <defs>
@@ -192,112 +225,130 @@
   <!-- Investigação: o HUD, o dossiê da fase, o terminal SQL e a conclusão -->
   <div id="investigacao" class="tela investigacao" hidden>
     <header class="hud">
-      <div class="hud__marca">
-        <svg class="icone icone--marca" aria-hidden="true"><use href="#icone-cartola"/></svg>
-        <div>
+      <div class="hud__conteudo">
+        <div class="hud__marca">
+          <svg class="icone icone--marca" aria-hidden="true"><use href="#icone-cartola"/></svg>
           <strong>Detetive SQL</strong>
-          <span>Caso nº 001 · O sumiço do troféu</span>
+        </div>
+        <ol id="trilha" class="trilha" aria-label="Fases do caso"></ol>
+        <dl class="hud__status">
+          <div><dt>Agente</dt><dd id="hud-agente">-</dd></div>
+          <div><dt>Tempo</dt><dd id="hud-tempo">00:00:00</dd></div>
+          <div><dt>Consultas</dt><dd id="hud-consultas">0</dd></div>
+          <div class="hud__conexao"><dt>Conexão</dt><dd id="hud-sinal" data-estado="online">Linha segura</dd></div>
+        </dl>
+        <div class="hud__acoes">
+          <button type="button" id="botao-como-jogar" class="botao botao--icone" title="Como jogar" aria-label="Como jogar">
+            <svg class="icone" aria-hidden="true"><use href="#icone-ajuda"/></svg>
+          </button>
+          <button type="button" class="botao botao--icone alternar-tema" data-alternar-tema>
+            <svg class="icone icone-tema--sol" aria-hidden="true"><use href="#icone-sol"/></svg>
+            <svg class="icone icone-tema--lua" aria-hidden="true"><use href="#icone-lua"/></svg>
+          </button>
+          <button type="button" id="botao-sair" class="botao botao--discreto" aria-label="Sair"
+                  title="Voltar à tela inicial. O relógio do caso continua correndo.">
+            <svg class="icone" aria-hidden="true"><use href="#icone-sair"/></svg>
+            <span class="hud__sair">Sair</span>
+          </button>
         </div>
       </div>
-      <ol id="trilha" class="trilha" aria-label="Fases do caso"></ol>
-      <dl class="hud__status">
-        <div><dt>Agente</dt><dd id="hud-agente">-</dd></div>
-        <div><dt>Tempo</dt><dd id="hud-tempo">00:00:00</dd></div>
-        <div><dt>Consultas</dt><dd id="hud-consultas">0</dd></div>
-        <div class="hud__conexao"><dt>Conexão</dt><dd id="hud-sinal" data-estado="online">Linha segura</dd></div>
-      </dl>
-      <button type="button" id="botao-sair" class="botao botao--discreto"
-              title="Voltar à tela inicial. O relógio do caso continua correndo.">
-        <svg class="icone" aria-hidden="true"><use href="#icone-sair"/></svg>
-        Sair
-      </button>
     </header>
 
+    <!-- À esquerda, o que consultar (a pista e as tabelas); à direita, o trabalho, em passos -->
     <main class="mesa">
-      <section class="painel papel dossie" aria-labelledby="titulo-fase">
-        <svg class="clipe" aria-hidden="true"><use href="#icone-clipe"/></svg>
-        <header class="painel__topo">
-          <p class="rotulo">
-            <svg class="icone" aria-hidden="true"><use href="#icone-pasta"/></svg>
-            Dossiê · Fase <span id="numero-fase">-</span> de 4
-          </p>
-          <span id="conceito-fase" class="selo" hidden></span>
-        </header>
-        <h2 id="titulo-fase" class="titulo-fase">Abrindo o dossiê…</h2>
-        <div id="pista" class="pista"></div>
-      </section>
+      <div class="mesa__lado">
+        <section class="painel papel dossie" aria-labelledby="titulo-fase">
+          <svg class="clipe" aria-hidden="true"><use href="#icone-clipe"/></svg>
+          <header class="painel__topo">
+            <p class="rotulo">
+              <span class="passo" aria-hidden="true">1</span>
+              Leia a pista · Fase <span id="numero-fase">-</span> de 4
+            </p>
+            <span id="conceito-fase" class="selo" hidden></span>
+          </header>
+          <h2 id="titulo-fase" class="titulo-fase">Abrindo o dossiê…</h2>
+          <div id="pista" class="pista"></div>
+        </section>
 
-      <details class="painel arquivos" open>
-        <summary class="painel__topo">
-          <h2 class="rotulo">
-            <svg class="icone" aria-hidden="true"><use href="#icone-tabela"/></svg>
-            Arquivos liberados <span id="contagem-arquivos" class="contagem"></span>
-          </h2>
-        </summary>
-        <p class="dica">Toque no nome de uma tabela ou coluna para colocá-lo no terminal.</p>
-        <div id="esquema" class="esquema"></div>
-      </details>
+        <details class="painel arquivos" open>
+          <summary class="painel__topo">
+            <h2 class="rotulo">
+              <svg class="icone" aria-hidden="true"><use href="#icone-tabela"/></svg>
+              Tabelas do caso <span id="contagem-arquivos" class="contagem"></span>
+            </h2>
+          </summary>
+          <p class="dica">Toque numa tabela ou coluna para colocar o nome no terminal.</p>
+          <div id="esquema" class="esquema"></div>
+        </details>
+      </div>
 
-      <section class="painel terminal" aria-labelledby="titulo-terminal">
-        <header class="painel__topo">
-          <h2 id="titulo-terminal" class="rotulo">
-            <svg class="icone" aria-hidden="true"><use href="#icone-terminal"/></svg>
-            Terminal SQL
-          </h2>
-          <span class="dica"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> executa</span>
-        </header>
-        <p class="terminal__conexao">conectado como <b>detetive_jogador</b> · somente leitura</p>
-        <div class="editor">
-          <pre id="realce" class="editor__realce" aria-hidden="true"></pre>
-          <textarea id="sql" class="editor__texto" spellcheck="false" autocapitalize="off" autocomplete="off"
-                    aria-label="Consulta SQL"></textarea>
-        </div>
-        <div class="terminal__acoes">
-          <button type="button" id="botao-executar" class="botao botao--principal">
-            <svg class="icone" aria-hidden="true"><use href="#icone-executar"/></svg>
-            Executar
-          </button>
-          <button type="button" id="botao-limpar" class="botao">Limpar</button>
-          <details id="historico" class="historico">
-            <summary>Últimas consultas</summary>
-            <ol id="lista-historico"></ol>
-          </details>
-        </div>
-      </section>
+      <div class="mesa__trabalho">
+        <section class="painel terminal" aria-labelledby="titulo-terminal">
+          <header class="painel__topo">
+            <h2 id="titulo-terminal" class="rotulo">
+              <span class="passo" aria-hidden="true">2</span>
+              Escreva o SQL
+            </h2>
+            <span class="dica"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> executa</span>
+          </header>
+          <p class="terminal__conexao">conectado como <b>detetive_jogador</b> · somente leitura</p>
+          <div class="editor">
+            <pre id="realce" class="editor__realce" aria-hidden="true"></pre>
+            <textarea id="sql" class="editor__texto" spellcheck="false" autocapitalize="off" autocomplete="off"
+                      aria-label="Consulta SQL"></textarea>
+          </div>
+          <div class="terminal__acoes">
+            <button type="button" id="botao-executar" class="botao botao--principal">
+              <svg class="icone" aria-hidden="true"><use href="#icone-executar"/></svg>
+              Executar
+            </button>
+            <button type="button" id="botao-limpar" class="botao">Limpar</button>
+            <details id="historico" class="historico">
+              <summary>Últimas consultas</summary>
+              <ol id="lista-historico"></ol>
+            </details>
+          </div>
+        </section>
 
-      <section class="painel resultado" aria-labelledby="titulo-resultado">
-        <header class="painel__topo">
-          <h2 id="titulo-resultado" class="rotulo">
-            <svg class="icone" aria-hidden="true"><use href="#icone-lupa"/></svg>
-            Resultado
-          </h2>
-          <span id="resumo-resultado" class="resumo" aria-live="polite"></span>
-        </header>
-        <div id="area-resultado" class="area-resultado">
-          <p class="vazio">Execute uma consulta para ver os registros aqui.</p>
-        </div>
-      </section>
+        <section class="painel resultado" aria-labelledby="titulo-resultado">
+          <header class="painel__topo">
+            <h2 id="titulo-resultado" class="rotulo">
+              <span class="passo" aria-hidden="true">3</span>
+              Veja o resultado
+            </h2>
+            <span id="resumo-resultado" class="resumo" aria-live="polite"></span>
+          </header>
+          <div id="area-resultado" class="area-resultado">
+            <p class="vazio">Execute uma consulta para ver os registros aqui.</p>
+          </div>
+        </section>
 
-      <section class="painel conclusao" aria-labelledby="titulo-conclusao">
-        <header class="painel__topo">
-          <h2 id="titulo-conclusao" class="rotulo">
-            <svg class="icone" aria-hidden="true"><use href="#icone-digital"/></svg>
-            Sua conclusão
-          </h2>
-        </header>
-        <form id="form-resposta" class="resposta">
-          <label for="resposta" class="visualmente-oculto">Resposta da fase</label>
-          <input id="resposta" name="resposta" maxlength="500" autocomplete="off" placeholder="Digite a resposta da fase">
-          <button type="submit" class="botao botao--principal">Enviar</button>
-        </form>
-        <p class="dica">Toque numa célula do resultado para anotar o valor aqui.</p>
-        <p id="retorno-resposta" class="mensagem" role="status"></p>
-      </section>
+        <section class="painel conclusao" aria-labelledby="titulo-conclusao">
+          <header class="painel__topo">
+            <h2 id="titulo-conclusao" class="rotulo">
+              <span class="passo" aria-hidden="true">4</span>
+              Envie a resposta
+            </h2>
+          </header>
+          <form id="form-resposta" class="resposta">
+            <label for="resposta" class="visualmente-oculto">Resposta da fase</label>
+            <input id="resposta" name="resposta" maxlength="500" autocomplete="off" placeholder="Digite a resposta da fase">
+            <button type="submit" class="botao botao--principal">Enviar</button>
+          </form>
+          <p class="dica">Toque numa célula do resultado para anotar o valor aqui.</p>
+          <p id="retorno-resposta" class="mensagem" role="status"></p>
+        </section>
+      </div>
     </main>
   </div>
 
   <!-- Encerramento: o relatório do caso resolvido -->
   <main id="encerramento" class="tela encerramento" hidden>
+    <button type="button" class="botao botao--discreto alternar-tema canto-da-tela" data-alternar-tema>
+      <svg class="icone icone-tema--sol" aria-hidden="true"><use href="#icone-sol"/></svg>
+      <svg class="icone icone-tema--lua" aria-hidden="true"><use href="#icone-lua"/></svg>
+      <span class="alternar-tema__texto">Modo claro</span>
+    </button>
     <section class="papel encerramento__painel" aria-labelledby="titulo-encerramento">
       <p class="carimbo" aria-hidden="true">Caso encerrado</p>
       <svg class="pato-dourado" viewBox="0 0 64 64" aria-hidden="true"><use href="#icone-pato"/></svg>
@@ -312,6 +363,26 @@
       <button type="button" id="botao-nova-investigacao" class="botao botao--principal">Nova investigação</button>
     </section>
   </main>
+
+  <!-- Como jogar: aparece na primeira investigação e pelo botão de ajuda do HUD -->
+  <dialog id="como-jogar" class="dialogo" aria-labelledby="titulo-como-jogar">
+    <h2 id="titulo-como-jogar" class="dialogo__titulo">Como jogar</h2>
+    <ol class="passos">
+      <li><span class="passo" aria-hidden="true">1</span>
+        <p><strong>Leia a pista.</strong> O dossiê diz o que você precisa descobrir em cada fase.</p></li>
+      <li><span class="passo" aria-hidden="true">2</span>
+        <p><strong>Escreva o SQL</strong> no terminal e clique em Executar. Enquanto você digita, o terminal
+          sugere comandos, tabelas e colunas.</p></li>
+      <li><span class="passo" aria-hidden="true">3</span>
+        <p><strong>Veja o resultado.</strong> Toque numa célula para anotar o valor na resposta.</p></li>
+      <li><span class="passo" aria-hidden="true">4</span>
+        <p><strong>Envie a resposta.</strong> Travou? A lâmpada no canto de baixo tem 4 dicas por fase,
+          e a última mostra a resposta.</p></li>
+    </ol>
+    <form method="dialog">
+      <button type="submit" class="botao botao--principal">Entendi, vamos lá</button>
+    </form>
+  </dialog>
 
   <!-- Aviso por cima da tela: acerto, erro e fim do caso -->
   <div id="aviso" class="aviso" role="status" aria-live="assertive" hidden>

@@ -6,12 +6,16 @@ const $ = (seletor) => document.querySelector(seletor);
 const CONCEITOS = ['WHERE', 'JOIN', 'Subconsultas', 'GROUP BY'];
 const ESTADOS = { concluida: 'concluída', atual: 'em investigação', bloqueada: 'bloqueada' };
 const ICONES_DA_TRILHA = { concluida: 'icone-check', atual: 'icone-lupa', bloqueada: 'icone-cadeado' };
-const TIPOS_CURTOS = new Map([
-  ['character varying', 'varchar'],
-  ['timestamp without time zone', 'timestamp'],
-  ['timestamp with time zone', 'timestamptz'],
-  ['double precision', 'double'],
-]);
+// O tipo de cada coluna em português simples; o tipo do banco fica na dica do botão
+const TIPOS_SIMPLES = [
+  [/^(smallint|integer|bigint|numeric|decimal|real|double precision)/, 'número'],
+  [/^(character varying|varchar|character|char|text)/, 'texto'],
+  [/^timestamp/, 'data e hora'],
+  [/^date$/, 'data'],
+  [/^boolean$/, 'sim ou não'],
+];
+
+const tipoSimples = (tipo) => TIPOS_SIMPLES.find(([padrao]) => padrao.test(tipo))?.[1] ?? tipo;
 
 /** Um dos ícones desenhados no começo do index.html. */
 function icone(nome) {
@@ -79,23 +83,29 @@ function desenharArquivos(tabelas, aoInserir) {
       descricao.textContent = tabela.descricao;
       arquivo.append(descricao);
     }
+    // As colunas lado a lado, em etiquetas que colocam o nome no terminal
     const colunas = document.createElement('ul');
+    colunas.className = 'colunas';
     for (const coluna of tabela.colunas) {
       const item = document.createElement('li');
-      item.className = 'coluna';
-      const tipo = document.createElement('span');
-      tipo.className = 'coluna__tipo';
-      tipo.textContent = TIPOS_CURTOS.get(coluna.tipo) ?? coluna.tipo;
-      item.append(botaoQueInsere(coluna.nome, 'inserir', aoInserir), tipo);
-      if (coluna.descricao) {
-        const descricao = document.createElement('span');
-        descricao.className = 'coluna__descricao';
-        descricao.textContent = coluna.descricao;
-        item.append(descricao);
-      }
+      const botao = botaoQueInsere(coluna.nome, 'coluna', aoInserir);
+      const tipo = document.createElement('small');
+      tipo.textContent = tipoSimples(coluna.tipo);
+      botao.append(tipo);
+      botao.title = `Colocar "${coluna.nome}" no terminal (tipo ${coluna.tipo})`;
+      item.append(botao);
       colunas.append(item);
     }
     arquivo.append(colunas);
+    // O que significam os valores de algumas colunas
+    for (const coluna of tabela.colunas.filter(({ descricao }) => descricao)) {
+      const nota = document.createElement('p');
+      nota.className = 'coluna__nota';
+      const nome = document.createElement('code');
+      nome.textContent = coluna.nome;
+      nota.append(nome, `: ${coluna.descricao}`);
+      arquivo.append(nota);
+    }
     return arquivo;
   }));
 }
