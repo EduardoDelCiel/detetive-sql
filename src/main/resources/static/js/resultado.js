@@ -56,7 +56,11 @@ export function mostrarResultado({ colunas, linhas, cortado }, milissegundos, ao
   corpo.title = 'Toque numa célula para anotar o valor na conclusão';
   corpo.addEventListener('click', (evento) => {
     const celula = evento.target.closest('td');
-    if (celula && !celula.classList.contains('nulo')) aoEscolherValor(celula.textContent);
+    if (!celula || celula.classList.contains('nulo')) return;
+    aoEscolherValor(celula.textContent);
+    celula.classList.remove('anotada');
+    void celula.offsetWidth; // tirar e pôr a classe de novo reinicia o brilho
+    celula.classList.add('anotada');
   });
 
   const partes = cortado

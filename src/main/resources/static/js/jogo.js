@@ -3,6 +3,7 @@ import { api, sessao } from './api.js';
 import { criarTerminal } from './terminal.js';
 import { mostrarCarregando, mostrarErro, mostrarResultado } from './resultado.js';
 import { formatarDuracao, mostrarEncerramento, mostrarFase } from './dossie.js';
+import { datilografar, semMovimento } from './efeitos.js';
 
 const $ = (seletor) => document.querySelector(seletor);
 
@@ -21,6 +22,8 @@ function mostrarMensagem(elemento, texto) {
   elemento.textContent = texto;
   elemento.hidden = !texto;
 }
+
+const telaPequena = () => window.matchMedia('(max-width: 640px)').matches;
 
 // ------------------------------------------------------------- abertura
 
@@ -153,10 +156,11 @@ async function enviarResposta(evento) {
   }
 }
 
-/** Mostra o aviso por cima da tela e espera ele sumir. */
+/** Mostra o aviso por cima da tela e espera ele sumir. A barra do aviso enche nesse tempo. */
 function mostrarAviso(tipo, titulo, texto, duracao = 1800) {
   const aviso = $('#aviso');
   aviso.className = `aviso aviso--${tipo}`;
+  aviso.style.setProperty('--duracao', `${duracao}ms`);
   $('#aviso-titulo').textContent = titulo;
   $('#aviso-texto').textContent = texto;
   aviso.hidden = false;
@@ -189,6 +193,14 @@ async function executarConsulta(sql) {
     mostrarErro(falha.message);
     if (falha.status === 400) contarConsulta();
   }
+  trazerParaPerto($('.resultado'));
+}
+
+/** No celular o resultado fica embaixo do terminal: rola a tela até ele. */
+function trazerParaPerto(painel) {
+  if (painel.getBoundingClientRect().top > window.innerHeight * 0.6) {
+    painel.scrollIntoView({ behavior: semMovimento() ? 'auto' : 'smooth', block: 'start' });
+  }
 }
 
 /** Acrescenta o valor da célula tocada à resposta, separado por vírgula, sem repetir. */
@@ -212,6 +224,13 @@ function perderSessao() {
   prepararAbertura('Não encontrei sua investigação. Comece uma nova.');
 }
 
+/** O sinal do HUD: verde enquanto o servidor responde, vermelho quando a conexão cai. */
+function mostrarConexao(online) {
+  const sinal = $('#hud-sinal');
+  sinal.dataset.estado = online ? 'online' : 'offline';
+  sinal.textContent = online ? 'Linha segura' : 'Sem sinal';
+}
+
 // ---------------------------------------------------------------- início
 
 $('#form-cadastro').addEventListener('submit', cadastrar);
@@ -223,4 +242,9 @@ $('#botao-sair').addEventListener('click', () => {
 });
 $('#form-resposta').addEventListener('submit', enviarResposta);
 $('#botao-nova-investigacao').addEventListener('click', novaInvestigacao);
+window.addEventListener('detetive:conexao', (evento) => mostrarConexao(evento.detail.online));
+
+// No celular os arquivos começam fechados, para o terminal ficar perto da pista
+if (telaPequena()) $('.arquivos').open = false;
 prepararAbertura();
+datilografar($('#historia'), $('#botao-pular'));

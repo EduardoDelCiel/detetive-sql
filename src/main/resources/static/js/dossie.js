@@ -5,12 +5,24 @@ const $ = (seletor) => document.querySelector(seletor);
 
 const CONCEITOS = ['WHERE', 'JOIN', 'Subconsultas', 'GROUP BY'];
 const ESTADOS = { concluida: 'concluída', atual: 'em investigação', bloqueada: 'bloqueada' };
+const ICONES_DA_TRILHA = { concluida: 'icone-check', atual: 'icone-lupa', bloqueada: 'icone-cadeado' };
 const TIPOS_CURTOS = new Map([
   ['character varying', 'varchar'],
   ['timestamp without time zone', 'timestamp'],
   ['timestamp with time zone', 'timestamptz'],
   ['double precision', 'double'],
 ]);
+
+/** Um dos ícones desenhados no começo do index.html. */
+function icone(nome) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'icone');
+  svg.setAttribute('aria-hidden', 'true');
+  const uso = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  uso.setAttribute('href', `#${nome}`);
+  svg.append(uso);
+  return svg;
+}
 
 function paragrafos(texto) {
   return texto.split(/\n\s*\n/).map((trecho) => {
@@ -30,7 +42,7 @@ export function desenharTrilha(atual) {
     item.setAttribute('aria-label', `Fase ${numero}, ${conceito}: ${ESTADOS[estado]}`);
     if (estado === 'atual') item.setAttribute('aria-current', 'step');
     const rotulo = document.createElement('b');
-    rotulo.textContent = String(numero).padStart(2, '0');
+    rotulo.append(String(numero).padStart(2, '0'), icone(ICONES_DA_TRILHA[estado]));
     const nome = document.createElement('span');
     nome.textContent = conceito;
     item.append(rotulo, nome);
@@ -54,10 +66,13 @@ export function mostrarFase(fase, aoInserir) {
 }
 
 function desenharArquivos(tabelas, aoInserir) {
+  $('#contagem-arquivos').textContent = `(${tabelas.length})`;
   $('#esquema').replaceChildren(...tabelas.map((tabela) => {
     const arquivo = document.createElement('article');
     arquivo.className = 'tabela-esquema';
-    arquivo.append(botaoQueInsere(tabela.nome, 'inserir inserir--tabela', aoInserir));
+    const nome = botaoQueInsere(tabela.nome, 'inserir inserir--tabela', aoInserir);
+    nome.prepend(icone('icone-tabela'));
+    arquivo.append(nome);
     if (tabela.descricao) {
       const descricao = document.createElement('p');
       descricao.className = 'tabela-esquema__descricao';

@@ -40,6 +40,11 @@ export class ErroDaApi extends Error {
   }
 }
 
+/** Avisa a tela quando a conexão com o servidor cai ou volta: o HUD mostra isso. */
+function avisarConexao(online) {
+  window.dispatchEvent(new CustomEvent('detetive:conexao', { detail: { online } }));
+}
+
 async function pedir(metodo, caminho, corpo) {
   const cabecalhos = { Accept: 'application/json' };
   if (corpo !== undefined) cabecalhos['Content-Type'] = 'application/json';
@@ -54,8 +59,10 @@ async function pedir(metodo, caminho, corpo) {
       body: corpo === undefined ? undefined : JSON.stringify(corpo),
     });
   } catch {
+    avisarConexao(false);
     throw new ErroDaApi('Sem conexão com o servidor. Confira se a aplicação está rodando.', 0);
   }
+  avisarConexao(true);
   const dados = await resposta.json().catch(() => ({}));
   if (!resposta.ok) {
     throw new ErroDaApi(dados.erro ?? `O servidor respondeu com o erro ${resposta.status}.`, resposta.status);

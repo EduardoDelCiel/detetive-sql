@@ -39,8 +39,12 @@ kbd { font-size: .8em; padding: 1px 5px; border: 1px solid var(--borda); border-
 }
 .tela { min-height: 100vh; }
 
-/* Ícones: desenhados em tema.css (símbolos SVG); aqui só o tamanho */
-.icone { width: 1.1em; height: 1.1em; flex: none; vertical-align: -0.15em; fill: none; stroke: currentColor; }
+/* Ícones: os símbolos SVG ficam no começo do index.html; aqui só o tamanho */
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.icone, .clipe, .marca-digital { fill: none; stroke: currentColor; }
+.icone { width: 1.1em; height: 1.1em; flex: none; vertical-align: -0.15em; }
+.clipe { position: absolute; top: -18px; left: 14px; width: 44px; height: 44px; pointer-events: none; }
+.marca-digital { position: absolute; right: 12px; bottom: 12px; width: 96px; height: 96px; opacity: .08; pointer-events: none; }
 
 /* Painéis */
 .painel {
@@ -88,14 +92,29 @@ input:focus-visible, textarea:focus-visible, .botao:focus-visible, summary:focus
 .mensagem--erro { color: var(--perigo); }
 .mensagem--sucesso { color: var(--sucesso); }
 
-/* Abertura */
-.abertura { display: grid; place-items: center; align-content: center; gap: 24px; padding: 32px 16px; }
-.abertura__emblema { width: min(190px, 48vw); aspect-ratio: 1; }
-.emblema { width: 100%; height: 100%; }
-.abertura__painel { width: min(720px, 100%); display: grid; gap: 18px; }
+/* Abertura: a capa do caso e, ao lado (embaixo, no celular), a ficha e o acesso */
+.abertura {
+  display: grid; align-content: center; justify-items: center; gap: 28px;
+  width: min(1180px, 100%); margin: 0 auto; padding: 32px 16px;
+}
+.abertura__capa { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.emblema { width: min(250px, 56vw); height: auto; aspect-ratio: 1; }
+.abertura__arquivo { display: grid; gap: 22px; width: min(680px, 100%); }
+@media (min-width: 960px) {
+  .abertura { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; gap: 56px; padding: 40px 32px; }
+  .abertura__arquivo { width: 100%; }
+}
 .titulo-jogo { font: 700 clamp(2.3rem, 8vw, 3.8rem)/1.05 var(--fonte-titulo); }
 .subtitulo { font-size: 1.25rem; color: var(--ouro); }
+.ficha, .acesso { position: relative; display: grid; gap: 14px; }
+.ficha { padding: 26px 22px 18px; }
+.ficha__topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-left: 30px; }
 .historia { display: grid; gap: 12px; }
+.pular {
+  justify-self: end; padding: 4px 0; font: inherit; font-size: .85rem; color: inherit;
+  background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+}
+.acesso__topo { display: flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 600; }
 .cadastro { display: grid; gap: 10px; }
 .cadastro label { font-weight: 600; }
 .prompt { display: flex; align-items: center; gap: 10px; }
@@ -105,7 +124,7 @@ input:focus-visible, textarea:focus-visible, .botao:focus-visible, summary:focus
 
 /* Investigação: HUD */
 .hud {
-  position: sticky; top: 0; z-index: 10;
+  position: relative; z-index: 10;
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px;
   padding: 10px 16px; background: var(--painel); border-bottom: 1px solid var(--borda);
 }
@@ -130,12 +149,13 @@ input:focus-visible, textarea:focus-visible, .botao:focus-visible, summary:focus
 /* Investigação: a mesa com os painéis */
 .mesa { display: grid; gap: 16px; padding: 16px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1000px) {
+  .hud { position: sticky; top: 0; }  /* no celular o HUD rola junto e não toma a tela */
   .mesa {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     grid-template-areas:
       "dossie    terminal"
-      "arquivos  resultado"
-      "conclusao resultado";
+      "conclusao resultado"
+      "arquivos  resultado";
     align-items: start;
   }
   .dossie { grid-area: dossie; }
@@ -144,6 +164,7 @@ input:focus-visible, textarea:focus-visible, .botao:focus-visible, summary:focus
   .resultado { grid-area: resultado; }
   .conclusao { grid-area: conclusao; }
 }
+.dossie .painel__topo { padding-left: 30px; }  /* espaço para o clipe */
 .titulo-fase { font: 700 1.45rem/1.2 var(--fonte-titulo); margin-bottom: 12px; }
 .pista { display: grid; gap: 10px; }
 .pista__dica { padding: 10px 12px; border-left: 3px solid var(--ouro); background: var(--painel-forte); font-size: .92rem; }
@@ -152,6 +173,7 @@ input:focus-visible, textarea:focus-visible, .botao:focus-visible, summary:focus
 .arquivos > summary { list-style: none; cursor: pointer; }
 .arquivos > summary::-webkit-details-marker { display: none; }
 .arquivos:not([open]) > summary { margin-bottom: 0; }
+.contagem { font-weight: 400; letter-spacing: 0; }
 .esquema { display: grid; gap: 10px; margin-top: 10px; }
 .tabela-esquema { border: 1px solid var(--borda); border-radius: var(--raio); padding: 10px 12px; }
 .tabela-esquema__descricao { font-size: .82rem; color: var(--texto-fraco); margin: 2px 0 8px; }
@@ -166,6 +188,7 @@ input:focus-visible, textarea:focus-visible, .botao:focus-visible, summary:focus
 .inserir--tabela { font-weight: 700; font-size: .95rem; }
 
 /* Terminal SQL: o texto fica transparente sobre a cópia colorida */
+.terminal__conexao { margin: -4px 0 10px; font: .78rem var(--fonte-codigo); color: var(--texto-fraco); }
 .editor { position: relative; background: var(--fundo); border: 1px solid var(--borda); border-radius: var(--raio); }
 .editor__realce, .editor__texto {
   margin: 0; padding: 12px 14px; border: 0;
@@ -226,10 +249,11 @@ input:focus-visible, textarea:focus-visible, .botao:focus-visible, summary:focus
 .aviso__titulo { font: 700 1.4rem var(--fonte-codigo); letter-spacing: .08em; text-transform: uppercase; }
 .aviso--erro .aviso__titulo { color: var(--perigo); }
 .aviso--acerto .aviso__titulo { color: var(--sucesso); }
+.aviso__barra { height: 3px; background: currentColor; }
 
 /* Encerramento */
 .encerramento { display: grid; place-items: center; padding: 32px 16px; }
-.encerramento__painel { width: min(760px, 100%); display: grid; gap: 18px; text-align: center; position: relative; }
+.encerramento__painel { width: min(760px, 100%); display: grid; gap: 18px; padding: 32px 28px; text-align: center; position: relative; }
 .carimbo { justify-self: center; font: 700 1rem var(--fonte-codigo); letter-spacing: .2em; text-transform: uppercase; color: var(--perigo); }
 .pato-dourado { width: 120px; height: 120px; justify-self: center; color: var(--ouro); }
 .titulo-encerramento { font: 700 clamp(1.8rem, 6vw, 2.6rem)/1.1 var(--fonte-titulo); }
@@ -242,6 +266,10 @@ input:focus-visible, textarea:focus-visible, .botao:focus-visible, summary:focus
 
 /* Telas pequenas */
 @media (max-width: 640px) {
+  .abertura { padding: 24px 12px; gap: 22px; }
+  .emblema { width: min(170px, 46vw); }
+  .ficha { padding: 24px 16px 16px; }
+  .encerramento__painel { padding: 28px 16px; }
   .hud { padding: 8px 12px; gap: 8px 14px; }
   .hud__marca span { display: none; }
   .hud__status { gap: 12px; }
