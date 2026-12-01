@@ -44,7 +44,7 @@ Com a aplicação rodando, abra <http://localhost:8080>. A tela é feita só com
    2. Escreva o SQL no terminal e execute com o botão ou com `Ctrl + Enter`. Enquanto você digita, o terminal sugere comandos, tabelas e colunas: as setas escolhem, e `Enter` ou `Tab` completam. Tocar numa tabela ou coluna também coloca o nome no terminal.
    3. Veja o resultado. Tocar numa célula anota o valor na resposta.
    4. Envie a resposta.
-3. **Dicas:** a lâmpada no canto de baixo tem 4 dicas por fase, que abrem uma de cada vez, da mais leve até a resposta. O SQL de uma dica vai para o terminal com um toque.
+3. **Dicas:** a lâmpada no canto de baixo, à direita, tem 4 dicas por fase, que abrem uma de cada vez, da mais leve até a resposta. O SQL de uma dica vai para o terminal com um toque.
 4. **Caso encerrado:** depois da quarta fase aparecem o epílogo, com a solução do caso, e o seu placar, com o tempo, as consultas e as dicas usadas.
 
 A investigação fica guardada no navegador. Se você fechar a página ou apertar Sair, dá para continuar depois de onde parou, mas o relógio do caso não para. A tela tem modo claro e modo escuro: ela começa como o seu sistema e o botão com o sol ou a lua troca. Também funciona no celular.
