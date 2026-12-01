@@ -33,7 +33,6 @@
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
-            <scope>runtime</scope>
         </dependency>
         <!-- Cria e atualiza as tabelas a partir dos arquivos SQL em src/main/resources/db -->
         <dependency>

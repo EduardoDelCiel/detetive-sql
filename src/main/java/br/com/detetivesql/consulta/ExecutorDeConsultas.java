@@ -26,19 +26,19 @@ public class ExecutorDeConsultas {
 
     private final DataSource jogador;
     private final LimitesDasConsultas limites;
+    private final ValidadorDeSql validador;
     private final TradutorDeErros tradutor;
 
     ExecutorDeConsultas(@Qualifier("jogador") DataSource jogador, LimitesDasConsultas limites,
-            TradutorDeErros tradutor) {
+            ValidadorDeSql validador, TradutorDeErros tradutor) {
         this.jogador = jogador;
         this.limites = limites;
+        this.validador = validador;
         this.tradutor = tradutor;
     }
 
     public ResultadoDaConsulta executar(String sql) {
-        if (sql == null || sql.isBlank()) {
-            throw new ConsultaRecusadaException("Escreva uma consulta SQL.");
-        }
+        String comandoDoJogador = validador.validar(sql);
         try (Connection conexao = jogador.getConnection()) {
             conexao.setAutoCommit(false);
             try (Statement comando = conexao.createStatement()) {
@@ -48,7 +48,7 @@ public class ExecutorDeConsultas {
                 comando.setQueryTimeout((int) limites.tempoLimite().toSeconds() + 1);
                 // Uma linha além do limite, só para saber se o resultado foi cortado
                 comando.setMaxRows(limites.maximoDeLinhas() + 1);
-                if (!comando.execute(sql)) {
+                if (!comando.execute(comandoDoJogador)) {
                     throw new ConsultaRecusadaException("O comando rodou, mas não devolveu nenhuma tabela.");
                 }
                 try (ResultSet resultado = comando.getResultSet()) {

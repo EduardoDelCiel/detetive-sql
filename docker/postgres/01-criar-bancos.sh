@@ -30,6 +30,8 @@ GRANT CONNECT ON DATABASE detetive_caso TO detetive_jogador;
 ALTER ROLE detetive_jogador SET default_transaction_read_only = on;
 -- Todos os jogadores usam este usuário: um não pode ver a consulta do outro
 ALTER ROLE detetive_jogador SET track_activities = off;
+-- Mensagens de erro sempre em inglês, que a aplicação traduz para o jogador
+ALTER ROLE detetive_jogador SET lc_messages = 'C';
 -- Limites no próprio banco, além dos que a aplicação já põe
 ALTER ROLE detetive_jogador CONNECTION LIMIT 10;
 ALTER ROLE detetive_jogador SET statement_timeout = '5s';
