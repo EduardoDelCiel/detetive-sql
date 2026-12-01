@@ -24,6 +24,28 @@ class DetetiveSqlApplicationTests extends TesteComBancoDeDados {
     @Qualifier("caso")
     JdbcClient caso;
 
+    @Autowired
+    JdbcClient sistema;
+
+    @Test
+    void flywayCriaAsTabelasDoSistemaECadastraAsFases() {
+        assertThat(sistema.sql("""
+                        SELECT table_name FROM information_schema.tables
+                        WHERE table_schema = 'public' AND table_name <> 'flyway_schema_history'
+                        """)
+                .query(String.class)
+                .list())
+                .containsExactlyInAnyOrder("fases", "jogadores", "progresso", "consultas", "respostas");
+        assertThat(sistema.sql("SELECT numero || ' - ' || titulo || ' (' || conceito || ')' FROM fases ORDER BY numero")
+                .query(String.class)
+                .list())
+                .containsExactly(
+                        "1 - A porta que lembra de tudo (WHERE)",
+                        "2 - Cada um com sua versão (JOIN)",
+                        "3 - A mochila verde-limão (Datas e subconsultas)",
+                        "4 - Quem rondava o pato (GROUP BY)");
+    }
+
     @Test
     void aplicacaoSobeEConsultaOsBancos() {
         assertThat(verificacao.verificar())
