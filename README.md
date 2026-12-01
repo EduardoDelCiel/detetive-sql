@@ -45,6 +45,8 @@ Um único PostgreSQL guarda os dois bancos do jogo, cada um com o seu usuário:
 
 Um usuário não consegue se conectar ao banco do outro. Para abrir os bancos no DBeaver, use `localhost`, a porta do `.env` (5432, se você não mudou) e o usuário e a senha de cada banco.
 
+No banco do caso existe ainda o usuário `detetive_jogador`. É com ele que o SQL do jogador roda, e ele só consegue ler as quatro tabelas do caso: não altera nada, não vê o banco do sistema e não interfere nas consultas de outros jogadores.
+
 ## O banco do caso
 
 Na subida, o Flyway cria as tabelas e carrega os dados do caso a partir dos arquivos de `src/main/resources/db/caso`. Os dados de pessoas, acessos, compras e depoimentos vêm do programa `ferramentas/GeradorDosDadosDoCaso.java`. Ele mistura os registros da história com distrações sorteadas, que saem sempre iguais.
@@ -59,7 +61,7 @@ Depois, apague e recrie o banco com os dois comandos do fim desta página, porqu
 
 ## Recriar o banco do zero
 
-Os bancos e as senhas são criados só na primeira vez que o PostgreSQL sobe. Se você trocar uma senha no `.env` ou mudar os dados do caso, apague os dados e suba de novo:
+Os bancos, os usuários e as senhas são criados só na primeira vez que o PostgreSQL sobe. Se você trocar uma senha no `.env`, mudar os dados do caso ou estiver com um banco criado antes do usuário `detetive_jogador` existir, apague os dados e suba de novo:
 
 ```bash
 docker compose down -v

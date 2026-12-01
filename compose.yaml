@@ -9,6 +9,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no arquivo .env}
       SISTEMA_DB_PASSWORD: ${SISTEMA_DB_PASSWORD:?defina SISTEMA_DB_PASSWORD no arquivo .env}
       CASO_DB_PASSWORD: ${CASO_DB_PASSWORD:?defina CASO_DB_PASSWORD no arquivo .env}
+      JOGADOR_DB_PASSWORD: ${JOGADOR_DB_PASSWORD:?defina JOGADOR_DB_PASSWORD no arquivo .env}
     ports:
       # Só aceita conexões do próprio computador
       - "127.0.0.1:${POSTGRES_PORTA:-5432}:5432"

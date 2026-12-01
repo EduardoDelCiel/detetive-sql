@@ -17,10 +17,12 @@ abstract class TesteComBancoDeDados {
 
     static final String SENHA_SISTEMA = "senha-do-sistema";
     static final String SENHA_CASO = "senha-do-caso";
+    static final String SENHA_JOGADOR = "senha-do-jogador";
 
     static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine")
             .withEnv("SISTEMA_DB_PASSWORD", SENHA_SISTEMA)
             .withEnv("CASO_DB_PASSWORD", SENHA_CASO)
+            .withEnv("JOGADOR_DB_PASSWORD", SENHA_JOGADOR)
             .withCopyFileToContainer(
                     MountableFile.forHostPath("docker/postgres/01-criar-bancos.sh", 0755),
                     "/docker-entrypoint-initdb.d/01-criar-bancos.sh");
