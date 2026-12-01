@@ -85,6 +85,15 @@ abstract class TesteComBancoDeDados {
                 .contentType(MediaType.APPLICATION_JSON).content(json("sql", sql)).exchange();
     }
 
+    MvcTestResult faseAtual(String token) {
+        return mvc.get().uri("/fases/atual").header("Authorization", "Bearer " + token).exchange();
+    }
+
+    MvcTestResult responder(String token, String resposta) {
+        return mvc.post().uri("/respostas").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(json("resposta", resposta)).exchange();
+    }
+
     static String json(String campo, String valor) {
         return "{\"" + campo + "\": \"" + valor.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\"}";
     }

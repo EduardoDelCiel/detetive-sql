@@ -31,6 +31,34 @@ public class Fases {
                 .optional();
     }
 
+    /**
+     * Conclui a fase e libera a próxima. Se era a última, grava o horário do
+     * fim do caso. Devolve se o caso terminou.
+     */
+    boolean concluir(Jogador jogador, Fase fase) {
+        int concluidas = sistema.sql("""
+                        UPDATE progresso SET concluida_em = now()
+                        WHERE jogador_id = ? AND fase = ? AND concluida_em IS NULL
+                        """)
+                .params(jogador.id(), fase.numero())
+                .update();
+        if (concluidas == 0) {
+            return false;       // um pedido igual, ao mesmo tempo, chegou antes
+        }
+        Optional<Integer> proxima = sistema.sql("SELECT numero FROM fases WHERE numero > ? ORDER BY numero LIMIT 1")
+                .params(fase.numero())
+                .query(Integer.class)
+                .optional();
+        if (proxima.isPresent()) {
+            sistema.sql("INSERT INTO progresso (jogador_id, fase) VALUES (?, ?)")
+                    .params(jogador.id(), proxima.get())
+                    .update();
+            return false;
+        }
+        sistema.sql("UPDATE jogadores SET terminou_em = now() WHERE id = ?").params(jogador.id()).update();
+        return true;
+    }
+
     private static Fase fase(ResultSet linha, int numero) throws SQLException {
         return new Fase(linha.getInt("numero"), linha.getString("titulo"), linha.getString("conceito"),
                 linha.getString("pista"), List.of((String[]) linha.getArray("tabelas").getArray()),

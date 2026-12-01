@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /** GET /fases/atual mostra só a fase do jogador, sem a resposta. */
 class FaseControllerTests extends TesteComBancoDeDados {
@@ -68,10 +67,6 @@ class FaseControllerTests extends TesteComBancoDeDados {
     @Test
     void semTokenNaoHaFase() {
         assertThat(mvc.get().uri("/fases/atual")).hasStatus(HttpStatus.UNAUTHORIZED);
-    }
-
-    private MvcTestResult faseAtual(String token) {
-        return mvc.get().uri("/fases/atual").header("Authorization", "Bearer " + token).exchange();
     }
 
     /** Simula o jogador concluindo as fases anteriores, direto no banco. */
