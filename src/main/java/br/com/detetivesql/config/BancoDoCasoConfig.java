@@ -13,12 +13,18 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
- * Segunda conexão da aplicação: o banco do caso.
+ * Conexões com o banco do caso.
  *
  * <p>O banco do sistema é a conexão principal e vem da configuração padrão do
  * Spring Boot ({@code spring.datasource}). As beans daqui usam
- * {@code defaultCandidate = false} para não tomar o lugar dela: só recebe o
- * banco do caso quem pedir com {@code @Qualifier("caso")}.
+ * {@code defaultCandidate = false} para não tomar o lugar dela: só as recebe
+ * quem pedir pelo nome.
+ *
+ * <ul>
+ * <li>{@code @Qualifier("caso")}: o dono do banco, usado pelo Flyway.</li>
+ * <li>{@code @Qualifier("jogador")}: o usuário somente leitura, usado só para
+ * rodar o SQL do jogador.</li>
+ * </ul>
  */
 @Configuration(proxyBeanMethods = false)
 public class BancoDoCasoConfig {
@@ -41,6 +47,20 @@ public class BancoDoCasoConfig {
     @Qualifier("caso")
     JdbcClient casoJdbcClient(@Qualifier("caso") DataSource dataSource) {
         return JdbcClient.create(dataSource);
+    }
+
+    @Bean(defaultCandidate = false)
+    @Qualifier("jogador")
+    @ConfigurationProperties("detetive.jogador.datasource")
+    DataSourceProperties jogadorDataSourceProperties() {
+        return new DataSourceProperties();
+    }
+
+    @Bean(defaultCandidate = false)
+    @Qualifier("jogador")
+    @ConfigurationProperties("detetive.jogador.datasource.hikari")
+    HikariDataSource jogadorDataSource(@Qualifier("jogador") DataSourceProperties properties) {
+        return properties.initializeDataSourceBuilder().type(HikariDataSource.class).build();
     }
 
     /**

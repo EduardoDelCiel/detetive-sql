@@ -4,15 +4,17 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 /**
  * Base dos testes que precisam de banco: sobe um PostgreSQL temporário, com a
  * mesma imagem e o mesmo script do compose.yaml, uma vez só para todos os
- * testes. Precisa do Docker rodando.
+ * testes. Precisa do Docker rodando. O MockMvc chama a API sem subir servidor.
  */
 @SpringBootTest
+@AutoConfigureMockMvc
 abstract class TesteComBancoDeDados {
 
     static final String SENHA_SISTEMA = "senha-do-sistema";
@@ -38,6 +40,8 @@ abstract class TesteComBancoDeDados {
         registry.add("SISTEMA_DB_PASSWORD", () -> SENHA_SISTEMA);
         registry.add("CASO_DB_URL", () -> url("detetive_caso"));
         registry.add("CASO_DB_PASSWORD", () -> SENHA_CASO);
+        registry.add("JOGADOR_DB_URL", () -> url("detetive_caso"));
+        registry.add("JOGADOR_DB_PASSWORD", () -> SENHA_JOGADOR);
     }
 
     static String url(String banco) {

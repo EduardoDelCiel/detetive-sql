@@ -25,12 +25,13 @@ class DetetiveSqlApplicationTests extends TesteComBancoDeDados {
     JdbcClient caso;
 
     @Test
-    void aplicacaoSobeEConsultaOsDoisBancos() {
+    void aplicacaoSobeEConsultaOsBancos() {
         assertThat(verificacao.verificar())
                 .extracting(Conexao::banco, Conexao::usuario)
                 .containsExactly(
                         tuple("detetive_sistema", "detetive_sistema"),
-                        tuple("detetive_caso", "detetive_caso"));
+                        tuple("detetive_caso", "detetive_caso"),
+                        tuple("detetive_caso", "detetive_jogador"));
     }
 
     @Test

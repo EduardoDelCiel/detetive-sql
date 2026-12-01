@@ -32,3 +32,15 @@ detetive:
       password: ${CASO_DB_PASSWORD}
       hikari:
         pool-name: caso
+
+  # Conexão com o banco do caso usada só para rodar o SQL do jogador, com o
+  # usuário somente leitura detetive_jogador.
+  jogador:
+    datasource:
+      url: ${JOGADOR_DB_URL:jdbc:postgresql://localhost:${POSTGRES_PORTA:5432}/detetive_caso}
+      username: ${JOGADOR_DB_USER:detetive_jogador}
+      password: ${JOGADOR_DB_PASSWORD}
+      hikari:
+        pool-name: jogador
+        maximum-pool-size: 5
+        read-only: true

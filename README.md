@@ -34,6 +34,22 @@ Para rodar os testes, com o Docker ligado:
 ./mvnw test
 ```
 
+## Testar a API
+
+Com a aplicação rodando, o `POST /consultas` executa um SQL no banco do caso com o usuário somente leitura. Dá para testar pelo Postman, pelo Insomnia ou pelo terminal:
+
+```bash
+curl -X POST localhost:8080/consultas -H 'Content-Type: application/json' -d '{"sql": "SELECT nome FROM pessoas ORDER BY nome LIMIT 2"}'
+```
+
+A resposta traz as colunas e as linhas:
+
+```json
+{"colunas": ["nome"], "linhas": [["Adilson Ferraz"], ["Alice Bastos"]]}
+```
+
+Se o SQL não puder rodar, a resposta vem com o status 400 e o motivo no campo `erro`.
+
 ## Os dois bancos
 
 Um único PostgreSQL guarda os dois bancos do jogo, cada um com o seu usuário:

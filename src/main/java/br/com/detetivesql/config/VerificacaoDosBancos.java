@@ -2,6 +2,8 @@ package br.com.detetivesql.config;
 
 import java.util.List;
 
+import javax.sql.DataSource;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,24 +28,28 @@ public class VerificacaoDosBancos implements ApplicationRunner {
 
     private final JdbcClient sistema;
     private final JdbcClient caso;
+    private final JdbcClient jogador;
     private final Environment ambiente;
 
-    VerificacaoDosBancos(JdbcClient sistema, @Qualifier("caso") JdbcClient caso, Environment ambiente) {
+    VerificacaoDosBancos(JdbcClient sistema, @Qualifier("caso") JdbcClient caso,
+            @Qualifier("jogador") DataSource jogador, Environment ambiente) {
         this.sistema = sistema;
         this.caso = caso;
+        this.jogador = JdbcClient.create(jogador);
         this.ambiente = ambiente;
     }
 
     public List<Conexao> verificar() {
-        return List.of(consultar("sistema", sistema), consultar("caso", caso));
+        return List.of(consultar("sistema", sistema), consultar("caso", caso), consultar("jogador", jogador));
     }
 
     @Override
     public void run(ApplicationArguments args) {
         exigirSenha("spring.datasource.password", "SISTEMA_DB_PASSWORD");
         exigirSenha("detetive.caso.datasource.password", "CASO_DB_PASSWORD");
+        exigirSenha("detetive.jogador.datasource.password", "JOGADOR_DB_PASSWORD");
         for (Conexao conexao : verificar()) {
-            log.info("Banco do {} conectado: {} como {} (PostgreSQL {})",
+            log.info("Conexão do {} pronta: banco {} com o usuário {} (PostgreSQL {})",
                     conexao.nome(), conexao.banco(), conexao.usuario(), conexao.versao());
         }
     }
