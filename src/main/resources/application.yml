@@ -1,3 +1,28 @@
 spring:
   application:
     name: detetive-sql
+
+  # Em desenvolvimento, as senhas vêm do mesmo .env usado pelo Docker Compose.
+  # Em produção não existe .env: as variáveis vêm do ambiente do servidor.
+  config:
+    import: optional:file:.env[.properties]
+
+  # Banco do sistema (conexão principal): jogadores, fases, respostas,
+  # progresso e consultas. Leitura e escrita.
+  datasource:
+    url: ${SISTEMA_DB_URL:jdbc:postgresql://localhost:${POSTGRES_PORTA:5432}/detetive_sistema}
+    username: ${SISTEMA_DB_USER:detetive_sistema}
+    password: ${SISTEMA_DB_PASSWORD}
+    hikari:
+      pool-name: sistema
+
+detetive:
+  # Banco do caso: pessoas, acessos, depoimentos e compras.
+  # Só é usado por quem pedir explicitamente com @Qualifier("caso").
+  caso:
+    datasource:
+      url: ${CASO_DB_URL:jdbc:postgresql://localhost:${POSTGRES_PORTA:5432}/detetive_caso}
+      username: ${CASO_DB_USER:detetive_caso}
+      password: ${CASO_DB_PASSWORD}
+      hikari:
+        pool-name: caso
