@@ -39,7 +39,7 @@ O desenho foi testado num protótipo em PostgreSQL 16 com as 19 pessoas e todos 
 - 12 consultas com erros comuns das fases 1, 3 e 4 chegam todas a uma resposta errada;
 - as consultas de conferência de [04-dados-do-caso.md](04-dados-do-caso.md) passam.
 
-O protótipo não está no repositório: carregar os dados é trabalho da etapa 3.
+Na etapa 3, os dados viraram migrações do Flyway, já com as distrações, e o teste `ResolucaoDoCasoTests` passou a rodar essas mesmas consultas no banco de verdade a cada build.
 
 ## Sugestões para as próximas etapas
 

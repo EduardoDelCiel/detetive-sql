@@ -86,7 +86,7 @@ ORDER BY a.data_hora, d.data_hora;
 
 | Erro | O que acontece |
 |---|---|
-| Juntar `acessos.id = pessoas.id` | aparecem nomes que não têm nada a ver com os crachás |
+| Juntar `acessos.id = pessoas.id` | a consulta volta vazia, porque o número do acesso não tem nada a ver com o da pessoa |
 | Filtrar os depoimentos só da sexta | some o depoimento das 8h10 de sábado em que o Otávio fala do crachá; ainda dá para resolver pela linha do tempo |
 | Ler todos os depoimentos sem filtrar | dá para resolver, mas são dezenas de textos, com pistas falsas no meio |
 
@@ -135,10 +135,10 @@ Outro caminho que também funciona: trocar os filtros de produto e de dia por `c
 |---|---|
 | Comparar `data_hora = '2026-11-13'` | nenhuma linha |
 | Usar `data_hora::date = '2026-11-13'`, sem o limite das 22h50 | entra a Bianca Torres, que comprou às 23h15 |
-| Não filtrar a sexta | entra a Tânia Ribeiro, que comprou na quarta, a preço cheio |
+| Não filtrar a sexta | entram a Tânia Ribeiro e a Letícia Campos, que compraram a mochila antes da sexta, a preço cheio |
 | Aceitar o refeitório em qualquer dia | entram Paula Reis e Gustavo Lemos, que almoçaram lá em outros dias |
 | Usar `produto ILIKE '%mochila%'` | entra o Caio Mendes, que comprou a mochila preta |
-| Usar `produto ILIKE '%verde-limão%'` | entra a Sofia Almeida, que comprou uma garrafa verde-limão |
+| Usar `produto ILIKE '%verde-limão%'` | entram a Sofia Almeida e o Wesley Amaral, que compraram uma garrafa verde-limão |
 | Não usar a subconsulta | sobram cinco compradores, e não três |
 
 ## Fase 4: Quem rondava o pato
