@@ -50,6 +50,19 @@ A resposta traz as colunas, as linhas e se o resultado foi cortado:
 
 Cada resposta traz no máximo 200 linhas, e o campo `cortado` diz se havia mais. Consultas que passam de 5 segundos são interrompidas, e resultados com mais de 2 MB são recusados. Os limites ficam em `detetive.consultas`, no `application.yml`. Se o SQL não puder rodar, a resposta vem com o status 400 e o motivo no campo `erro`.
 
+## Como o SQL do jogador é protegido
+
+O jogador digita SQL de verdade, e bloquear palavras como `DELETE` não basta. Por isso, a proteção tem várias camadas:
+
+1. **Validador:** antes de ir ao banco, o `ValidadorDeSql` aceita um comando por vez, e só de leitura (`SELECT`, `WITH`, `TABLE` ou `VALUES`). Ele existe para dar uma mensagem clara; as camadas seguintes são as que garantem a segurança.
+2. **Usuário do banco:** o SQL roda com o `detetive_jogador`. Ele só lê as quatro tabelas do caso, toda transação dele é somente leitura, e ele não vê o banco do sistema nem a consulta de outros jogadores.
+3. **Transação desfeita:** cada consulta roda numa transação que sempre termina em `rollback`. Antes de a conexão voltar ao pool, as travas de sessão também são soltas.
+4. **Tempo:** cada consulta tem 5 segundos, controlados pelo banco (`statement_timeout`) e pelo Java (`setQueryTimeout`).
+5. **Tamanho:** cada resultado tem no máximo 200 linhas (`setMaxRows`) e 2 MB.
+6. **Recursos do banco:** o usuário do jogador tem no máximo 10 conexões e 50 MB de arquivos temporários.
+
+Os testes de `AtaquesTests` tentam furar essas camadas: escrever no banco, travar o servidor, puxar dados demais e atrapalhar outros jogadores.
+
 ## Os dois bancos
 
 Um único PostgreSQL guarda os dois bancos do jogo, cada um com o seu usuário:

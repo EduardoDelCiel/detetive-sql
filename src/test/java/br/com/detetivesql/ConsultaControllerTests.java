@@ -11,17 +11,10 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.assertj.MockMvcTester;
-import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /** POST /consultas, como a tela vai usar. */
 class ConsultaControllerTests extends TesteComBancoDeDados {
-
-    @Autowired
-    MockMvcTester mvc;
 
     @Test
     void devolveColunasELinhas() {
@@ -157,10 +150,5 @@ class ConsultaControllerTests extends TesteComBancoDeDados {
         assertThat(consultar("   "))
                 .hasStatus(HttpStatus.BAD_REQUEST)
                 .bodyJson().extractingPath("$.erro").isEqualTo("Escreva uma consulta SQL.");
-    }
-
-    MvcTestResult consultar(String sql) {
-        String corpo = "{\"sql\": \"" + sql.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\"}";
-        return mvc.post().uri("/consultas").contentType(MediaType.APPLICATION_JSON).content(corpo).exchange();
     }
 }

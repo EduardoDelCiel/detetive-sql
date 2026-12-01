@@ -3,10 +3,14 @@ package br.com.detetivesql;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
  * Base dos testes que precisam de banco: sobe um PostgreSQL temporário, com a
@@ -46,5 +50,14 @@ abstract class TesteComBancoDeDados {
 
     static String url(String banco) {
         return "jdbc:postgresql://" + postgres.getHost() + ":" + postgres.getMappedPort(5432) + "/" + banco;
+    }
+
+    @Autowired
+    MockMvcTester mvc;
+
+    /** Chama o POST /consultas como a tela vai chamar. */
+    MvcTestResult consultar(String sql) {
+        String corpo = "{\"sql\": \"" + sql.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\"}";
+        return mvc.post().uri("/consultas").contentType(MediaType.APPLICATION_JSON).content(corpo).exchange();
     }
 }

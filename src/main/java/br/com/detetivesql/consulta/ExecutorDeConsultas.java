@@ -69,13 +69,21 @@ public class ExecutorDeConsultas {
     }
 
     /**
-     * Nada do que o jogador fizer fica gravado. Se o driver já fechou a
-     * conexão (resultado grande demais, por exemplo), não há o que desfazer: o
-     * banco descarta a transação e o pool descarta a conexão. Engolir este erro
-     * deixa aparecer o erro que realmente aconteceu.
+     * Nada do que o jogador fizer fica gravado nem passa para o próximo
+     * jogador que usar esta conexão. O rollback desfaz a transação e as
+     * configurações mudadas com set_config, mas não solta as travas de sessão
+     * (pg_advisory_lock): por isso o pg_advisory_unlock_all.
+     *
+     * <p>Se o driver já fechou a conexão (resultado grande demais, por exemplo),
+     * não há o que desfazer: o banco descarta a transação e o pool descarta a
+     * conexão. Engolir este erro deixa aparecer o erro que realmente aconteceu.
      */
     private void desfazer(Connection conexao) {
         try {
+            conexao.rollback();
+            try (Statement limpeza = conexao.createStatement()) {
+                limpeza.execute("SELECT pg_advisory_unlock_all()");
+            }
             conexao.rollback();
         }
         catch (SQLException conexaoJaFechada) {
