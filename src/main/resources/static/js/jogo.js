@@ -2,6 +2,7 @@
 import { api, sessao } from './api.js';
 import { criarTerminal } from './terminal.js';
 import { mostrarCarregando, mostrarErro, mostrarResultado } from './resultado.js';
+import { formatarDuracao, mostrarEncerramento, mostrarFase } from './dossie.js';
 
 const $ = (seletor) => document.querySelector(seletor);
 
@@ -69,11 +70,108 @@ const CONSULTA_INICIAL = '-- Escreva sua consulta e aperte Executar\nSELECT *\nF
 
 const terminal = criarTerminal({ aoExecutar: executarConsulta });
 let consultasFeitas = 0;
+let relogio = null;
 
 async function abrirInvestigacao() {
-  $('#hud-agente').textContent = sessao.ler()?.nome ?? '-';
   if (terminal.vazio()) terminal.escrever(CONSULTA_INICIAL);
+  try {
+    await carregarFase();
+  } catch (falha) {
+    if (falha.status === 401) perderSessao();
+    else prepararAbertura(falha.message);
+  }
+}
+
+/** Busca a fase atual e mostra o dossiê, ou a tela de caso encerrado. */
+async function carregarFase() {
+  const dados = await api.faseAtual();
+  $('#hud-agente').textContent = dados.investigacao.agente;
+  consultasFeitas = dados.investigacao.consultas;
+  $('#hud-consultas').textContent = consultasFeitas;
+  if (dados.terminou) {
+    pararRelogio();
+    mostrarEncerramento(dados);
+    mostrarTela('encerramento');
+    return;
+  }
+  ligarRelogio(dados.investigacao.segundos);
+  mostrarFase(dados, (nome) => terminal.inserir(nome));
   mostrarTela('investigacao');
+}
+
+/**
+ * O tempo conta desde o cadastro: o servidor diz quantos segundos já passaram
+ * e o HUD continua a contagem daí. Recarregar a página não zera.
+ */
+function ligarRelogio(segundos) {
+  pararRelogio();
+  const inicio = Date.now() - segundos * 1000;
+  const atualizar = () => {
+    $('#hud-tempo').textContent = formatarDuracao(Date.now() - inicio);
+  };
+  atualizar();
+  relogio = setInterval(atualizar, 1000);
+}
+
+function pararRelogio() {
+  clearInterval(relogio);
+}
+
+// ------------------------------------------------------------- conclusão
+
+async function enviarResposta(evento) {
+  evento.preventDefault();
+  const campo = $('#resposta');
+  const retorno = $('#retorno-resposta');
+  const resposta = campo.value.trim();
+  if (!resposta) {
+    retorno.textContent = 'Escreva a resposta antes de enviar.';
+    campo.focus();
+    return;
+  }
+  const botao = evento.submitter ?? evento.target.querySelector('button');
+  botao.disabled = true;
+  try {
+    const { acertou, terminou } = await api.responder(resposta);
+    if (!acertou) {
+      retorno.textContent = 'Resposta incorreta. Continue investigando.';
+      await mostrarAviso('erro', 'Acesso negado', 'Essa não é a resposta. Os dados ainda escondem alguma coisa.');
+      campo.select();
+      return;
+    }
+    campo.value = '';
+    retorno.textContent = '';
+    if (terminou) await mostrarAviso('fim', 'Caso resolvido', 'Você encontrou o culpado.', 2400);
+    else await mostrarAviso('acerto', 'Pista confirmada', 'Abrindo o próximo dossiê…');
+    await carregarFase();
+  } catch (falha) {
+    if (falha.status === 401) perderSessao();
+    else if (falha.status === 409) await carregarFase();
+    else retorno.textContent = falha.message;
+  } finally {
+    botao.disabled = false;
+  }
+}
+
+/** Mostra o aviso por cima da tela e espera ele sumir. */
+function mostrarAviso(tipo, titulo, texto, duracao = 1800) {
+  const aviso = $('#aviso');
+  aviso.className = `aviso aviso--${tipo}`;
+  $('#aviso-titulo').textContent = titulo;
+  $('#aviso-texto').textContent = texto;
+  aviso.hidden = false;
+  return new Promise((pronto) => {
+    setTimeout(() => {
+      aviso.hidden = true;
+      pronto();
+    }, duracao);
+  });
+}
+
+function novaInvestigacao() {
+  sessao.esquecer();
+  $('#nome').value = '';
+  prepararAbertura();
 }
 
 async function executarConsulta(sql) {
@@ -109,6 +207,7 @@ function contarConsulta() {
 
 /** O servidor não reconhece mais o token (o banco foi recriado, por exemplo). */
 function perderSessao() {
+  pararRelogio();
   sessao.esquecer();
   prepararAbertura('Não encontrei sua investigação. Comece uma nova.');
 }
@@ -118,5 +217,10 @@ function perderSessao() {
 $('#form-cadastro').addEventListener('submit', cadastrar);
 $('#botao-continuar').addEventListener('click', abrirInvestigacao);
 $('#botao-recomecar').addEventListener('click', recomecar);
-$('#botao-pausar').addEventListener('click', () => prepararAbertura());
+$('#botao-sair').addEventListener('click', () => {
+  pararRelogio();
+  prepararAbertura();
+});
+$('#form-resposta').addEventListener('submit', enviarResposta);
+$('#botao-nova-investigacao').addEventListener('click', novaInvestigacao);
 prepararAbertura();

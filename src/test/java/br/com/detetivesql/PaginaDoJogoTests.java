@@ -24,7 +24,8 @@ class PaginaDoJogoTests extends TesteComBancoDeDados {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/css/base.css", "/js/api.js", "/js/jogo.js"})
+    @ValueSource(strings = {"/css/base.css", "/js/jogo.js", "/js/api.js", "/js/terminal.js", "/js/resultado.js",
+            "/js/dossie.js"})
     void arquivosDaTelaSaoServidos(String arquivo) {
         assertThat(mvc.get().uri(arquivo)).hasStatusOk();
     }

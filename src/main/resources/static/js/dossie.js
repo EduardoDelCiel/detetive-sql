@@ -1,0 +1,112 @@
+// O dossiê da fase (a pista e os arquivos liberados), a trilha das fases no
+// HUD e a tela de caso encerrado. Tudo entra como texto, nunca como HTML.
+
+const $ = (seletor) => document.querySelector(seletor);
+
+const CONCEITOS = ['WHERE', 'JOIN', 'Subconsultas', 'GROUP BY'];
+const ESTADOS = { concluida: 'concluída', atual: 'em investigação', bloqueada: 'bloqueada' };
+const TIPOS_CURTOS = new Map([
+  ['character varying', 'varchar'],
+  ['timestamp without time zone', 'timestamp'],
+  ['timestamp with time zone', 'timestamptz'],
+  ['double precision', 'double'],
+]);
+
+function paragrafos(texto) {
+  return texto.split(/\n\s*\n/).map((trecho) => {
+    const paragrafo = document.createElement('p');
+    paragrafo.textContent = trecho.trim();
+    return paragrafo;
+  });
+}
+
+/** Desenha as 4 fases no HUD. atual é a fase em investigação; 5 quando o caso terminou. */
+export function desenharTrilha(atual) {
+  $('#trilha').replaceChildren(...CONCEITOS.map((conceito, indice) => {
+    const numero = indice + 1;
+    const estado = numero < atual ? 'concluida' : numero === atual ? 'atual' : 'bloqueada';
+    const item = document.createElement('li');
+    item.dataset.estado = estado;
+    item.setAttribute('aria-label', `Fase ${numero}, ${conceito}: ${ESTADOS[estado]}`);
+    if (estado === 'atual') item.setAttribute('aria-current', 'step');
+    const rotulo = document.createElement('b');
+    rotulo.textContent = String(numero).padStart(2, '0');
+    const nome = document.createElement('span');
+    nome.textContent = conceito;
+    item.append(rotulo, nome);
+    return item;
+  }));
+}
+
+/** Mostra a pista e os arquivos da fase. aoInserir recebe um nome de tabela ou coluna. */
+export function mostrarFase(fase, aoInserir) {
+  $('#numero-fase').textContent = fase.numero;
+  const selo = $('#conceito-fase');
+  selo.textContent = `SQL · ${fase.conceito}`;
+  selo.hidden = false;
+  $('#titulo-fase').textContent = fase.titulo;
+  $('#pista').replaceChildren(...paragrafos(fase.pista).map((paragrafo) => {
+    if (paragrafo.textContent.startsWith('Dica:')) paragrafo.className = 'pista__dica';
+    return paragrafo;
+  }));
+  desenharTrilha(fase.numero);
+  desenharArquivos(fase.tabelas, aoInserir);
+}
+
+function desenharArquivos(tabelas, aoInserir) {
+  $('#esquema').replaceChildren(...tabelas.map((tabela) => {
+    const arquivo = document.createElement('article');
+    arquivo.className = 'tabela-esquema';
+    arquivo.append(botaoQueInsere(tabela.nome, 'inserir inserir--tabela', aoInserir));
+    if (tabela.descricao) {
+      const descricao = document.createElement('p');
+      descricao.className = 'tabela-esquema__descricao';
+      descricao.textContent = tabela.descricao;
+      arquivo.append(descricao);
+    }
+    const colunas = document.createElement('ul');
+    for (const coluna of tabela.colunas) {
+      const item = document.createElement('li');
+      item.className = 'coluna';
+      const tipo = document.createElement('span');
+      tipo.className = 'coluna__tipo';
+      tipo.textContent = TIPOS_CURTOS.get(coluna.tipo) ?? coluna.tipo;
+      item.append(botaoQueInsere(coluna.nome, 'inserir', aoInserir), tipo);
+      if (coluna.descricao) {
+        const descricao = document.createElement('span');
+        descricao.className = 'coluna__descricao';
+        descricao.textContent = coluna.descricao;
+        item.append(descricao);
+      }
+      colunas.append(item);
+    }
+    arquivo.append(colunas);
+    return arquivo;
+  }));
+}
+
+function botaoQueInsere(texto, classe, aoInserir) {
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = classe;
+  botao.textContent = texto;
+  botao.title = `Colocar "${texto}" no terminal`;
+  botao.addEventListener('click', () => aoInserir(texto));
+  return botao;
+}
+
+/** Preenche a tela de caso encerrado com o epílogo e o placar do agente. */
+export function mostrarEncerramento({ investigacao, epilogo }) {
+  $('#epilogo').replaceChildren(...paragrafos(epilogo ?? ''));
+  $('#placar-agente').textContent = investigacao.agente;
+  $('#placar-tempo').textContent = formatarDuracao(investigacao.segundos * 1000);
+  $('#placar-consultas').textContent = investigacao.consultas;
+  desenharTrilha(CONCEITOS.length + 1);
+}
+
+/** 3725000 ms viram "01:02:05". */
+export function formatarDuracao(milissegundos) {
+  const total = Math.max(0, Math.floor(milissegundos / 1000));
+  const partes = [Math.floor(total / 3600), Math.floor((total % 3600) / 60), total % 60];
+  return partes.map((parte) => String(parte).padStart(2, '0')).join(':');
+}

@@ -31,6 +31,19 @@ public class Fases {
                 .optional();
     }
 
+    /** Quantas consultas o jogador já mandou, deram certo ou não. */
+    long consultasDo(Jogador jogador) {
+        return sistema.sql("SELECT count(*) FROM consultas WHERE jogador_id = ?")
+                .params(jogador.id())
+                .query(Long.class)
+                .single();
+    }
+
+    /** O texto do fim do caso, que conta a solução. Só vai para quem já resolveu. */
+    String epilogo() {
+        return sistema.sql("SELECT epilogo FROM caso WHERE id = 1").query(String.class).single();
+    }
+
     /**
      * Conclui a fase e libera a próxima. Se era a última, grava o horário do
      * fim do caso. Devolve se o caso terminou.

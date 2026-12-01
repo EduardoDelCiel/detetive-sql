@@ -34,6 +34,21 @@ class FaseControllerTests extends TesteComBancoDeDados {
     }
 
     @Test
+    void trazOsDadosDaInvestigacaoParaOHudMasNaoOEpilogo() {
+        consultar(token(), "SELECT 1");
+        consultar(token(), "SELECT nomee FROM pessoas");
+        assertThat(faseAtual(token())).bodyJson().satisfies(json -> {
+            assertThat(json).extractingPath("$.investigacao.agente").isEqualTo("Detetive de Teste");
+            assertThat(json).extractingPath("$.investigacao.consultas").isEqualTo(2);
+            assertThat(json).extractingPath("$.investigacao.comecouEm").asString().matches("\\d{4}-\\d{2}-\\d{2}T.*Z");
+            assertThat(json).extractingPath("$.investigacao.terminouEm").isNull();
+            assertThat(json).extractingPath("$.investigacao.segundos").asNumber().satisfies(
+                    segundos -> assertThat(segundos.longValue()).isBetween(0L, 60L));
+            assertThat(json).extractingPath("$.epilogo").isNull();
+        });
+    }
+
+    @Test
     void aRespostaCertaNuncaSaiDaApi() {
         assertThat(faseAtual(token())).bodyText()
                 .doesNotContain("34b172a5ec67b342f1b9322d9b5cc9869f2357fb0fd37cad0ea1d5e281402c82")
@@ -58,10 +73,17 @@ class FaseControllerTests extends TesteComBancoDeDados {
         String campea = cadastrar("Campeã");
         sistema.sql("UPDATE progresso SET concluida_em = now() WHERE jogador_id = (SELECT id FROM jogadores WHERE token_hash = ?)")
                 .params(Sha256.hex(campea)).update();
-        sistema.sql("UPDATE jogadores SET terminou_em = now() WHERE token_hash = ?").params(Sha256.hex(campea)).update();
+        sistema.sql("UPDATE jogadores SET terminou_em = comecou_em + interval '1 hour 2 minutes 5 seconds' WHERE token_hash = ?")
+                .params(Sha256.hex(campea)).update();
         assertThat(faseAtual(campea))
                 .hasStatusOk()
                 .bodyJson().isLenientlyEqualTo("{\"terminou\": true, \"numero\": null, \"tabelas\": []}");
+        assertThat(faseAtual(campea)).bodyJson().satisfies(json -> {
+            assertThat(json).extractingPath("$.epilogo").asString()
+                    .startsWith("Caso encerrado! O culpado é Murilo Tavares").endsWith("Quack.");
+            assertThat(json).extractingPath("$.investigacao.terminouEm").asString().isNotBlank();
+            assertThat(json).extractingPath("$.investigacao.segundos").isEqualTo(3725);
+        });
     }
 
     @Test

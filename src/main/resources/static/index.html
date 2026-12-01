@@ -45,6 +45,7 @@
 
       <div id="retomar" class="retomar" hidden>
         <p>Investigação em andamento: agente <strong id="retomar-nome"></strong></p>
+        <p class="dica">O relógio do caso não para enquanto você está fora.</p>
         <button type="button" id="botao-continuar" class="botao botao--principal">Continuar investigação</button>
         <button type="button" id="botao-recomecar" class="botao">Começar do zero</button>
         <p id="erro-retomar" class="mensagem mensagem--erro" role="alert" hidden></p>
@@ -73,7 +74,8 @@
         <div><dt>Tempo</dt><dd id="hud-tempo">00:00:00</dd></div>
         <div><dt>Consultas</dt><dd id="hud-consultas">0</dd></div>
       </dl>
-      <button type="button" id="botao-pausar" class="botao botao--discreto">Pausar</button>
+      <button type="button" id="botao-sair" class="botao botao--discreto"
+              title="Voltar à tela inicial. O relógio do caso continua correndo.">Sair</button>
     </header>
 
     <main class="mesa">
