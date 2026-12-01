@@ -53,4 +53,16 @@ class DetetiveSqlApplicationTests extends TesteComBancoDeDados {
                 .list())
                 .containsExactlyInAnyOrder("pessoas", "acessos", "depoimentos", "compras");
     }
+
+    @Test
+    void flywayCarregaOsDadosDoCaso() {
+        assertThat(contar("pessoas")).isBetween(70, 80);
+        assertThat(contar("acessos")).isBetween(2_000, 3_000);
+        assertThat(contar("compras")).isBetween(300, 500);
+        assertThat(contar("depoimentos")).isBetween(30, 40);
+    }
+
+    private int contar(String tabela) {
+        return caso.sql("SELECT count(*) FROM " + tabela).query(Integer.class).single();
+    }
 }
