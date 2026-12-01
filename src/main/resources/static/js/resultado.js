@@ -1,0 +1,80 @@
+// O painel de resultado: a tabela com os registros ou o alerta de erro.
+// Tudo entra como texto (textContent): nada que venha do banco vira HTML.
+
+const area = document.querySelector('#area-resultado');
+const resumo = document.querySelector('#resumo-resultado');
+
+function paragrafo(classe, texto) {
+  const elemento = document.createElement('p');
+  elemento.className = classe;
+  elemento.textContent = texto;
+  return elemento;
+}
+
+export function mostrarCarregando() {
+  resumo.textContent = 'Executando…';
+  area.setAttribute('aria-busy', 'true');
+}
+
+/**
+ * Mostra os registros numa tabela. aoEscolherValor recebe o valor da célula
+ * que o jogador tocar, para anotar na conclusão.
+ */
+export function mostrarResultado({ colunas, linhas, cortado }, milissegundos, aoEscolherValor) {
+  area.removeAttribute('aria-busy');
+  const quantidade = `${linhas.length} ${linhas.length === 1 ? 'registro' : 'registros'}`;
+  resumo.textContent = `${quantidade}${cortado ? ' (cortado)' : ''} · ${milissegundos} ms`;
+  if (linhas.length === 0) {
+    area.replaceChildren(paragrafo('vazio', 'Nenhum registro encontrado.'));
+    return;
+  }
+
+  const tabela = document.createElement('table');
+  tabela.className = 'tabela';
+  const cabecalho = tabela.createTHead().insertRow();
+  for (const nome of colunas) {
+    const coluna = document.createElement('th');
+    coluna.scope = 'col';
+    coluna.textContent = nome;
+    cabecalho.append(coluna);
+  }
+  const corpo = tabela.createTBody();
+  for (const linha of linhas) {
+    const registro = corpo.insertRow();
+    for (const valor of linha) {
+      const celula = registro.insertCell();
+      if (valor === null) {
+        celula.textContent = 'NULL';
+        celula.className = 'nulo';
+        continue;
+      }
+      celula.textContent = String(valor);
+      if (typeof valor === 'number') celula.classList.add('numero');
+      if (String(valor).length > 40) celula.classList.add('longo');
+    }
+  }
+  corpo.title = 'Toque numa célula para anotar o valor na conclusão';
+  corpo.addEventListener('click', (evento) => {
+    const celula = evento.target.closest('td');
+    if (celula && !celula.classList.contains('nulo')) aoEscolherValor(celula.textContent);
+  });
+
+  const partes = cortado
+    ? [paragrafo('corte', `Mostrando só os primeiros ${linhas.length} registros. Use WHERE ou LIMIT para chegar ao que importa.`), tabela]
+    : [tabela];
+  area.replaceChildren(...partes);
+  area.scrollTop = 0;
+  area.scrollLeft = 0;
+}
+
+export function mostrarErro(mensagem) {
+  area.removeAttribute('aria-busy');
+  resumo.textContent = 'Consulta recusada';
+  const alerta = document.createElement('div');
+  alerta.className = 'alerta';
+  alerta.setAttribute('role', 'alert');
+  const titulo = document.createElement('strong');
+  titulo.textContent = 'Erro na consulta';
+  alerta.append(titulo, paragrafo('alerta__texto', mensagem));
+  area.replaceChildren(alerta);
+}

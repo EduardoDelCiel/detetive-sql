@@ -1,6 +1,7 @@
 // Controla as telas do jogo: abertura, investigação e encerramento.
 import { api, sessao } from './api.js';
 import { criarTerminal } from './terminal.js';
+import { mostrarCarregando, mostrarErro, mostrarResultado } from './resultado.js';
 
 const $ = (seletor) => document.querySelector(seletor);
 
@@ -76,20 +77,29 @@ async function abrirInvestigacao() {
 }
 
 async function executarConsulta(sql) {
-  const resumo = $('#resumo-resultado');
-  resumo.textContent = 'Executando…';
+  mostrarCarregando();
+  const inicio = performance.now();
   try {
     const resultado = await api.consultar(sql);
-    resumo.textContent = `${resultado.linhas.length} linha(s)`;
+    mostrarResultado(resultado, Math.round(performance.now() - inicio), anotarNaConclusao);
     contarConsulta();
   } catch (falha) {
     if (falha.status === 401) {
       perderSessao();
       return;
     }
-    resumo.textContent = falha.message;
+    mostrarErro(falha.message);
     if (falha.status === 400) contarConsulta();
   }
+}
+
+/** Acrescenta o valor da célula tocada à resposta, separado por vírgula, sem repetir. */
+function anotarNaConclusao(valor) {
+  const campo = $('#resposta');
+  const valores = campo.value.split(',').map((item) => item.trim()).filter(Boolean);
+  if (!valores.includes(valor)) valores.push(valor);
+  campo.value = valores.join(', ');
+  $('#retorno-resposta').textContent = `Anotado na conclusão: ${valor}`;
 }
 
 function contarConsulta() {
