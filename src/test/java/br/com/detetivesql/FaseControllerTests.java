@@ -74,7 +74,10 @@ class FaseControllerTests extends TesteComBancoDeDados {
         String campea = cadastrar("Campeã");
         sistema.sql("UPDATE progresso SET concluida_em = now() WHERE jogador_id = (SELECT id FROM jogadores WHERE token_hash = ?)")
                 .params(Sha256.hex(campea)).update();
-        sistema.sql("UPDATE jogadores SET terminou_em = comecou_em + interval '1 hour 2 minutes 5 seconds' WHERE token_hash = ?")
+        sistema.sql("""
+                        UPDATE tentativas SET terminou_em = comecou_em + interval '1 hour 2 minutes 5 seconds'
+                        WHERE jogador_id = (SELECT id FROM jogadores WHERE token_hash = ?)
+                        """)
                 .params(Sha256.hex(campea)).update();
         assertThat(faseAtual(campea))
                 .hasStatusOk()
@@ -86,6 +89,11 @@ class FaseControllerTests extends TesteComBancoDeDados {
             assertThat(json).extractingPath("$.investigacao.terminouEm").asString().isNotBlank();
             assertThat(json).extractingPath("$.investigacao.segundos").isEqualTo(3725);
         });
+        // sem dicas e sem erros: 3 estrelas, e o tempo do ranking é o tempo real
+        assertThat(faseAtual(campea)).bodyJson().isLenientlyEqualTo("""
+                {"investigacao": {"tentativa": 1, "consultas": 0, "dicas": 0, "dicasDaResposta": 0, "erros": 0,
+                                  "segundosNoRanking": 3725, "estrelas": 3}}
+                """);
     }
 
     @Test
@@ -100,7 +108,8 @@ class FaseControllerTests extends TesteComBancoDeDados {
         for (int anterior = 1; anterior < fase; anterior++) {
             sistema.sql("UPDATE progresso SET concluida_em = now() WHERE jogador_id = ? AND fase = ?")
                     .params(id, anterior).update();
-            sistema.sql("INSERT INTO progresso (jogador_id, fase) VALUES (?, ?)").params(id, anterior + 1).update();
+            sistema.sql("INSERT INTO progresso (jogador_id, tentativa, fase) VALUES (?, 1, ?)")
+                    .params(id, anterior + 1).update();
         }
     }
 }

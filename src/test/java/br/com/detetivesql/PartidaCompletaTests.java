@@ -78,7 +78,8 @@ class PartidaCompletaTests extends TesteComBancoDeDados {
         // Caso resolvido
         assertThat(faseAtual(token)).bodyJson().extractingPath("$.terminou").isEqualTo(true);
         assertThat(registro(token, """
-                SELECT j.nome || ' terminou: ' || (j.terminou_em > j.comecou_em)
+                SELECT j.nome || ' terminou: ' || (SELECT t.terminou_em > t.comecou_em FROM tentativas t
+                                                   WHERE t.jogador_id = j.id AND t.numero = 1)
                        || ' | consultas: ' || (SELECT count(*) FROM consultas c WHERE c.jogador_id = j.id AND c.deu_certo)
                        || ' | respostas: ' || (SELECT count(*) FROM respostas r WHERE r.jogador_id = j.id)
                        || ' | fases concluídas: ' || (SELECT count(*) FROM progresso p

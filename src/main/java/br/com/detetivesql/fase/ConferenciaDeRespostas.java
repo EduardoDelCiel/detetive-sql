@@ -38,8 +38,8 @@ public class ConferenciaDeRespostas {
         Fase fase = fases.atualDo(jogador)
                 .orElseThrow(() -> new PedidoRecusadoException("Você já resolveu o caso.", HttpStatus.CONFLICT));
         boolean acertou = Sha256.hex(FormaCanonica.de(resposta, fase)).equals(fase.respostaHash());
-        sistema.sql("INSERT INTO respostas (jogador_id, fase, resposta, acertou) VALUES (?, ?, ?, ?)")
-                .params(jogador.id(), fase.numero(), resposta, acertou)
+        sistema.sql("INSERT INTO respostas (jogador_id, tentativa, fase, resposta, acertou) VALUES (?, ?, ?, ?, ?)")
+                .params(jogador.id(), jogador.tentativa(), fase.numero(), resposta, acertou)
                 .update();
         boolean terminou = acertou && fases.concluir(jogador, fase);
         return new Resultado(acertou, terminou);

@@ -37,12 +37,14 @@ public class ConsultasDoJogador {
     private void registrar(Jogador jogador, String sql, boolean deuCerto, Integer linhas, String erro) {
         String comando = sql == null ? "" : sql.substring(0, Math.min(sql.length(), ValidadorDeSql.TAMANHO_MAXIMO));
         sistema.sql("""
-                        INSERT INTO consultas (jogador_id, fase, comando, deu_certo, linhas, erro)
-                        VALUES (:jogador,
-                                (SELECT fase FROM progresso WHERE jogador_id = :jogador AND concluida_em IS NULL),
+                        INSERT INTO consultas (jogador_id, tentativa, fase, comando, deu_certo, linhas, erro)
+                        VALUES (:jogador, :tentativa,
+                                (SELECT fase FROM progresso
+                                 WHERE jogador_id = :jogador AND tentativa = :tentativa AND concluida_em IS NULL),
                                 :comando, :deuCerto, :linhas, :erro)
                         """)
                 .param("jogador", jogador.id())
+                .param("tentativa", jogador.tentativa())
                 .param("comando", comando)
                 .param("deuCerto", deuCerto)
                 .param("linhas", linhas, Types.INTEGER)

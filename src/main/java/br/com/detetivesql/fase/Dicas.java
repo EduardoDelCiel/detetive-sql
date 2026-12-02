@@ -8,7 +8,7 @@ import br.com.detetivesql.jogador.Jogador;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** As dicas de cada fase e quais delas cada jogador já abriu, no banco do sistema. */
+/** As dicas de cada fase e quais delas cada jogador já abriu na tentativa atual, no banco do sistema. */
 @Repository
 class Dicas {
 
@@ -24,10 +24,10 @@ class Dicas {
                         SELECT d.numero, d.texto, d.consulta
                         FROM dicas d
                         JOIN dicas_abertas a ON a.fase = d.fase AND a.numero = d.numero
-                        WHERE a.jogador_id = ? AND d.fase = ?
+                        WHERE a.jogador_id = ? AND a.tentativa = ? AND d.fase = ?
                         ORDER BY d.numero
                         """)
-                .params(jogador.id(), fase)
+                .params(jogador.id(), jogador.tentativa(), fase)
                 .query(Dica.class)
                 .list();
     }
@@ -44,18 +44,13 @@ class Dicas {
         return sistema.sql("SELECT count(*) FROM dicas WHERE fase = ?").params(fase).query(Integer.class).single();
     }
 
-    /** Quantas dicas o jogador abriu no caso inteiro. */
-    long abertasNoCaso(Jogador jogador) {
-        return sistema.sql("SELECT count(*) FROM dicas_abertas WHERE jogador_id = ?")
-                .params(jogador.id())
-                .query(Long.class)
-                .single();
-    }
-
     /** Guarda que o jogador abriu a dica. Abrir a mesma dica de novo não conta outra vez. */
     void registrar(Jogador jogador, int fase, int numero) {
-        sistema.sql("INSERT INTO dicas_abertas (jogador_id, fase, numero) VALUES (?, ?, ?) ON CONFLICT DO NOTHING")
-                .params(jogador.id(), fase, numero)
+        sistema.sql("""
+                        INSERT INTO dicas_abertas (jogador_id, tentativa, fase, numero) VALUES (?, ?, ?, ?)
+                        ON CONFLICT DO NOTHING
+                        """)
+                .params(jogador.id(), jogador.tentativa(), fase, numero)
                 .update();
     }
 }

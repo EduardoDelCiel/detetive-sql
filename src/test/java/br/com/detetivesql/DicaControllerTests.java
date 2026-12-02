@@ -136,7 +136,8 @@ class DicaControllerTests extends TesteComBancoDeDados {
         for (int anterior = 1; anterior < fase; anterior++) {
             sistema.sql("UPDATE progresso SET concluida_em = now() WHERE jogador_id = ? AND fase = ?")
                     .params(id, anterior).update();
-            sistema.sql("INSERT INTO progresso (jogador_id, fase) VALUES (?, ?)").params(id, anterior + 1).update();
+            sistema.sql("INSERT INTO progresso (jogador_id, tentativa, fase) VALUES (?, 1, ?)")
+                    .params(id, anterior + 1).update();
         }
     }
 

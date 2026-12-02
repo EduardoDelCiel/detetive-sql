@@ -77,7 +77,10 @@ class RespostaControllerTests extends TesteComBancoDeDados {
     }
 
     private Optional<OffsetDateTime> terminouEm(String token) {
-        return sistema.sql("SELECT terminou_em FROM jogadores WHERE token_hash = ?")
+        return sistema.sql("""
+                        SELECT t.terminou_em FROM tentativas t JOIN jogadores j ON j.id = t.jogador_id
+                        WHERE j.token_hash = ? ORDER BY t.numero DESC LIMIT 1
+                        """)
                 .params(Sha256.hex(token))
                 .query((linha, numero) -> Optional.ofNullable(linha.getObject("terminou_em", OffsetDateTime.class)))
                 .single();
