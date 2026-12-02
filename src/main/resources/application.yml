@@ -69,3 +69,12 @@ detetive:
   consultas:
     maximo-de-linhas: 200
     tempo-limite: 5s
+
+  # O ranking: só quem resolveu o caso, do menor para o maior tempo. O tempo do
+  # ranking é o tempo real de investigação mais o que as dicas e as respostas
+  # erradas somam; no empate, fica na frente quem executou menos consultas.
+  ranking:
+    tamanho: 10        # quantas colocações a lista mostra
+    por-dica: 1m       # cada dica 1, 2 ou 3 de uma fase
+    pela-resposta: 5m  # a dica 4 de uma fase, que mostra a resposta
+    por-erro: 1m       # cada resposta errada

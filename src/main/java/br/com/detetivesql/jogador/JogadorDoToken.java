@@ -1,6 +1,7 @@
 package br.com.detetivesql.jogador;
 
 import java.util.List;
+import java.util.Optional;
 
 import br.com.detetivesql.api.PedidoRecusadoException;
 
@@ -18,6 +19,10 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * Todo endpoint que recebe um {@link Jogador} só atende quem mandar um token
  * válido no cabeçalho {@code Authorization: Bearer <token>}. Sem isso, o
  * pedido é recusado com 401.
+ *
+ * <p>Quem recebe um {@code Optional<Jogador>} (como o ranking, que é público)
+ * atende todo mundo: sem token, ou com um token que não vale, o jogador vem
+ * vazio.
  */
 @Configuration(proxyBeanMethods = false)
 class JogadorDoToken implements HandlerMethodArgumentResolver, WebMvcConfigurer {
@@ -37,19 +42,32 @@ class JogadorDoToken implements HandlerMethodArgumentResolver, WebMvcConfigurer 
 
     @Override
     public boolean supportsParameter(MethodParameter parametro) {
-        return parametro.getParameterType() == Jogador.class;
+        return parametro.getParameterType() == Jogador.class
+                || parametro.getParameterType() == Optional.class
+                        && parametro.nestedIfOptional().getNestedParameterType() == Jogador.class;
     }
 
     @Override
-    public Jogador resolveArgument(MethodParameter parametro, ModelAndViewContainer modelo, NativeWebRequest pedido,
+    public Object resolveArgument(MethodParameter parametro, ModelAndViewContainer modelo, NativeWebRequest pedido,
             WebDataBinderFactory binder) {
-        String cabecalho = pedido.getHeader(HttpHeaders.AUTHORIZATION);
-        if (cabecalho == null || !cabecalho.startsWith(PREFIXO)) {
+        Optional<String> token = token(pedido);
+        if (parametro.getParameterType() == Optional.class) {
+            return token.flatMap(jogadores::doToken);
+        }
+        if (token.isEmpty()) {
             throw new PedidoRecusadoException(
                     "Mande o token do jogador no cabeçalho Authorization: Bearer <token>.", HttpStatus.UNAUTHORIZED);
         }
-        return jogadores.doToken(cabecalho.substring(PREFIXO.length()).strip())
+        return jogadores.doToken(token.get())
                 .orElseThrow(() -> new PedidoRecusadoException(
                         "Token inválido. Cadastre o jogador em POST /jogadores.", HttpStatus.UNAUTHORIZED));
+    }
+
+    private static Optional<String> token(NativeWebRequest pedido) {
+        String cabecalho = pedido.getHeader(HttpHeaders.AUTHORIZATION);
+        if (cabecalho == null || !cabecalho.startsWith(PREFIXO)) {
+            return Optional.empty();
+        }
+        return Optional.of(cabecalho.substring(PREFIXO.length()).strip());
     }
 }
