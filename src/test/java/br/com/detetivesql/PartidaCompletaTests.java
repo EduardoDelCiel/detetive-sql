@@ -31,6 +31,9 @@ class PartidaCompletaTests extends TesteComBancoDeDados {
         assertThat(cadastro).hasStatus(HttpStatus.CREATED);
         String token = JsonPath.read(corpo(cadastro), "$.token");
 
+        // No mapa, a pessoa abre o caso 1: o relógio do caso começa aqui
+        assertThat(abrirCaso(token, 1)).hasStatusOk();
+
         // Fase 1 (WHERE): quais crachás entraram na sala entre 22h e 23h?
         assertThat(faseAtual(token)).bodyJson().extractingPath("$.titulo").isEqualTo("A porta que lembra de tudo");
         List<String> crachas = primeiraColuna(consultar(token, """

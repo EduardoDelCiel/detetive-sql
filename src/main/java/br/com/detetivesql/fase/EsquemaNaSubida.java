@@ -1,6 +1,7 @@
 package br.com.detetivesql.fase;
 
 import java.util.List;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,10 +38,13 @@ class EsquemaNaSubida implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         try {
-            List<List<String>> tabelasDeCadaFase = sistema.sql("SELECT tabelas FROM fases ORDER BY numero")
-                    .query((linha, numero) -> List.of((String[]) linha.getArray("tabelas").getArray()))
+            List<Map.Entry<String, List<String>>> tabelasDeCadaFase = sistema.sql("""
+                            SELECT c.esquema, f.tabelas FROM fases f JOIN casos c ON c.numero = f.caso ORDER BY f.numero
+                            """)
+                    .query((linha, numero) -> Map.entry(linha.getString("esquema"),
+                            List.of((String[]) linha.getArray("tabelas").getArray())))
                     .list();
-            tabelasDeCadaFase.forEach(esquema::das);
+            tabelasDeCadaFase.forEach(fase -> esquema.das(fase.getKey(), fase.getValue()));
             log.info("Esquema das tabelas de {} fases pronto na memória", tabelasDeCadaFase.size());
         }
         catch (RuntimeException falha) {

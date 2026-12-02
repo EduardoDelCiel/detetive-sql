@@ -25,6 +25,7 @@ public class AberturaDeDicas {
 
     @Transactional
     public Dica abrir(Jogador jogador, Integer numero) {
+        jogador.exigirCasoAberto();
         if (numero == null) {
             throw new PedidoRecusadoException("Diga qual dica quer abrir.", HttpStatus.BAD_REQUEST);
         }

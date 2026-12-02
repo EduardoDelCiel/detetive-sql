@@ -37,13 +37,19 @@ public class ExecutorDeConsultas {
         this.tradutor = tradutor;
     }
 
-    public ResultadoDaConsulta executar(String sql) {
+    /**
+     * Roda o SQL do jogador nas tabelas do caso: esquema é o schema do caso no
+     * banco do caso, e tabelas, os nomes delas (para as mensagens de erro).
+     */
+    public ResultadoDaConsulta executar(String sql, String esquema, List<String> tabelas) {
         String comandoDoJogador = validador.validar(sql);
         try (Connection conexao = jogador.getConnection()) {
             conexao.setAutoCommit(false);
             try (Statement comando = conexao.createStatement()) {
                 // Limite no banco: o PostgreSQL interrompe a consulta depois do tempo limite
                 comando.execute("SET LOCAL statement_timeout = " + limites.tempoLimite().toMillis());
+                // As tabelas do caso aberto, sem precisar escrever o schema: SELECT * FROM pessoas
+                comando.execute("SET LOCAL search_path TO \"" + esquema.replace("\"", "\"\"") + "\"");
                 // Limite no Java: se o banco não interromper, o driver cancela um segundo depois
                 comando.setQueryTimeout((int) limites.tempoLimite().toSeconds() + 1);
                 // Uma linha além do limite, só para saber se o resultado foi cortado
@@ -64,7 +70,7 @@ public class ExecutorDeConsultas {
                     HttpStatus.SERVICE_UNAVAILABLE);
         }
         catch (SQLException erro) {
-            throw new ConsultaRecusadaException(tradutor.traduzir(erro, comandoDoJogador));
+            throw new ConsultaRecusadaException(tradutor.traduzir(erro, comandoDoJogador, tabelas));
         }
     }
 

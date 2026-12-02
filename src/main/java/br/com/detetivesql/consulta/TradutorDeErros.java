@@ -29,7 +29,6 @@ class TradutorDeErros {
     private static final Pattern ENTRE_ASPAS = Pattern.compile("\"([^\"]*)\"");
     private static final Pattern COLUNA_INEXISTENTE = Pattern.compile("column \"?([^\"]+?)\"? does not exist");
     private static final Pattern VALOR_INVALIDO = Pattern.compile("invalid input syntax for type ([^:]+): \"(.*)\"");
-    private static final List<String> TABELAS_DO_CASO = List.of("pessoas", "acessos", "depoimentos", "compras");
 
     private final LimitesDasConsultas limites;
 
@@ -37,10 +36,13 @@ class TradutorDeErros {
         this.limites = limites;
     }
 
-    /** A mensagem para o jogador. sql é o comando que ele mandou, para achar erros de digitação. */
-    String traduzir(SQLException erro, String sql) {
+    /**
+     * A mensagem para o jogador. sql é o comando que ele mandou, para achar
+     * erros de digitação, e tabelas são as tabelas do caso aberto.
+     */
+    String traduzir(SQLException erro, String sql, List<String> tabelas) {
         if (erro instanceof PSQLException psql && psql.getServerErrorMessage() != null) {
-            return traduzir(psql.getServerErrorMessage(), sql == null ? "" : sql);
+            return traduzir(psql.getServerErrorMessage(), sql == null ? "" : sql, tabelas);
         }
         // Erros do próprio driver, sem resposta do banco
         String mensagem = erro.getMessage() == null ? "" : erro.getMessage();
@@ -53,7 +55,7 @@ class TradutorDeErros {
         return "Erro do banco: " + mensagem;
     }
 
-    private String traduzir(ServerErrorMessage erro, String sql) {
+    private String traduzir(ServerErrorMessage erro, String sql, List<String> tabelas) {
         String mensagem = erro.getMessage();
         return switch (erro.getSQLState()) {
             case "57014" -> tempoEsgotado();
@@ -61,7 +63,7 @@ class TradutorDeErros {
                     ? "A consulta acabou antes da hora: está faltando alguma coisa no fim."
                     : "Erro de sintaxe perto de \"" + entreAspas(mensagem) + "\" (caractere " + erro.getPosition() + ")."
                             + comandoDigitadoErrado(sql, erro.getPosition());
-            case "42P01" -> tabelaInexistente(entreAspas(mensagem));
+            case "42P01" -> tabelaInexistente(entreAspas(mensagem), tabelas);
             case "42703" -> colunaInexistente(mensagem, erro.getHint(), sql);
             case "42702" -> "A coluna \"" + entreAspas(mensagem)
                     + "\" existe em mais de uma tabela. Diga de qual ela é, como p.id.";
@@ -121,12 +123,19 @@ class TradutorDeErros {
         return "";
     }
 
-    private static String tabelaInexistente(String nome) {
-        String sugestao = SugestaoDeDigitacao.parecida(nome, TABELAS_DO_CASO, 2)
+    private static String tabelaInexistente(String nome, List<String> tabelas) {
+        String sugestao = SugestaoDeDigitacao.parecida(nome, tabelas, 2)
                 .map(tabela -> " Você quis dizer " + tabela + "?")
                 .orElse("");
-        return "A tabela \"" + nome + "\" não existe." + sugestao
-                + " As tabelas do caso são pessoas, acessos, depoimentos e compras.";
+        return "A tabela \"" + nome + "\" não existe." + sugestao + " As tabelas do caso são " + emLista(tabelas) + ".";
+    }
+
+    /** pessoas, acessos e compras. */
+    private static String emLista(List<String> nomes) {
+        if (nomes.size() <= 1) {
+            return String.join("", nomes);
+        }
+        return String.join(", ", nomes.subList(0, nomes.size() - 1)) + " e " + nomes.getLast();
     }
 
     /**

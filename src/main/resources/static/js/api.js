@@ -80,6 +80,10 @@ export const api = {
   responder: (resposta) => pedir('POST', '/respostas', { resposta }),
   abrirDica: (numero) => pedir('POST', '/dicas', { numero }),
   tentarDeNovo: () => pedir('POST', '/tentativas'),
-  /** Uma página do ranking: depoisDe = 10 traz da 11ª colocação em diante. */
-  ranking: (depoisDe = 0) => pedir('GET', depoisDe > 0 ? `/ranking?depois-de=${depoisDe}` : '/ranking'),
+  mapa: () => pedir('GET', '/mapa'),
+  abrirCaso: (caso) => pedir('POST', `/casos/${caso}/abrir`),
+  treinar: (caso, ordem) => pedir('POST', `/casos/${caso}/fases/${ordem}/treino`),
+  /** Uma página do ranking do caso: depoisDe = 10 traz da 11ª colocação em diante. */
+  ranking: (depoisDe = 0, caso = 1) => pedir('GET', `/ranking?caso=${caso}${depoisDe > 0 ? `&depois-de=${depoisDe}` : ''}`),
+  rankingGeral: (depoisDe = 0) => pedir('GET', depoisDe > 0 ? `/ranking/geral?depois-de=${depoisDe}` : '/ranking/geral'),
 };

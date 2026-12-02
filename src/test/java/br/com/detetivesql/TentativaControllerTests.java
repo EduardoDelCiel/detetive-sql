@@ -70,7 +70,7 @@ class TentativaControllerTests extends TesteComBancoDeDados {
         assertThat(tentarDeNovo(token))
                 .hasStatus(HttpStatus.CONFLICT)
                 .bodyJson().extractingPath("$.erro")
-                .isEqualTo("Você já está investigando: termine esta tentativa antes de começar outra.");
+                .isEqualTo("Você já está investigando este caso: termine esta tentativa antes de começar outra.");
 
         resolverOCaso(token);
         assertThat(tentarDeNovo(token)).hasStatus(HttpStatus.CREATED);

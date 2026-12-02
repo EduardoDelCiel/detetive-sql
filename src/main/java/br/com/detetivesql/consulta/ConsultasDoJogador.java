@@ -2,29 +2,35 @@ package br.com.detetivesql.consulta;
 
 import java.sql.Types;
 
+import br.com.detetivesql.caso.Caso;
+import br.com.detetivesql.caso.Casos;
 import br.com.detetivesql.jogador.Jogador;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
 /**
- * Roda o SQL do jogador e registra a consulta no banco do sistema, tenha dado
- * certo ou não. O ranking conta essas consultas.
+ * Roda o SQL do jogador nas tabelas do caso que ele abriu e registra a consulta
+ * no banco do sistema, tenha dado certo ou não. O ranking conta essas consultas.
  */
 @Service
 public class ConsultasDoJogador {
 
     private final ExecutorDeConsultas executor;
     private final JdbcClient sistema;
+    private final Casos casos;
 
-    ConsultasDoJogador(ExecutorDeConsultas executor, JdbcClient sistema) {
+    ConsultasDoJogador(ExecutorDeConsultas executor, JdbcClient sistema, Casos casos) {
         this.executor = executor;
         this.sistema = sistema;
+        this.casos = casos;
     }
 
     public ResultadoDaConsulta executar(Jogador jogador, String sql) {
+        jogador.exigirCasoAberto();
+        Caso caso = casos.exigir(jogador.caso());
         try {
-            ResultadoDaConsulta resultado = executor.executar(sql);
+            ResultadoDaConsulta resultado = executor.executar(sql, caso.esquema(), caso.tabelas());
             registrar(jogador, sql, true, resultado.linhas().size(), null);
             return resultado;
         }

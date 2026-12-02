@@ -32,7 +32,10 @@ class RankingControllerTests extends TesteComBancoDeDados {
             assertThat(json).extractingPath("$.voce").isNull();
             assertThat(json).extractingPath("$.jogadores[*].nome").asArray().doesNotContain("Ainda Jogando");
         });
-        long terminaram = sistema.sql("SELECT count(DISTINCT jogador_id) FROM tentativas WHERE terminou_em IS NOT NULL")
+        long terminaram = sistema.sql("""
+                        SELECT count(DISTINCT jogador_id) FROM tentativas
+                        WHERE terminou_em IS NOT NULL AND NOT treino AND caso = 1
+                        """)
                 .query(Long.class).single();
         assertThat(ranking(null)).bodyJson().extractingPath("$.total").isEqualTo((int) terminaram);
     }

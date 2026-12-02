@@ -68,11 +68,26 @@ abstract class TesteComBancoDeDados {
         return token;
     }
 
-    /** Cadastra um jogador pelo POST /jogadores e devolve o token dele. */
+    /**
+     * Cadastra um jogador pelo POST /jogadores e abre o caso 1 para ele, como a
+     * tela faz quando a pessoa escolhe o caso no mapa. Devolve o token.
+     */
     String cadastrar(String nome) {
+        String token = cadastrarSemAbrir(nome);
+        abrirCaso(token, 1);
+        return token;
+    }
+
+    /** Só cadastra, sem abrir nenhum caso. */
+    String cadastrarSemAbrir(String nome) {
         MvcTestResult resposta = mvc.post().uri("/jogadores")
                 .contentType(MediaType.APPLICATION_JSON).content(json("nome", nome)).exchange();
         return JsonPath.read(new String(resposta.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8), "$.token");
+    }
+
+    /** POST /casos/{caso}/abrir, como o mapa faz. */
+    MvcTestResult abrirCaso(String token, int caso) {
+        return mvc.post().uri("/casos/" + caso + "/abrir").header("Authorization", "Bearer " + token).exchange();
     }
 
     /** Chama o POST /consultas como a tela vai chamar, com o jogador deste teste. */

@@ -62,6 +62,7 @@ async function cadastrar(evento) {
   try {
     const { token } = await api.cadastrar(nome);
     sessao.salvar({ token, nome });
+    await api.abrirCaso(1);
     await abrirInvestigacao();
   } catch (falha) {
     mostrarMensagem(erro, falha.message);
@@ -98,7 +99,14 @@ let resultadoDoRanking = null;    // a colocação no ranking, quando chegar
 async function abrirInvestigacao() {
   if (terminal.vazio()) terminal.escrever(CONSULTA_INICIAL);
   try {
-    await carregarFase();
+    try {
+      await carregarFase();
+    } catch (falha) {
+      // 409: a pessoa ainda não abriu nenhum caso; o primeiro é o caso 1
+      if (falha.status !== 409) throw falha;
+      await api.abrirCaso(1);
+      await carregarFase();
+    }
   } catch (falha) {
     if (falha.status === 401) perderSessao();
     else prepararAbertura(falha.message);
@@ -128,7 +136,7 @@ async function carregarFase() {
     investigacaoEncerrada = investigacao;
     resultadoDoRanking = null;
     mostrarTela('encerramento');
-    carregarRanking($('#ranking-final'), { tentativaAtual: investigacao.tentativa })
+    carregarRanking($('#ranking-final'), { tentativaAtual: investigacao.tentativa, caso: dados.caso?.numero ?? 1 })
       .then((ranking) => { resultadoDoRanking = ranking; });
     return;
   }

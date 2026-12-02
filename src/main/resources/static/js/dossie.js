@@ -3,7 +3,6 @@
 
 const $ = (seletor) => document.querySelector(seletor);
 
-const CONCEITOS = ['WHERE', 'JOIN', 'Subconsultas', 'GROUP BY'];
 const ESTADOS = { concluida: 'concluída', atual: 'em investigação', bloqueada: 'bloqueada' };
 const ICONES_DA_TRILHA = { concluida: 'icone-check', atual: 'icone-lupa', bloqueada: 'icone-cadeado' };
 // O tipo de cada coluna em português simples; o tipo do banco fica na dica do botão
@@ -36,10 +35,13 @@ function paragrafos(texto) {
   });
 }
 
-/** Desenha as 4 fases no HUD. atual é a fase em investigação; 5 quando o caso terminou. */
-export function desenharTrilha(atual) {
-  $('#trilha').replaceChildren(...CONCEITOS.map((conceito, indice) => {
-    const numero = indice + 1;
+/**
+ * Desenha as fases do caso no HUD. trilha são as fases (a ordem e o conceito de
+ * SQL de cada uma); atual é a fase em investigação, ou uma a mais que a última
+ * quando o caso terminou.
+ */
+export function desenharTrilha(atual, trilha = []) {
+  $('#trilha').replaceChildren(...trilha.map(({ ordem: numero, conceito }) => {
     const estado = numero < atual ? 'concluida' : numero === atual ? 'atual' : 'bloqueada';
     const item = document.createElement('li');
     item.dataset.estado = estado;
@@ -73,7 +75,7 @@ export function mostrarFase(fase, aoInserir) {
     if (paragrafo.textContent.startsWith('Dica:')) paragrafo.className = 'pista__dica';
     return paragrafo;
   }));
-  desenharTrilha(fase.numero);
+  desenharTrilha(fase.numero, fase.trilha);
   desenharArquivos(fase.tabelas, aoInserir);
 }
 
@@ -176,7 +178,7 @@ function mostrarEstrelas(investigacao) {
 }
 
 /** Preenche a tela de caso encerrado: as estrelas, o placar da tentativa e o epílogo. */
-export function mostrarEncerramento({ investigacao, epilogo }) {
+export function mostrarEncerramento({ investigacao, epilogo, trilha = [] }) {
   mostrarEstrelas(investigacao);
   $('#placar-agente').textContent = investigacao.agente;
   $('#placar-tempo').textContent = formatarDuracao(investigacao.segundos * 1000);
@@ -190,7 +192,7 @@ export function mostrarEncerramento({ investigacao, epilogo }) {
       + `de investigação + ${duracaoFalada(somado)} de dicas e erros).`
     : `Tempo no ranking: ${formatarDuracao(noRanking * 1000)}, sem nada somado por dicas ou erros.`;
   $('#epilogo').replaceChildren(...paragrafos(epilogo ?? ''));
-  desenharTrilha(CONCEITOS.length + 1);
+  desenharTrilha(trilha.length + 1, trilha);
 }
 
 /** 45 vira "45 s"; 125 vira "2 min 5 s"; 3720 vira "1 h 2 min". */

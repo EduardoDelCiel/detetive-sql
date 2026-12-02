@@ -85,6 +85,6 @@ class FormaCanonicaTests {
     }
 
     private static Fase fase(String tipoResposta, boolean emLista, String hash) {
-        return new Fase(0, "", "", "", List.of(), tipoResposta, emLista, hash);
+        return new Fase(0, 1, 1, "", "", "", List.of(), tipoResposta, emLista, hash);
     }
 }

@@ -33,9 +33,14 @@ final class FormatoDaResposta {
                 .toList();
         boolean crachas = fase.tipoResposta().equals("cracha");
         if (!fase.respostaEmLista() && itens.size() > 1) {
-            return Optional.of(crachas
-                    ? "Esta fase tem uma resposta só: mande o código de um crachá."
-                    : "Esta fase tem uma resposta só: mande o nome de uma pessoa.");
+            return Optional.of(switch (fase.tipoResposta()) {
+                case "cracha" -> "Esta fase tem uma resposta só: mande o código de um crachá.";
+                case "nome" -> "Esta fase tem uma resposta só: mande o nome de uma pessoa.";
+                default -> "Esta fase tem uma resposta só.";
+            });
+        }
+        if (fase.tipoResposta().equals("texto")) {
+            return Optional.empty();
         }
         if (crachas) {
             return itens.stream().allMatch(item -> CRACHA.matcher(item).matches())

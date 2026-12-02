@@ -10,7 +10,7 @@ import br.com.detetivesql.jogador.Jogador;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** As fases e o progresso de cada jogador, na tentativa atual, no banco do sistema. */
+/** As fases de cada caso e o progresso de cada jogador, na tentativa atual, no banco do sistema. */
 @Repository
 public class Fases {
 
@@ -31,14 +31,18 @@ public class Fases {
                 .optional();
     }
 
-    /** O texto do fim do caso, que conta a solução. Só vai para quem já resolveu. */
-    String epilogo() {
-        return sistema.sql("SELECT epilogo FROM caso WHERE id = 1").query(String.class).single();
+    /** As fases do caso, em ordem, para a trilha do HUD. */
+    List<FaseDaTrilha> doCaso(int caso) {
+        return sistema.sql("SELECT ordem, conceito FROM fases WHERE caso = ? ORDER BY ordem")
+                .params(caso)
+                .query(FaseDaTrilha.class)
+                .list();
     }
 
     /**
-     * Conclui a fase e libera a próxima. Se era a última, grava o horário do
-     * fim do caso na tentativa. Devolve se o caso terminou.
+     * Conclui a fase e libera a próxima do mesmo caso. Se era a última, grava o
+     * horário do fim do caso na tentativa. No treino, a tentativa acaba na fase
+     * treinada. Devolve se a tentativa terminou.
      */
     boolean concluir(Jogador jogador, Fase fase) {
         int concluidas = sistema.sql("""
@@ -50,8 +54,10 @@ public class Fases {
         if (concluidas == 0) {
             return false;       // um pedido igual, ao mesmo tempo, chegou antes
         }
-        Optional<Integer> proxima = sistema.sql("SELECT numero FROM fases WHERE numero > ? ORDER BY numero LIMIT 1")
-                .params(fase.numero())
+        Optional<Integer> proxima = jogador.treino() ? Optional.empty() : sistema.sql("""
+                        SELECT numero FROM fases WHERE caso = ? AND ordem > ? ORDER BY ordem LIMIT 1
+                        """)
+                .params(fase.caso(), fase.ordem())
                 .query(Integer.class)
                 .optional();
         if (proxima.isPresent()) {
@@ -66,9 +72,14 @@ public class Fases {
         return true;
     }
 
+    /** Uma fase na trilha do HUD: a posição dela no caso e o conceito de SQL. */
+    record FaseDaTrilha(int ordem, String conceito) {
+    }
+
     private static Fase fase(ResultSet linha, int numero) throws SQLException {
-        return new Fase(linha.getInt("numero"), linha.getString("titulo"), linha.getString("conceito"),
-                linha.getString("pista"), List.of((String[]) linha.getArray("tabelas").getArray()),
+        return new Fase(linha.getInt("numero"), linha.getInt("caso"), linha.getInt("ordem"), linha.getString("titulo"),
+                linha.getString("conceito"), linha.getString("pista"),
+                List.of((String[]) linha.getArray("tabelas").getArray()),
                 linha.getString("tipo_resposta"), linha.getBoolean("resposta_lista"), linha.getString("resposta_hash"));
     }
 }

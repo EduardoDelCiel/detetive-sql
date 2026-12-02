@@ -160,7 +160,7 @@ async function verMais(destino, estado, botao) {
   botao.disabled = true;
   botao.textContent = 'Carregando…';
   try {
-    const dados = await api.ranking(estado.topo);
+    const dados = await api.ranking(estado.topo, estado.caso);
     estado.total = dados.total;
     juntar(estado, dados.jogadores);
     desenhar(destino, estado);
@@ -177,12 +177,14 @@ async function verMais(destino, estado, botao) {
  * é a que vale no ranking. Devolve o que veio do servidor (ou null, se der
  * errado), para quem quiser usar a colocação.
  */
-export async function carregarRanking(destino, { tentativaAtual } = {}) {
+export async function carregarRanking(destino, { tentativaAtual, caso = 1 } = {}) {
   destino.replaceChildren(criar('p', 'ranking__vazio', 'Carregando o ranking…'));
   destino.setAttribute('aria-busy', 'true');
   try {
-    const dados = await api.ranking();
-    const estado = { linhas: new Map(), topo: 0, total: dados.total, voce: dados.voce, regras: dados.regras, tentativaAtual };
+    const dados = await api.ranking(0, caso);
+    const estado = {
+      linhas: new Map(), topo: 0, total: dados.total, voce: dados.voce, regras: dados.regras, tentativaAtual, caso,
+    };
     juntar(estado, dados.jogadores);
     juntar(estado, dados.vizinhos ?? []);
     desenhar(destino, estado);

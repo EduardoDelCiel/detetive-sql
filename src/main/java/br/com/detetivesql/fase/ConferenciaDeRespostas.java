@@ -30,6 +30,7 @@ public class ConferenciaDeRespostas {
 
     @Transactional
     public Resultado conferir(Jogador jogador, String resposta) {
+        jogador.exigirCasoAberto();
         if (resposta == null || resposta.isBlank()) {
             throw new PedidoRecusadoException("Escreva uma resposta.", HttpStatus.BAD_REQUEST);
         }
