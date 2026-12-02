@@ -45,10 +45,15 @@ Com a aplicação rodando, abra <http://localhost:8080>. A tela é feita só com
    3. Veja o resultado. Tocar numa célula anota o valor na resposta.
    4. Envie a resposta.
 3. **Dicas:** a lâmpada no canto de baixo, à direita, tem 4 dicas por fase, que abrem uma de cada vez, da mais leve até a resposta. O SQL de uma dica vai para o terminal com um toque.
-4. **Caso encerrado:** depois da quarta fase aparecem o epílogo, com a solução do caso, o seu placar, com o tempo, as consultas e as dicas usadas, e o ranking, com a sua posição.
-5. **Ranking:** o botão "Ver ranking", na abertura, mostra as 10 primeiras colocações a qualquer hora, mesmo para quem ainda não jogou.
+4. **Caso encerrado:** depois da quarta fase aparecem, de cima para baixo:
+   - de 1 a 3 estrelas, com o motivo de cada uma: uma por resolver o caso, uma por não abrir a dica que mostra a resposta e uma por não errar nenhuma resposta;
+   - o placar da tentativa: o tempo, as consultas, as dicas e os erros, e o tempo no ranking;
+   - o epílogo, com a solução do caso;
+   - o ranking, com a sua posição, quanto falta para passar quem está logo na sua frente e as colocações em volta da sua;
+   - os botões **Tentar de novo**, que começa uma nova tentativa da fase 1 com o relógio zerado, e **Voltar ao início**.
+5. **Ranking:** o botão "Ver ranking", na abertura, mostra o ranking a qualquer hora, mesmo para quem ainda não jogou. A lista não tem limite: ela mostra 10 colocações por vez, e "Ver mais colocações" traz as próximas.
 
-A investigação fica guardada no navegador. Se você fechar a página ou apertar Sair, dá para continuar depois de onde parou, mas o relógio do caso não para. A tela tem modo claro e modo escuro: ela começa como o seu sistema e o botão com o sol ou a lua troca. Também funciona no celular.
+A investigação fica guardada no navegador. Se você fechar a página ou apertar Sair, dá para continuar depois de onde parou, mas o relógio do caso não para. Numa nova tentativa, o HUD mostra o número dela em cima do relógio. A tela tem modo claro e modo escuro: ela começa como o seu sistema e o botão com o sol ou a lua troca. Também funciona no celular.
 
 ## Testar a API
 
@@ -57,13 +62,14 @@ Com a aplicação rodando, dá para jogar pelo Postman, pelo Insomnia ou pelo te
 | Endpoint | O que envia | O que recebe |
 |---|---|---|
 | `POST /jogadores` | `{"nome": "Ana"}` | `{"token": "..."}` |
-| `GET /fases/atual` | o token | a fase atual: número, título, conceito, pista e as tabelas liberadas, com as colunas. Também traz as `dicas` já abertas na fase, o `totalDeDicas` e a `investigacao`, com o nome do agente, o início, o tempo em segundos, o número de consultas e de dicas abertas. Depois da última fase, vem `terminou: true` e o `epilogo` |
+| `GET /fases/atual` | o token | a fase atual: número, título, conceito, pista e as tabelas liberadas, com as colunas. Também traz as `dicas` já abertas na fase, o `totalDeDicas` e a `investigacao`, o placar da tentativa atual: o nome do agente, o número da `tentativa`, o início, o tempo em `segundos`, as `consultas`, as `dicas` abertas, as `dicasDaResposta`, os `erros`, os `segundosNoRanking` e as `estrelas`. Depois da última fase, vem `terminou: true` e o `epilogo` |
 | `POST /consultas` | o token e `{"sql": "..."}` | `{"colunas": [...], "linhas": [[...]], "cortado": false}` |
 | `POST /respostas` | o token e `{"resposta": "..."}` | `{"acertou": true, "terminou": false}` |
 | `POST /dicas` | o token e `{"numero": 1}` | `{"numero": 1, "texto": "...", "consulta": "SELECT ..."}`, uma dica da fase atual |
-| `GET /ranking` | nada; o token é opcional | as 10 primeiras colocações (`posicao`, `nome`, `segundos` no ranking, `segundosReais`, `consultas`, `dicas` e `erros`), o `total` de pessoas que resolveram o caso e as `regras` do tempo. Com o token de quem já terminou, vem também `voce`, a colocação dessa pessoa |
+| `POST /tentativas` | o token, depois de resolver o caso | `{"numero": 2}`: começa uma nova tentativa, de novo na fase 1, com o relógio, as consultas, as dicas e os erros zerados |
+| `GET /ranking` | nada; o token é opcional | 10 colocações, com a melhor tentativa de cada um (`posicao`, `nome`, `tentativa`, `segundos` no ranking, `segundosReais`, `consultas`, `dicas`, `dicasDaResposta`, `erros` e `estrelas`), o `total` de pessoas que resolveram o caso e as `regras` do tempo. `?depois-de=10` traz a página seguinte. Com o token de quem já terminou, vêm também `voce`, a colocação dessa pessoa, e `vizinhos`, as duas colocações antes e as duas depois da dela |
 
-O token vai no cabeçalho `Authorization: Bearer SEU_TOKEN`. Os erros sempre vêm como `{"erro": "..."}`, com o status 400 (pedido inválido), 401 (sem token válido), 409 (caso já resolvido) ou 503 (servidor ocupado).
+O token vai no cabeçalho `Authorization: Bearer SEU_TOKEN`. Os erros sempre vêm como `{"erro": "..."}`, com o status 400 (pedido inválido), 401 (sem token válido), 409 (caso já resolvido, ou uma nova tentativa pedida no meio da investigação) ou 503 (servidor ocupado).
 
 Para jogar pelo terminal, cadastre um jogador e guarde o token que vier na resposta:
 
@@ -97,13 +103,15 @@ As dicas abrem em ordem, de 1 a 4, sem pular: a 4 é a resposta da fase. Pedir d
 
 ## Como o ranking funciona
 
-Todo mundo que se cadastra fica guardado no banco do sistema, mas só entra no ranking quem resolveu o caso. Fica na frente quem tem o menor tempo no ranking, que é o tempo real de investigação mais:
+Todo mundo que se cadastra fica guardado no banco do sistema, mas só entra no ranking quem resolveu o caso. Cada vez que a pessoa investiga o caso do começo ao fim é uma tentativa, e o ranking fica com a melhor tentativa de cada um: tentar de novo e fazer pior não muda nada. Fica na frente quem tem o menor tempo no ranking, que é o tempo real de investigação mais:
 
 - 1 minuto por dica aberta (as dicas 1 a 3 de cada fase);
 - 5 minutos pela dica 4 de uma fase, que mostra a resposta;
 - 1 minuto por resposta errada.
 
 No empate, fica na frente quem executou menos consultas (cada vez que a pessoa clicou em Executar, com ou sem erro), e depois quem terminou primeiro. Os valores ficam em `detetive.ranking`, no `application.yml`.
+
+Cada tentativa ganha de 1 a 3 estrelas: uma por resolver o caso, uma se a pessoa não abriu a dica que mostra a resposta em nenhuma fase e uma se ela não errou nenhuma resposta. As dicas 1 a 3 não tiram estrela.
 
 Cada consulta traz no máximo 200 linhas, e o campo `cortado` diz se havia mais. Consultas que passam de 5 segundos são interrompidas, e resultados com mais de 2 MB são recusados; os limites ficam em `detetive.consultas`, no `application.yml`. Toda consulta e toda resposta ficam registradas no banco do sistema, ligadas ao jogador.
 
@@ -126,7 +134,7 @@ Um único PostgreSQL guarda os dois bancos do jogo, cada um com o seu usuário:
 
 | Banco | Usuário | O que guarda |
 |---|---|---|
-| `detetive_sistema` | `detetive_sistema` | jogadores, fases, dicas, respostas, progresso e consultas |
+| `detetive_sistema` | `detetive_sistema` | jogadores, tentativas, fases, dicas, respostas, progresso e consultas |
 | `detetive_caso` | `detetive_caso` | pessoas, acessos, depoimentos e compras |
 
 Um usuário não consegue se conectar ao banco do outro. Para abrir os bancos no DBeaver, use `localhost`, a porta do `.env` (5432, se você não mudou) e o usuário e a senha de cada banco.
