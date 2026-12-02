@@ -41,16 +41,16 @@ Com a aplicação rodando, abra <http://localhost:8080>. A tela é feita só com
 1. **Abertura:** a história do caso e o seu nome de detetive.
 2. **Investigação:** o HUD mostra as quatro fases, o tempo e quantas consultas você já fez. Na primeira vez, a janela "Como jogar" explica os quatro passos, que também aparecem numerados na tela:
    1. Leia a pista no dossiê. Ao lado dele ficam as tabelas do caso, com as colunas.
-   2. Escreva o SQL no terminal e execute com o botão ou com `Ctrl + Enter`. Enquanto você digita, o terminal sugere comandos, tabelas e colunas: as setas escolhem, e `Enter` ou `Tab` completam. Tocar numa tabela ou coluna também coloca o nome no terminal.
-   3. Veja o resultado. Tocar numa célula anota o valor na resposta.
-   4. Envie a resposta.
+   2. Escreva o SQL no terminal e execute com o botão ou com `Ctrl + Enter`. Enquanto você digita, o terminal sugere comandos, tabelas e colunas: as setas escolhem, e `Enter` ou `Tab` completam. Tocar numa tabela ou coluna também coloca o nome no terminal. A **Colinha de SQL**, embaixo do terminal, mostra os comandos com exemplos e destaca o da fase atual; ela não soma tempo.
+   3. Veja o resultado. Tocar numa célula anota o valor na resposta. Os erros mais comuns vêm com a correção, como "Você quis dizer FROM no lugar de FORM?" ou a lembrança de que texto vai entre aspas simples. Quando nada volta, a tela explica como conferir se o texto está escrito igual ao banco.
+   4. Envie a resposta. Uma resposta no formato errado, como um nome onde a fase pede crachás, volta com a explicação do que a fase pede e não conta como erro.
 3. **Dicas:** a lâmpada no canto de baixo, à direita, tem 4 dicas por fase, que abrem uma de cada vez, da mais leve até a resposta. O SQL de uma dica vai para o terminal com um toque.
 4. **Caso encerrado:** depois da quarta fase aparecem, de cima para baixo:
    - de 1 a 3 estrelas, com o motivo de cada uma: uma por resolver o caso, uma por não abrir a dica que mostra a resposta e uma por não errar nenhuma resposta;
    - o placar da tentativa: o tempo, as consultas, as dicas e os erros, e o tempo no ranking;
    - o epílogo, com a solução do caso;
    - o ranking, com a sua posição, quanto falta para passar quem está logo na sua frente e as colocações em volta da sua;
-   - os botões **Tentar de novo**, que começa uma nova tentativa da fase 1 com o relógio zerado, e **Voltar ao início**.
+   - os botões **Tentar de novo**, que começa uma nova tentativa da fase 1 com o relógio zerado, **Compartilhar**, que copia um texto com as estrelas, o tempo e a colocação (no celular, abre a janela de compartilhar), e **Voltar ao início**.
 5. **Ranking:** o botão "Ver ranking", na abertura, mostra o ranking a qualquer hora, mesmo para quem ainda não jogou. A lista não tem limite: ela mostra 10 colocações por vez, e "Ver mais colocações" traz as próximas.
 
 A investigação fica guardada no navegador. Se você fechar a página ou apertar Sair, dá para continuar depois de onde parou, mas o relógio do caso não para. Numa nova tentativa, o HUD mostra o número dela em cima do relógio. A tela tem modo claro e modo escuro: ela começa como o seu sistema e o botão com o sol ou a lua troca. Também funciona no celular.
@@ -64,7 +64,7 @@ Com a aplicação rodando, dá para jogar pelo Postman, pelo Insomnia ou pelo te
 | `POST /jogadores` | `{"nome": "Ana"}` | `{"token": "..."}` |
 | `GET /fases/atual` | o token | a fase atual: número, título, conceito, pista e as tabelas liberadas, com as colunas. Também traz as `dicas` já abertas na fase, o `totalDeDicas` e a `investigacao`, o placar da tentativa atual: o nome do agente, o número da `tentativa`, o início, o tempo em `segundos`, as `consultas`, as `dicas` abertas, as `dicasDaResposta`, os `erros`, os `segundosNoRanking` e as `estrelas`. Depois da última fase, vem `terminou: true` e o `epilogo` |
 | `POST /consultas` | o token e `{"sql": "..."}` | `{"colunas": [...], "linhas": [[...]], "cortado": false}` |
-| `POST /respostas` | o token e `{"resposta": "..."}` | `{"acertou": true, "terminou": false}` |
+| `POST /respostas` | o token e `{"resposta": "..."}` | `{"acertou": true, "terminou": false}`. Uma resposta no formato errado (um nome onde a fase pede crachás, um crachá ou um nome sem sobrenome onde ela pede nomes, uma lista onde a resposta é uma só) volta com 400 e a explicação, e não é gravada |
 | `POST /dicas` | o token e `{"numero": 1}` | `{"numero": 1, "texto": "...", "consulta": "SELECT ..."}`, uma dica da fase atual |
 | `POST /tentativas` | o token, depois de resolver o caso | `{"numero": 2}`: começa uma nova tentativa, de novo na fase 1, com o relógio, as consultas, as dicas e os erros zerados |
 | `GET /ranking` | nada; o token é opcional | 10 colocações, com a melhor tentativa de cada um (`posicao`, `nome`, `tentativa`, `segundos` no ranking, `segundosReais`, `consultas`, `dicas`, `dicasDaResposta`, `erros` e `estrelas`), o `total` de pessoas que resolveram o caso e as `regras` do tempo. `?depois-de=10` traz a página seguinte. Com o token de quem já terminou, vêm também `voce`, a colocação dessa pessoa, e `vizinhos`, as duas colocações antes e as duas depois da dela |
@@ -107,9 +107,9 @@ Todo mundo que se cadastra fica guardado no banco do sistema, mas só entra no r
 
 - 1 minuto por dica aberta (as dicas 1 a 3 de cada fase);
 - 5 minutos pela dica 4 de uma fase, que mostra a resposta;
-- 1 minuto por resposta errada.
+- 1 minuto por resposta errada (a que vem no formato errado não conta).
 
-No empate, fica na frente quem executou menos consultas (cada vez que a pessoa clicou em Executar, com ou sem erro), e depois quem terminou primeiro. Os valores ficam em `detetive.ranking`, no `application.yml`.
+No empate, fica na frente quem executou menos consultas (cada vez que a pessoa clicou em Executar durante a investigação, com ou sem erro; as feitas depois de resolver o caso não contam), e depois quem terminou primeiro. Os valores ficam em `detetive.ranking`, no `application.yml`.
 
 Cada tentativa ganha de 1 a 3 estrelas: uma por resolver o caso, uma se a pessoa não abriu a dica que mostra a resposta em nenhuma fase e uma se ela não errou nenhuma resposta. As dicas 1 a 3 não tiram estrela.
 
