@@ -1,0 +1,653 @@
+/* O mapa dos casos: a estrutura da tela, as cores do desenho (de dia no modo
+   claro, de noite no modo escuro), os caminhos, as fases, as placas, o
+   detetive, a neblina e o painel do caso. O que se mexe sozinho (a sirene, a
+   roda-gigante, o fantasma, a fumaça, a neve, a neblina) só anima transform e
+   opacity: a placa de vídeo move essas camadas sem redesenhar o mapa. */
+
+/* ------------------------------------------------- as cores: de noite */
+
+:root {
+  --m-chao: #1a3833;
+  --m-grama: #1f4039;
+  --m-margem: #2b4b43;
+  --m-onda: rgba(190, 230, 255, .35);
+  --m-agua-clara: #2c6c97;
+  --m-agua-funda: #143753;
+  --m-montanha: #3b4c60;
+  --m-montanha-longe: #2d3b4c;
+  --m-neve: #dde6ef;
+  --m-campo-neve: #b6c5d3;
+  --m-contorno: #0d171f;
+  --m-predio: #2e3d4d;
+  --m-predio-fundo: #24323f;
+  --m-vidro-claro: #2c4f70;
+  --m-vidro-escuro: #132840;
+  --m-janela: #ffd66e;
+  --m-telhado: #7c3434;
+  --m-telhado-azul: #28496f;
+  --m-telhado-neve: #dfe8f1;
+  --m-porta: #4b3322;
+  --m-porta-museu: #10161d;
+  --m-placa-fachada: #e9dcc0;
+  --m-letreiro: #2a2116;
+  --m-calcada: #3a4650;
+  --m-poste: #8d99a3;
+  --m-lampada: #ffe7a0;
+  --m-praca: #3d3a2f;
+  --m-ferro: #b04a44;
+  --m-tenda: #d4ccbc;
+  --m-tenda-listra: #c0432f;
+  --m-bandeira: #4f7fb8;
+  --m-cerca: #7b5d40;
+  --m-fio: #9aa3ab;
+  --m-degrau: #4a515d;
+  --m-museu: #3e4553;
+  --m-coluna: #5b6371;
+  --m-coluna-borda: #737b89;
+  --m-fronte: #48505d;
+  --m-relogio: #e8e2cf;
+  --m-plataforma: #403d39;
+  --m-estacao: #5c4838;
+  --m-trem: #2b5281;
+  --m-trem-cabine: #20406a;
+  --m-chamine: #15191d;
+  --m-roda-aro: #b8bec5;
+  --m-roda-raio: #8f979f;
+  --m-chale: #603e29;
+  --m-pinheiro: #1f4f3d;
+  --m-copa: #2b6a49;
+  --m-copa-borda: #1e5238;
+  --m-fumaca: rgba(205, 212, 220, .75);
+  --m-floco: rgba(255, 255, 255, .9);
+  --m-nevoa: rgba(46, 63, 81, .97);
+  --m-nevoa-borda: rgba(46, 63, 81, .72);
+  --m-nevoa-luz: rgba(132, 158, 184, .34);
+  --m-nevoa-sombra: rgba(16, 26, 38, .4);
+  --m-rascunho: rgba(210, 235, 225, .55);
+  /* os caminhos */
+  --m-estrada-borda: #44515b;
+  --m-estrada: #262e36;
+  --m-estrada-faixa: #e8c24f;
+  --m-calcada-borda: #4a545e;
+  --m-calcada-chao: #66717c;
+  --m-calcada-juntas: #4f5963;
+  --m-terra: #80623f;
+  --m-terra-pedrinhas: #5d462f;
+  --m-pedra: #8a9099;
+  --m-pedra-borda: #5b6068;
+  --m-dormente: #5e4632;
+  --m-trilho-ferro: #b2bac2;
+  --m-trilha-neve: #c9d6e2;
+  --m-pegada: #7a8fa4;
+}
+
+/* --------------------------------------------------- as cores: de dia */
+
+:root[data-tema="claro"] {
+  --m-chao: #bfe0a4;
+  --m-grama: #a9d58a;
+  --m-margem: #efe7c8;
+  --m-onda: rgba(255, 255, 255, .8);
+  --m-agua-clara: #b9ecff;
+  --m-agua-funda: #57b2e4;
+  --m-montanha: #9db0c4;
+  --m-montanha-longe: #b8c7d6;
+  --m-neve: #ffffff;
+  --m-campo-neve: #eef5fb;
+  --m-contorno: #4c5863;
+  --m-predio: #f1f4f7;
+  --m-predio-fundo: #cfdae2;
+  --m-vidro-claro: #c3e8f8;
+  --m-vidro-escuro: #5f9fc7;
+  --m-janela: #e3f5fd;
+  --m-telhado: #c9544b;
+  --m-telhado-azul: #3f71a8;
+  --m-telhado-neve: #ffffff;
+  --m-porta: #6e4b2e;
+  --m-porta-museu: #3a3226;
+  --m-placa-fachada: #fff8e6;
+  --m-calcada: #ded7c7;
+  --m-poste: #56616b;
+  --m-lampada: #fff6d0;
+  --m-praca: #f4e4bd;
+  --m-ferro: #c9524b;
+  --m-tenda: #fdf8ee;
+  --m-tenda-listra: #e5523d;
+  --m-bandeira: #3f71a8;
+  --m-cerca: #9b7650;
+  --m-fio: #6b6b6b;
+  --m-degrau: #ddd2ba;
+  --m-museu: #f3ead9;
+  --m-coluna: #fffaf0;
+  --m-coluna-borda: #c9bb98;
+  --m-fronte: #e9dfc7;
+  --m-relogio: #ffffff;
+  --m-plataforma: #c2baab;
+  --m-estacao: #ebcaa2;
+  --m-trem: #3166a0;
+  --m-trem-cabine: #264f7c;
+  --m-chamine: #2d2d2d;
+  --m-roda-aro: #d0574f;
+  --m-roda-raio: #9a6a5e;
+  --m-chale: #91603f;
+  --m-pinheiro: #2f7052;
+  --m-copa: #62aa62;
+  --m-copa-borda: #43874a;
+  --m-fumaca: rgba(110, 118, 128, .5);
+  --m-floco: rgba(255, 255, 255, .95);
+  --m-nevoa: rgba(250, 252, 254, .97);
+  --m-nevoa-borda: rgba(250, 252, 254, .75);
+  --m-nevoa-luz: rgba(255, 255, 255, .95);
+  --m-nevoa-sombra: rgba(190, 207, 224, .6);
+  --m-rascunho: rgba(55, 72, 55, .5);
+  --m-estrada-borda: #ece7d9;
+  --m-estrada: #626c76;
+  --m-estrada-faixa: #ffd75e;
+  --m-calcada-borda: #b8ab8f;
+  --m-calcada-chao: #e8e1cf;
+  --m-calcada-juntas: #c6b996;
+  --m-terra: #cc9f66;
+  --m-terra-pedrinhas: #a57a45;
+  --m-pedra: #d6d1c7;
+  --m-pedra-borda: #9d978a;
+  --m-dormente: #7d5c3c;
+  --m-trilho-ferro: #7b838b;
+  --m-trilha-neve: #ffffff;
+  --m-pegada: #9cb2c7;
+}
+
+/* ---------------------------------------------------------- a tela */
+
+.mapa__topo {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  padding: 10px 16px;
+  background: var(--hud-fundo);
+  border-bottom: 1px solid var(--borda);
+}
+.mapa__agente, .mapa__estrelas { display: flex; align-items: center; gap: 6px; font-size: .95rem; color: var(--texto-fraco); }
+.mapa__agente strong { font-family: var(--fonte-codigo); color: var(--destaque); overflow-wrap: anywhere; }
+.mapa__estrelas .icone { width: 1.25em; height: 1.25em; fill: var(--ouro); stroke: none; }
+.mapa__estrelas span { font-variant-numeric: tabular-nums; }
+
+.mapa__mesa {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+  width: min(1720px, 100%);
+  margin: 0 auto;
+  padding: 16px;
+}
+@media (min-width: 1100px) {
+  .mapa__mesa { grid-template-columns: minmax(0, 1fr) 340px; }
+  .mapa__painel { position: sticky; top: 16px; }
+}
+.mapa__quadro {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--m-chao);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  box-shadow: var(--sombra-painel);
+}
+.mapa__rolagem { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; }
+/* O palco tem o formato do desenho (16 × 9). As medidas dentro dele usam cqw,
+   a centésima parte da largura do palco: tudo cresce junto com o mapa. */
+.mapa__palco {
+  --no: clamp(32px, 3.1cqw, 54px);
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+}
+@media (max-width: 1099px) {
+  /* na tela estreita o mapa não encolhe demais: ele rola de lado */
+  .mapa__palco { width: max(100%, 980px); }
+}
+.mapa__desenho { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.mapa__vida, .mapa__neblina, .mapa__placas, .mapa__nos { position: absolute; inset: 0; pointer-events: none; }
+.mapa__erro { grid-column: 1 / -1; }
+/* na tela estreita o mapa rola de lado: uma linha embaixo dele avisa */
+.mapa__deslize { display: none; margin: 0; padding: 7px 12px; font-size: .85rem; text-align: center; color: var(--texto-fraco); background: var(--painel); border-top: 1px solid var(--borda); }
+@media (max-width: 1011px) {
+  .mapa__deslize { display: block; }
+}
+
+/* Tudo o que fica em cima do desenho é posto pelas coordenadas do desenho (--x e --y) */
+.m-fase, .m-placa, .m-vida {
+  position: absolute;
+  left: calc(var(--x) * 100% / 1600);
+  top: calc(var(--y) * 100% / 900);
+}
+
+/* --------------------------------------------------------- o desenho */
+
+.m-chao { fill: var(--m-chao); }
+.m-grama { fill: var(--m-grama); }
+.m-margem { fill: none; stroke: var(--m-margem); stroke-width: 14; }
+.m-onda { fill: none; stroke: var(--m-onda); stroke-width: 2.5; stroke-linecap: round; }
+.m-agua-clara { stop-color: var(--m-agua-clara); }
+.m-agua-funda { stop-color: var(--m-agua-funda); }
+.m-vidro-claro { stop-color: var(--m-vidro-claro); }
+.m-vidro-escuro { stop-color: var(--m-vidro-escuro); }
+.m-montanha { fill: var(--m-montanha); }
+.m-montanha--longe { fill: var(--m-montanha-longe); }
+.m-neve { fill: var(--m-neve); }
+.m-campo-neve { fill: var(--m-campo-neve); }
+.m-predio { fill: var(--m-predio); stroke: var(--m-contorno); stroke-width: 2; }
+.m-predio--fundo { fill: var(--m-predio-fundo); }
+.m-vidro { stroke: var(--m-contorno); stroke-width: 2; }
+.m-janela { fill: var(--m-janela); }
+.m-telhado { fill: var(--m-telhado); stroke: var(--m-contorno); stroke-width: 2; stroke-linejoin: round; }
+.m-telhado--azul { fill: var(--m-telhado-azul); }
+.m-telhado--neve { fill: var(--m-telhado-neve); }
+.m-porta { fill: var(--m-porta); }
+.m-porta--museu { fill: var(--m-porta-museu); }
+.m-sirene { fill: #ff4d5a; stroke: var(--m-contorno); stroke-width: 2; }
+.m-placa-fachada { fill: var(--m-placa-fachada); stroke: var(--m-contorno); stroke-width: 1; }
+.m-letreiro { font: 10px var(--fonte-hud); letter-spacing: .14em; text-anchor: middle; fill: var(--m-letreiro); }
+.m-letreiro--bug { font-size: 13px; fill: #3a2605; }
+.m-letreiro--museu { font-size: 12px; fill: var(--m-contorno); }
+.m-faixa { fill: #ffcf5c; stroke: var(--m-contorno); stroke-width: 1.5; }
+.m-pedestal { fill: #d9a441; }
+.m-calcada { fill: var(--m-calcada); }
+.m-poste { fill: var(--m-poste); }
+.m-lampada { fill: var(--m-lampada); }
+.m-praca { fill: var(--m-praca); }
+.m-ferro { fill: none; stroke: var(--m-ferro); stroke-width: 5; stroke-linecap: round; }
+.m-tenda { fill: var(--m-tenda); stroke: var(--m-contorno); stroke-width: 2; stroke-linejoin: round; }
+.m-tenda-listra { fill: none; stroke: var(--m-tenda-listra); stroke-width: 6; }
+.m-bandeira { fill: var(--m-bandeira); stroke: var(--m-contorno); stroke-width: 1.5; }
+.m-barraca { fill: var(--m-tenda); stroke: var(--m-contorno); stroke-width: 1.5; }
+.m-toldo { fill: var(--m-tenda-listra); stroke: var(--m-contorno); stroke-width: 1.5; stroke-linejoin: round; }
+.m-cerca { fill: none; stroke: var(--m-cerca); stroke-width: 4; stroke-linecap: round; }
+.m-fio { fill: none; stroke: var(--m-fio); stroke-width: 1.5; }
+.m-balao--vermelho { fill: #f05252; }
+.m-balao--azul { fill: #3e8fe0; }
+.m-degrau { fill: var(--m-degrau); }
+.m-museu { fill: var(--m-museu); }
+.m-coluna { fill: var(--m-coluna); stroke: var(--m-coluna-borda); stroke-width: 1.5; }
+.m-fronte { fill: var(--m-fronte); stroke: var(--m-coluna-borda); stroke-width: 2; stroke-linejoin: round; }
+.m-relogio { fill: var(--m-relogio); stroke: var(--m-contorno); stroke-width: 1.5; }
+.m-ponteiro { fill: none; stroke: var(--m-contorno); stroke-width: 1.5; stroke-linecap: round; }
+.m-plataforma { fill: var(--m-plataforma); }
+.m-trilho-reto { fill: none; stroke: var(--m-trilho-ferro); stroke-width: 3; }
+.m-estacao { fill: var(--m-estacao); stroke: var(--m-contorno); stroke-width: 2; }
+.m-trem { fill: var(--m-trem); stroke: var(--m-contorno); stroke-width: 2; }
+.m-trem--cabine { fill: var(--m-trem-cabine); }
+.m-chamine { fill: var(--m-chamine); }
+.m-faixa-trem { fill: #ffcf5c; }
+.m-roda { fill: #222; stroke: var(--m-roda-raio); stroke-width: 3; }
+.m-farol { stroke: #ffe58a; stroke-width: 6; stroke-linecap: round; }
+.m-chale { fill: var(--m-chale); stroke: var(--m-contorno); stroke-width: 2; }
+.m-pinheiro { fill: var(--m-pinheiro); }
+.m-copa { fill: var(--m-copa); stroke: var(--m-copa-borda); stroke-width: 3; }
+
+/* ------------------------------------------------------- os caminhos */
+
+.m-trecho path, .m-trecho line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+/* a estrada asfaltada entre um caso e outro, com a faixa amarela */
+.m-trecho .m-estrada-borda { stroke: var(--m-estrada-borda); stroke-width: 30; }
+.m-trecho .m-estrada { stroke: var(--m-estrada); stroke-width: 24; }
+.m-trecho .m-estrada-faixa { stroke: var(--m-estrada-faixa); stroke-width: 2.5; stroke-dasharray: 12 11; stroke-linecap: butt; }
+/* caso 1: a calçada de lajotas */
+.m-trecho .m-calcada-borda { stroke: var(--m-calcada-borda); stroke-width: 26; }
+.m-trecho .m-calcada { stroke: var(--m-calcada-chao); stroke-width: 22; }
+.m-trecho .m-calcada-juntas { stroke: var(--m-calcada-juntas); stroke-width: 22; stroke-dasharray: 2 10; stroke-linecap: butt; }
+/* caso 2: a estradinha de terra do parque, com pedrinhas */
+.m-trecho .m-terra { stroke: var(--m-terra); stroke-width: 22; }
+.m-trecho .m-terra-pedrinhas { stroke: var(--m-terra-pedrinhas); stroke-width: 4; stroke-dasharray: 0 11; }
+/* caso 3: as pedras no gramado do museu */
+.m-pedra { fill: var(--m-pedra); stroke: var(--m-pedra-borda); stroke-width: 1.5; }
+/* caso 4: os trilhos */
+.m-trecho .m-dormente { stroke: var(--m-dormente); stroke-width: 5; stroke-linecap: butt; }
+.m-trecho .m-trilho { stroke: var(--m-trilho-ferro); stroke-width: 2.6; }
+/* caso 5: a trilha na neve, com pegadas */
+.m-trecho .m-trilha-neve { stroke: var(--m-trilha-neve); stroke-width: 20; }
+.m-pegada { fill: var(--m-pegada); }
+/* o caminho que ainda vai abrir, só pontilhado */
+.m-trecho .m-rascunho { stroke: var(--m-rascunho); stroke-width: 4; stroke-dasharray: 0 12; }
+/* a tinta da máscara que desenha um caminho novo (js/mapa.js anda o stroke-dashoffset até 0) */
+.m-revelar { fill: none; stroke: #fff; stroke-width: 64; stroke-linecap: round; stroke-dasharray: 1 2; stroke-dashoffset: 1; }
+
+/* ---------------------------------------------------------- as fases */
+
+.m-fase {
+  display: grid;
+  place-items: center;
+  width: var(--no);
+  height: var(--no);
+  margin: calc(var(--no) / -2) 0 0 calc(var(--no) / -2);
+  padding: 0;
+  font: 700 calc(var(--no) * .46) / 1 var(--fonte-hud);
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .3), 0 6px 14px rgba(0, 0, 0, .3);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: scale .15s;
+}
+.m-fase:hover { scale: 1.12; }
+.m-fase:focus-visible { outline: 3px solid var(--secundaria); outline-offset: 4px; }
+.m-fase .icone { width: 46%; height: 46%; }
+.m-fase[data-estado="concluida"] { color: #4a3006; background: radial-gradient(circle at 35% 30%, #fff2b8, #ffc247 55%, #d48a0c); border-color: #fff7d6; }
+.m-fase[data-estado="atual"] { color: #03170c; background: radial-gradient(circle at 35% 30%, #c4ffe0, #4dffa6 55%, #12b866); }
+.m-fase[data-estado="bloqueada"] { color: #f2f5f7; background: #7f8c96; border-color: #d5dde2; }
+.m-fase[data-escondida] { visibility: hidden; }
+/* a próxima fase chama: um anel que cresce e some */
+.m-fase[data-estado="atual"]::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border: 3px solid #4dffa6;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: m-chamar 1.6s ease-out infinite;
+}
+.m-fase__visto {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  width: 46%;
+  height: 46%;
+  color: #fff;
+  background: #12a25c;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+.m-fase__visto .icone { width: 72%; height: 72%; }
+.m-pular { animation: m-pular .55s cubic-bezier(.34, 1.56, .64, 1); }
+
+/* ---------------------------------------------------------- as placas */
+
+.m-placa {
+  translate: -50% -50%;
+  rotate: -1.5deg;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  max-width: 15em;
+  padding: .35em .85em .45em;
+  font: clamp(10px, .95cqw, 15px) / 1.2 var(--fonte-maquina);
+  color: var(--tinta);
+  text-align: center;
+  background: linear-gradient(180deg, var(--papel), var(--papel-escuro));
+  border: 1px solid #cbb98b;
+  border-radius: 3px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .3);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: scale .15s;
+}
+.m-placa:nth-child(even) { rotate: 1.5deg; }
+.m-placa:hover { scale: 1.06; }
+.m-placa:focus-visible { outline: 3px solid var(--secundaria); outline-offset: 3px; }
+.m-placa[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--secundaria), 0 4px 12px rgba(0, 0, 0, .35); }
+.m-placa__numero {
+  display: flex;
+  align-items: center;
+  gap: .3em;
+  font: .8em var(--fonte-hud);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--tinta-fraca);
+}
+.m-placa__numero .icone { width: 1.1em; height: 1.1em; }
+.m-placa__nome { font-size: 1.08em; font-weight: 400; }
+.m-placa__estrelas { font-size: 1.05em; letter-spacing: .12em; color: #c27c08; }
+.m-placa[data-estado="trancado"], .m-placa[data-estado="em-breve"] { color: #47443e; background: #dcd9d2; border-color: #b9b4aa; }
+
+/* -------------------------------------------------------- o detetive */
+
+.m-detetive {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.m-detetive__corpo {
+  position: absolute;
+  bottom: calc(var(--no) * .3);
+  left: calc(var(--no) * -.56);
+  width: calc(var(--no) * 1.12);
+  height: calc(var(--no) * 1.35);
+  overflow: visible;
+  filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .35));
+  animation: m-flutuar 2.4s ease-in-out infinite;
+}
+.m-detetive--andando .m-detetive__corpo { animation: m-passo .34s ease-in-out infinite; }
+.m-detetive__pino { fill: #14202c; stroke: #ffcf5c; stroke-width: 3; }
+.m-detetive__cartola { fill: none; stroke: #fff; }
+
+/* --------------------------------------------------------- a neblina */
+
+.m-nevoa {
+  position: absolute;
+  left: calc((var(--x) - var(--l)) * 100% / 1600);
+  top: calc((var(--y) - var(--a)) * 100% / 900);
+  width: calc(var(--l) * 200% / 1600);
+  height: calc(var(--a) * 200% / 900);
+  /* uma nuvem: o miolo claro em cima, a sombra embaixo e a borda que some aos poucos */
+  background:
+    radial-gradient(closest-side at 42% 36%, var(--m-nevoa-luz), transparent 72%),
+    radial-gradient(closest-side at 58% 74%, var(--m-nevoa-sombra), transparent 80%),
+    radial-gradient(closest-side, var(--m-nevoa) 60%, var(--m-nevoa-borda) 78%, transparent);
+  border-radius: 50%;
+  transition: opacity .9s ease, scale 1.2s ease, visibility 0s 1.2s;
+  animation: m-nevoa 11s ease-in-out var(--atraso, 0s) infinite alternate;
+}
+.m-nevoa[data-dissipada] { visibility: hidden; opacity: 0; scale: 1.35; }
+
+/* ------------------------------------------ a vida de cada cenário */
+
+.m-vida { display: block; overflow: visible; }
+.m-vida[data-trancado] { visibility: hidden; }
+/* a sirene da Delegacia */
+.m-vida--sirene {
+  width: 3.8cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: radial-gradient(circle, rgba(255, 70, 85, .95) 0 16%, rgba(255, 70, 85, .35) 40%, transparent 68%);
+  border-radius: 50%;
+  animation: m-sirene 1.3s ease-in-out infinite;
+}
+/* o brilho do Pato de Ouro */
+.m-vida--brilho { width: 2cqw; aspect-ratio: 1; translate: -50% -50%; fill: #fffbe8; animation: m-brilho 3.4s ease-in-out infinite; }
+/* a roda-gigante: as cabines são redondas, então girar a roda inteira não vira nenhuma de ponta-cabeça */
+.m-vida--roda { width: 9.375cqw; aspect-ratio: 1; translate: -50% -50%; animation: m-girar 28s linear infinite; }
+.m-roda-aro { fill: none; stroke: var(--m-roda-aro); stroke-width: 3.5; }
+.m-roda-raio { fill: none; stroke: var(--m-roda-raio); stroke-width: 2; }
+.m-roda-centro { fill: var(--m-roda-aro); }
+.m-roda-cabine--1 { fill: #f05252; }
+.m-roda-cabine--2 { fill: #ffcf5c; }
+.m-roda-cabine--3 { fill: #3e8fe0; }
+/* o fantasma sai pela porta do museu e some */
+.m-vida--fantasma { width: 2.3cqw; translate: -50% -50%; opacity: 0; animation: m-assombrar 7.5s ease-in-out 1s infinite; }
+.m-fantasma { fill: #f4f8ff; stroke: #b9c6da; stroke-width: 1; }
+.m-fantasma-olho { fill: #1e2a38; }
+/* a fumaça do trem */
+.m-vida--fumaca { width: 0; height: 0; }
+.m-vida--fumaca i {
+  position: absolute;
+  top: -1cqw;
+  left: -1cqw;
+  width: 2cqw;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, var(--m-fumaca) 38%, transparent 70%);
+  border-radius: 50%;
+  opacity: 0;
+  animation: m-fumaca 3.6s linear infinite;
+}
+.m-vida--fumaca i:nth-child(2) { animation-delay: 1.2s; }
+.m-vida--fumaca i:nth-child(3) { animation-delay: 2.4s; }
+/* a neve que cai no hotel: uma camada de flocos que desce sem parar */
+.m-vida--neve {
+  width: calc(var(--l) * 100% / 1600);
+  height: calc(var(--a) * 100% / 900);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 70%, transparent);
+  mask-image: linear-gradient(#000 70%, transparent);
+}
+.m-vida--neve::before {
+  content: "";
+  position: absolute;
+  top: -240px;
+  right: 0;
+  left: 0;
+  height: calc(100% + 240px);
+  background-image:
+    radial-gradient(circle at 12% 18%, var(--m-floco) 0 1.6px, transparent 2.3px),
+    radial-gradient(circle at 46% 62%, var(--m-floco) 0 1.2px, transparent 1.9px),
+    radial-gradient(circle at 78% 30%, var(--m-floco) 0 1.8px, transparent 2.5px),
+    radial-gradient(circle at 30% 88%, var(--m-floco) 0 1.3px, transparent 2px),
+    radial-gradient(circle at 88% 80%, var(--m-floco) 0 1.1px, transparent 1.8px);
+  background-size: 120px 120px;
+  animation: m-nevar 7s linear infinite;
+}
+
+/* --------------------------------------------------------- o aviso */
+
+.mapa__aviso {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  z-index: 6;
+  translate: -50% 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 14px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 12px 46px 12px 18px;
+  color: var(--texto);
+  background: var(--painel);
+  border: 2px solid var(--destaque);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
+}
+.mapa__aviso-texto { font-weight: 600; }
+.mapa__aviso-fechar {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  width: 34px;
+  height: 34px;
+  font-size: 1.4rem;
+  line-height: 1;
+  color: var(--texto-fraco);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.mapa__aviso-fechar:hover { color: var(--texto); }
+
+/* ---------------------------------------------------------- o painel */
+
+.mapa__painel { display: grid; gap: 12px; align-content: start; padding: 20px 18px; }
+.mapa__titulo-caso { font: 700 1.5rem/1.2 var(--fonte-titulo); color: var(--titulo-detetive); }
+.mapa__titulo-caso:focus { outline: none; }
+.mapa__situacao { font-size: 1rem; }
+.mapa__melhor { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: .92rem; color: var(--texto-fraco); }
+.mapa__estrelas-caso { font-size: 1.35rem; letter-spacing: .1em; color: var(--ouro); }
+.mapa__fases { display: grid; gap: 8px; margin: 2px 0 0; padding: 0; list-style: none; }
+.mapa__fase { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--borda); border-radius: var(--raio); }
+.mapa__fase[data-destaque] { border-color: var(--secundaria); box-shadow: inset 0 0 0 1px var(--secundaria); }
+.mapa__fase-marca {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  font: 700 .95rem var(--fonte-hud);
+  border-radius: 50%;
+}
+.mapa__fase-marca .icone { width: 60%; height: 60%; }
+.mapa__fase[data-estado="concluida"] .mapa__fase-marca { color: #4a3006; background: #ffc247; }
+.mapa__fase[data-estado="atual"] .mapa__fase-marca { color: #03170c; background: #4dffa6; }
+.mapa__fase[data-estado="bloqueada"] .mapa__fase-marca { color: #fff; background: #7f8c96; }
+.mapa__fase-texto { display: grid; min-width: 0; margin-right: auto; }
+.mapa__fase-texto strong { font-size: .95rem; line-height: 1.3; }
+.mapa__fase-texto small { font-size: .78rem; color: var(--texto-fraco); }
+.mapa__fase[data-estado="bloqueada"] .mapa__fase-texto { opacity: .75; }
+.mapa__treinar { flex: none; min-height: 34px; padding: 4px 10px; font-size: .8rem; }
+.mapa__dica { font-size: .84rem; }
+.mapa__acoes { display: grid; gap: 8px; margin-top: 2px; }
+.mapa__campanha {
+  padding: 10px 12px;
+  font-weight: 600;
+  color: var(--ouro);
+  background: rgba(255, 207, 92, .08);
+  border: 1px solid var(--ouro);
+  border-radius: var(--raio);
+}
+
+/* ------------------------------------------------------ a ficha do caso */
+
+/* a ficha é um papel solto: o espaço em cima é para o clipe */
+.dialogo--ficha { width: min(640px, calc(100% - 32px)); padding: 22px 0 0; background: none; border: 0; box-shadow: none; }
+.dialogo--ficha .ficha { padding: 30px 26px 22px; }
+.ficha-caso__titulo { font: 400 clamp(1.6rem, 4.5vw, 2.1rem) / 1.15 var(--fonte-maquina); color: #1e170e; }
+.ficha-caso__titulo:focus { outline: none; }
+.ficha-caso__acoes { margin-top: 6px; }
+
+/* --------------------------------------------------------- animações */
+
+@keyframes m-chamar { from { opacity: .9; transform: scale(.85); } to { opacity: 0; transform: scale(1.6); } }
+@keyframes m-pular { from { scale: .2; } to { scale: 1; } }
+@keyframes m-flutuar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8%); } }
+@keyframes m-passo { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-12%) rotate(5deg); } }
+@keyframes m-sirene { 0%, 100% { opacity: .1; } 50% { opacity: 1; } }
+@keyframes m-brilho {
+  0%, 55%, 100% { opacity: 0; transform: scale(0) rotate(0); }
+  70% { opacity: 1; transform: scale(1) rotate(45deg); }
+  85% { opacity: .5; transform: scale(.4) rotate(90deg); }
+}
+@keyframes m-girar { to { transform: rotate(360deg); } }
+@keyframes m-assombrar {
+  0% { opacity: 0; transform: translateY(25%); }
+  15% { opacity: .95; }
+  50% { transform: translate(14%, -60%); }
+  75% { opacity: .85; }
+  100% { opacity: 0; transform: translate(-10%, -140%); }
+}
+@keyframes m-fumaca {
+  0% { opacity: 0; transform: translate(0, 0) scale(.5); }
+  12% { opacity: .9; }
+  100% { opacity: 0; transform: translate(-90%, -280%) scale(1.9); }
+}
+@keyframes m-nevar { to { transform: translateY(240px); } }
+@keyframes m-nevoa { from { translate: -1.5% 0; } to { translate: 1.5% .8%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .m-vida, .m-vida::before, .m-vida i, .m-nevoa, .m-detetive__corpo, .m-fase::before, .m-pular { animation: none !important; }
+  .m-vida--fantasma { opacity: .85; }
+  .m-nevoa, .m-fase, .m-placa { transition: none; }
+}
+
+/* ----------------------------------------------------- telas pequenas */
+
+@media (max-width: 640px) {
+  .mapa__topo { gap: 6px 14px; padding: 8px 12px; }
+  .mapa__agente { font-size: .88rem; }
+  .mapa__mesa { gap: 12px; padding: 10px; }
+  .mapa__quadro { border-radius: 8px; }
+  .mapa__aviso { top: 8px; padding: 10px 42px 10px 12px; font-size: .94rem; }
+  .mapa__painel { padding: 16px 14px; }
+  .dialogo--ficha .ficha { padding: 26px 16px 18px; }
+}
+@media (max-width: 420px) {
+  .mapa__estrelas { font-size: .86rem; }
+}

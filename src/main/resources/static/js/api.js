@@ -3,10 +3,7 @@
 const CHAVE = 'detetive-sql:sessao';
 let sessaoEmMemoria = null;
 
-/**
- * O token e o nome do jogador, guardados no navegador para ele continuar
- * depois, e se o caso já está resolvido (para a abertura dizer isso).
- */
+/** O token e o nome do jogador, guardados no navegador para ele continuar depois. */
 export const sessao = {
   ler() {
     try {
@@ -82,6 +79,7 @@ export const api = {
   responder: (resposta) => pedir('POST', '/respostas', { resposta }),
   abrirDica: (numero) => pedir('POST', '/dicas', { numero }),
   tentarDeNovo: () => pedir('POST', '/tentativas'),
+  casos: () => pedir('GET', '/casos'),
   mapa: () => pedir('GET', '/mapa'),
   abrirCaso: (caso) => pedir('POST', `/casos/${caso}/abrir`),
   treinar: (caso, ordem) => pedir('POST', `/casos/${caso}/fases/${ordem}/treino`),

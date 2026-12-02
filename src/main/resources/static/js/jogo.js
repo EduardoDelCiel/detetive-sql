@@ -1,4 +1,4 @@
-// Controla as telas do jogo: abertura, investigação e encerramento.
+// Controla as telas do jogo: abertura, mapa dos casos, investigação e encerramento.
 import { api, sessao } from './api.js';
 import { criarTerminal, realcar } from './terminal.js';
 import { limparResultado, mostrarCarregando, mostrarErro, mostrarResultado } from './resultado.js';
@@ -6,18 +6,22 @@ import { formatarDuracao, mostrarEncerramento, mostrarFase } from './dossie.js';
 import { datilografar, semMovimento } from './efeitos.js';
 import { iniciarTema } from './tema.js';
 import { criarDicas } from './dicas.js';
-import { carregarRanking } from './ranking.js';
+import { abrirJanelaDoRanking, carregarRanking } from './ranking.js';
+import { criarMapa } from './mapa.js';
 
 const $ = (seletor) => document.querySelector(seletor);
 
 const telas = {
   abertura: $('#abertura'),
+  mapa: $('#mapa'),
   investigacao: $('#investigacao'),
   encerramento: $('#encerramento'),
 };
+const TITULO = document.title;
 
 function mostrarTela(nome) {
   for (const [chave, tela] of Object.entries(telas)) tela.hidden = chave !== nome;
+  if (nome !== 'mapa') mapa.parar(); // a animação do mapa para quando a pessoa sai dele
   window.scrollTo(0, 0);
 }
 
@@ -30,20 +34,15 @@ const telaPequena = () => window.matchMedia('(max-width: 640px)').matches;
 
 // ------------------------------------------------------------- abertura
 
-/** Mostra a abertura: criar conta ou entrar, ou a opção de continuar com a conta deste aparelho. */
+/** Mostra a abertura: criar conta ou entrar, ou a opção de abrir o mapa com a conta deste aparelho. */
 function prepararAbertura(aviso = '') {
   const salva = sessao.ler();
   $('#acesso-contas').hidden = Boolean(salva);
   $('#retomar').hidden = !salva;
-  if (salva) {
-    $('#retomar-nome').textContent = salva.nome;
-    // quem já resolveu o caso volta para ver o resultado (e pode tentar de novo de lá)
-    $('#retomar-situacao').textContent = salva.terminou ? 'Caso resolvido' : 'Investigação em andamento';
-    $('#retomar-relogio').hidden = Boolean(salva.terminou);
-    $('#botao-continuar-texto').textContent = salva.terminou ? 'Ver o resultado' : 'Continuar investigação';
-  }
+  if (salva) $('#retomar-nome').textContent = salva.nome;
   mostrarMensagem($('#erro-cadastro'), salva ? '' : aviso);
   mostrarMensagem($('#erro-retomar'), salva ? aviso : '');
+  document.title = TITULO;
   mostrarTela('abertura');
 }
 
@@ -76,7 +75,7 @@ function lerConta(campoNome, campoSenha, erro, { senhaMinima = 1 } = {}) {
   return { nome, senha };
 }
 
-/** Cria a conta e já começa: com a conta, dá para entrar de qualquer aparelho. */
+/** Cria a conta e abre o mapa, já com a ficha do primeiro caso: com a conta, dá para entrar de qualquer aparelho. */
 async function cadastrar(evento) {
   evento.preventDefault();
   const erro = $('#erro-cadastro');
@@ -89,8 +88,7 @@ async function cadastrar(evento) {
     const { token } = await api.cadastrar(conta.nome, conta.senha);
     sessao.salvar({ token, nome: conta.nome });
     $('#senha').value = '';
-    await api.abrirCaso(1);
-    await abrirInvestigacao();
+    await abrirMapa({ vindoDe: 'cadastro' });
   } catch (falha) {
     mostrarMensagem(erro, falha.message);
   } finally {
@@ -98,7 +96,7 @@ async function cadastrar(evento) {
   }
 }
 
-/** Entra na conta, de qualquer aparelho, e continua de onde parou. */
+/** Entra na conta, de qualquer aparelho, e abre o mapa: dali a pessoa continua de onde parou. */
 async function entrarNaConta(evento) {
   evento.preventDefault();
   const erro = $('#erro-entrar');
@@ -111,7 +109,7 @@ async function entrarNaConta(evento) {
     const { token, nome } = await api.entrar(conta.nome, conta.senha);
     sessao.salvar({ token, nome });
     $('#senha-entrar').value = '';
-    await abrirInvestigacao();
+    await abrirMapa();
   } catch (falha) {
     mostrarMensagem(erro, falha.message);
     $('#senha-entrar').select();
@@ -128,9 +126,55 @@ async function sairDaConta() {
   $('#nome-entrar').focus();
 }
 
-// ---------------------------------------------------------- investigação
+// ------------------------------------------------------------------ mapa
 
-const CONSULTA_INICIAL = '-- Escreva sua consulta e aperte Executar\nSELECT *\nFROM acessos\nLIMIT 10;';
+const mapa = criarMapa({
+  aoInvestigar: (caso) => entrarNoCaso(() => api.abrirCaso(caso)),
+  aoVerResultado: (caso) => entrarNoCaso(() => api.abrirCaso(caso)),
+  aoTreinar: (caso, ordem) => entrarNoCaso(() => api.treinar(caso, ordem)),
+  aoTentarDeNovo: (caso) => perguntarSeTentaDeNovo(caso),
+  aoVerRanking: (caso) => abrirJanelaDoRanking({ caso }),
+});
+
+/**
+ * Abre o mapa dos casos. vindoDe diz de onde a pessoa chegou ('cadastro',
+ * 'fase', 'caso' ou 'treino'): o caminho que abriu desde a última vez se desenha.
+ */
+async function abrirMapa({ vindoDe } = {}) {
+  pararRelogio();
+  dicas.fechar();
+  mostrarMensagem($('#mapa-erro'), '');
+  try {
+    const dados = await api.mapa();
+    mostrarTela('mapa');
+    document.title = 'Detetive SQL · Mapa dos casos';
+    await mapa.mostrar(dados, { vindoDe });
+  } catch (falha) {
+    if (falha.status === 401) perderSessao();
+    else if (!telas.mapa.hidden) mostrarMensagem($('#mapa-erro'), falha.message);
+    else prepararAbertura(falha.message);
+  }
+}
+
+let entrando = false;
+
+/** Entra num caso pelo mapa (abrir, continuar, ver o resultado ou treinar) e mostra a fase. */
+async function entrarNoCaso(acao) {
+  if (entrando) return;
+  entrando = true;
+  mostrarMensagem($('#mapa-erro'), '');
+  try {
+    await acao();
+    await carregarFase();
+  } catch (falha) {
+    if (falha.status === 401) perderSessao();
+    else mostrarMensagem($('#mapa-erro'), falha.message);
+  } finally {
+    entrando = false;
+  }
+}
+
+// ---------------------------------------------------------- investigação
 
 const terminal = criarTerminal({ aoExecutar: executarConsulta });
 const dicas = criarDicas({
@@ -144,40 +188,50 @@ const dicas = criarDicas({
 let consultasFeitas = 0;
 let relogio = null;
 let conceitoAtual = '';          // o conceito de SQL da fase, para a colinha destacar
+let casoAtual = null;            // o caso em investigação: número, título e lugar
+let treinoAtual = false;         // se a tentativa é um treino de fase (não vale no ranking)
+let casoDoTerminal = null;       // o caso das consultas que estão no terminal
 let investigacaoEncerrada = null; // o placar da tentativa que terminou, para compartilhar
 let resultadoDoRanking = null;    // a colocação no ranking, quando chegar
 
-async function abrirInvestigacao() {
-  if (terminal.vazio()) terminal.escrever(CONSULTA_INICIAL);
-  try {
-    try {
-      await carregarFase();
-    } catch (falha) {
-      // 409: a pessoa ainda não abriu nenhum caso; o primeiro é o caso 1
-      if (falha.status !== 409) throw falha;
-      await api.abrirCaso(1);
-      await carregarFase();
-    }
-  } catch (falha) {
-    if (falha.status === 401) perderSessao();
-    else prepararAbertura(falha.message);
-  }
+/** A consulta que aparece no terminal quando um caso começa: espiar a primeira tabela da fase. */
+const consultaInicial = (tabelas) =>
+  `-- Escreva sua consulta e aperte Executar\nSELECT *\nFROM ${tabelas[0]?.nome ?? 'nome_da_tabela'}\nLIMIT 10;`;
+
+/** A mesa limpa para um caso novo: a consulta inicial no terminal, sem resultado e sem resposta. */
+function limparMesa(tabelas) {
+  terminal.escrever(consultaInicial(tabelas));
+  limparResultado();
+  $('#resposta').value = '';
+  $('#retorno-resposta').textContent = '';
 }
 
-/** Busca a fase atual e mostra o dossiê, ou a tela de caso encerrado. */
+/** Busca a fase atual e mostra o dossiê, ou a tela de caso encerrado. O treino que acabou volta para o mapa. */
 async function carregarFase() {
   const dados = await api.faseAtual();
   const { investigacao } = dados;
+  casoAtual = dados.caso ?? null;
+  treinoAtual = Boolean(investigacao.treino);
+  if (dados.terminou && treinoAtual) {
+    await abrirMapa({ vindoDe: 'treino' });
+    return;
+  }
   $('#hud-agente').textContent = investigacao.agente;
-  // da segunda tentativa em diante, o HUD lembra que o relógio começou de novo
+  $('#hud-caso').textContent = casoAtual ? `Caso ${casoAtual.numero} · ${casoAtual.titulo}` : '';
+  if (casoAtual) document.title = `Detetive SQL · ${casoAtual.titulo}`;
+  // no treino e da segunda tentativa em diante, o HUD lembra que o relógio começou de novo
   const rotuloDoTempo = $('#hud-tempo-rotulo');
-  rotuloDoTempo.textContent = investigacao.tentativa > 1 ? `${investigacao.tentativa}ª tentativa` : 'Tempo';
-  rotuloDoTempo.title = investigacao.tentativa > 1
-    ? `Tempo da ${investigacao.tentativa}ª tentativa: o relógio começou do zero`
-    : 'Tempo de investigação';
+  if (treinoAtual) {
+    rotuloDoTempo.textContent = 'Treino';
+    rotuloDoTempo.title = 'Tempo do treino: jogar de novo uma fase resolvida não conta no ranking';
+  } else {
+    rotuloDoTempo.textContent = investigacao.tentativa > 1 ? `${investigacao.tentativa}ª tentativa` : 'Tempo';
+    rotuloDoTempo.title = investigacao.tentativa > 1
+      ? `Tempo da ${investigacao.tentativa}ª tentativa: o relógio começou do zero`
+      : 'Tempo de investigação';
+  }
   consultasFeitas = investigacao.consultas;
   $('#hud-consultas').textContent = consultasFeitas;
-  lembrarSeTerminou(dados.terminou);
   if (dados.terminou) {
     pararRelogio();
     dicas.fechar();
@@ -187,23 +241,23 @@ async function carregarFase() {
     investigacaoEncerrada = investigacao;
     resultadoDoRanking = null;
     mostrarTela('encerramento');
-    carregarRanking($('#ranking-final'), { tentativaAtual: investigacao.tentativa, caso: dados.caso?.numero ?? 1 })
+    carregarRanking($('#ranking-final'), { tentativaAtual: investigacao.tentativa, caso: casoAtual?.numero ?? 1 })
       .then((ranking) => { resultadoDoRanking = ranking; });
     return;
   }
+  // num caso novo, o terminal começa com a consulta que espia a primeira tabela dele
+  if ((casoAtual?.numero ?? null) !== casoDoTerminal) {
+    limparMesa(dados.tabelas);
+    casoDoTerminal = casoAtual?.numero ?? null;
+  }
+  $('#selo-treino').hidden = !treinoAtual;
   conceitoAtual = dados.conceito ?? '';
-  ligarRelogio(dados.investigacao.segundos);
+  ligarRelogio(investigacao.segundos);
   mostrarFase(dados, (nome) => terminal.inserir(nome));
   terminal.definirTabelas(dados.tabelas);
   dicas.mostrar(dados);
   mostrarTela('investigacao');
   mostrarComoJogarNaPrimeiraVez();
-}
-
-/** Guarda na sessão se o caso já está resolvido, para a abertura dizer isso. */
-function lembrarSeTerminou(terminou) {
-  const salva = sessao.ler();
-  if (salva && Boolean(salva.terminou) !== terminou) sessao.salvar({ ...salva, terminou });
 }
 
 // ---------------------------------------------------------- como jogar
@@ -271,9 +325,18 @@ async function enviarResposta(evento) {
     }
     campo.value = '';
     retorno.textContent = '';
-    if (terminou) await mostrarAviso('fim', 'Caso resolvido', 'Você encontrou o culpado.', 2400);
-    else await mostrarAviso('acerto', 'Pista confirmada', 'Abrindo o próximo dossiê…');
-    await carregarFase();
+    if (treinoAtual) {
+      // o treino termina na fase treinada: de volta ao mapa
+      await mostrarAviso('acerto', 'Treino concluído', 'Você resolveu a fase de novo. Voltando ao mapa…');
+      await abrirMapa({ vindoDe: 'treino' });
+    } else if (terminou) {
+      await mostrarAviso('fim', 'Caso resolvido', 'Você encontrou o culpado.', 2400);
+      await carregarFase();
+    } else {
+      // no mapa, o caminho até a próxima fase se desenha e o detetive anda até lá
+      await mostrarAviso('acerto', 'Pista confirmada', 'Abrindo o caminho até a próxima fase…');
+      await abrirMapa({ vindoDe: 'fase' });
+    }
   } catch (falha) {
     if (falha.status === 401) perderSessao();
     else if (falha.status === 409) await carregarFase();
@@ -325,7 +388,7 @@ function abrirColinha() {
 
 /** O texto para compartilhar: as estrelas, o tempo e a colocação no ranking (a da melhor tentativa). */
 function textoDoResultado() {
-  const caso = $('.subtitulo')?.textContent.trim() || 'o caso';
+  const caso = casoAtual?.titulo ?? 'o caso';
   const melhor = resultadoDoRanking?.voce;
   const estrelas = melhor?.estrelas ?? investigacaoEncerrada?.estrelas ?? 1;
   const segundos = melhor?.segundos ?? investigacaoEncerrada?.segundosNoRanking ?? investigacaoEncerrada?.segundos ?? 0;
@@ -363,9 +426,11 @@ async function compartilhar() {
 // -------------------------------------------------------- tentar de novo
 
 const dialogoTentar = $('#dialogo-tentar');
+let casoParaTentar = null; // o caso escolhido no mapa; sem ele, é o caso que acabou de terminar
 
 /** Pergunta antes: a nova tentativa começa da fase 1, com o relógio zerado. */
-function perguntarSeTentaDeNovo() {
+function perguntarSeTentaDeNovo(caso = null) {
+  casoParaTentar = caso;
   dialogoTentar.returnValue = '';
   dialogoTentar.showModal();
 }
@@ -373,13 +438,16 @@ function perguntarSeTentaDeNovo() {
 /**
  * Começa a nova tentativa no servidor e abre a fase 1 com tudo limpo: o
  * terminal, o resultado e a resposta. O ranking continua com a melhor tentativa.
+ * Pelo mapa, o caso escolhido é aberto antes.
  */
 async function tentarDeNovo() {
+  const peloMapa = casoParaTentar !== null;
   const botao = $('#botao-tentar-de-novo');
-  const erro = $('#erro-encerramento');
+  const erro = peloMapa ? $('#mapa-erro') : $('#erro-encerramento');
   botao.disabled = true;
   mostrarMensagem(erro, '');
   try {
+    if (peloMapa) await api.abrirCaso(casoParaTentar);
     await api.tentarDeNovo();
   } catch (falha) {
     if (falha.status === 401) {
@@ -394,10 +462,7 @@ async function tentarDeNovo() {
   } finally {
     botao.disabled = false;
   }
-  terminal.escrever(CONSULTA_INICIAL);
-  limparResultado();
-  $('#resposta').value = '';
-  $('#retorno-resposta').textContent = '';
+  casoDoTerminal = null; // a nova tentativa começa com a mesa limpa
   try {
     await carregarFase();
   } catch (falha) {
@@ -474,29 +539,23 @@ for (const aba of abas) {
     outra.focus();
   });
 }
-$('#botao-continuar').addEventListener('click', abrirInvestigacao);
+$('#botao-continuar').addEventListener('click', () => abrirMapa());
 $('#botao-recomecar').addEventListener('click', sairDaConta);
-function voltarAoInicio() {
-  pararRelogio();
-  dicas.fechar();
-  prepararAbertura();
-}
-$('#botao-sair').addEventListener('click', voltarAoInicio);
+$('#botao-sair-mapa').addEventListener('click', () => prepararAbertura());
+$('#botao-mapa').addEventListener('click', () => abrirMapa());
 $('#form-resposta').addEventListener('submit', enviarResposta);
-$('#botao-tentar-de-novo').addEventListener('click', perguntarSeTentaDeNovo);
+$('#botao-tentar-de-novo').addEventListener('click', () => perguntarSeTentaDeNovo());
 dialogoTentar.addEventListener('close', () => {
   if (dialogoTentar.returnValue === 'comecar') tentarDeNovo();
 });
-$('#botao-voltar-inicio').addEventListener('click', voltarAoInicio);
+$('#botao-ir-mapa').addEventListener('click', () => abrirMapa({ vindoDe: 'caso' }));
 $('#botao-compartilhar').addEventListener('click', compartilhar);
 $('#botao-colinha').addEventListener('click', abrirColinha);
 window.addEventListener('detetive:conexao', (evento) => mostrarConexao(evento.detail.online));
 $('#botao-como-jogar').addEventListener('click', abrirComoJogar);
-// O ranking público, pelo botão da abertura: busca de novo a cada vez que abre
-$('#botao-ranking').addEventListener('click', () => {
-  $('#dialogo-ranking').showModal();
-  carregarRanking($('#ranking-publico'));
-});
+// O ranking público, pela abertura e pelo mapa: busca de novo a cada vez que abre
+$('#botao-ranking').addEventListener('click', () => abrirJanelaDoRanking());
+$('#botao-ranking-mapa').addEventListener('click', () => abrirJanelaDoRanking());
 iniciarTema();
 
 // A coluna da pista fica parada logo abaixo do HUD, que muda de altura conforme a largura da tela

@@ -140,6 +140,9 @@ input:focus-visible, textarea:focus-visible, .botao:focus-visible, summary:focus
   flex: 1; padding: 10px 8px; font: inherit; color: inherit; cursor: pointer;
   background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px;
 }
+/* No ranking: uma aba para o geral e uma para cada caso, que rolam de lado na tela estreita */
+.abas--ranking { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.abas--ranking .aba { flex: none; padding: 10px 14px; white-space: nowrap; }
 .prompt { display: flex; align-items: center; gap: 10px; }
 .prompt > span { font: 700 1.2rem var(--fonte-codigo); color: var(--destaque); }
 .retomar { display: grid; gap: 10px; }
@@ -153,6 +156,10 @@ input:focus-visible, textarea:focus-visible, .botao:focus-visible, summary:focus
 }
 .hud__marca { display: flex; align-items: center; gap: 10px; margin-right: auto; }
 .hud__marca strong { display: block; letter-spacing: .06em; text-transform: uppercase; }
+/* o caso que está aberto, em cima da trilha das fases */
+.hud__percurso { display: grid; gap: 4px; min-width: 0; }
+.hud__caso { overflow: hidden; font-size: .8rem; text-overflow: ellipsis; white-space: nowrap; }
+.hud__caso:empty { display: none; }
 .icone--marca { width: 34px; height: 34px; }
 .hud__status { display: flex; gap: 18px; }
 .hud__status div { display: grid; }
@@ -408,6 +415,7 @@ input:focus-visible, textarea:focus-visible, .botao:focus-visible, summary:focus
 }
 .ranking__separador td { padding: 2px; text-align: center; }
 .ranking__regras, .ranking__vazio { font-size: .88rem; }
+.ranking__sobre { margin-bottom: 12px; font-size: .92rem; line-height: 1.5; }
 .icone-trofeu { width: 1.5em; height: 1.5em; flex: none; }
 .dialogo--ranking { width: min(700px, calc(100% - 32px)); }
 .dialogo--ranking form { margin-top: 18px; }
@@ -424,7 +432,7 @@ input:focus-visible, textarea:focus-visible, .botao:focus-visible, summary:focus
   .hud { padding: 8px 12px; }
   .hud__conteudo { gap: 8px 14px; }
   .hud__status { order: 4; width: 100%; justify-content: space-between; gap: 12px; }
-  .trilha { order: 5; width: 100%; }
+  .hud__percurso { order: 5; width: 100%; }
   .trilha li { flex: 1; min-width: 0; padding: 3px 6px; }
   .mesa { padding: 10px 10px 96px; gap: 10px; }
   .mesa__lado, .mesa__trabalho { gap: 10px; }

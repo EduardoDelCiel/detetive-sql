@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Detetive SQL · O sumiço do troféu</title>
-  <meta name="description" content="Jogo de investigação: descubra quem levou o Pato de Ouro escrevendo consultas SQL de verdade.">
+  <title>Detetive SQL · Cinco casos para resolver com SQL</title>
+  <meta name="description" content="Jogo de investigação: resolva cinco casos escrevendo consultas SQL de verdade, caso a caso, num mapa que vai se abrindo.">
   <meta name="theme-color" content="#0d1620">
   <meta name="color-scheme" content="dark light">
   <script>
@@ -24,6 +24,7 @@
   <link rel="preload" href="fontes/special-elite.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/tema.css">
+  <link rel="stylesheet" href="css/mapa.css">
   <!-- Os módulos do jogo são pedidos todos de uma vez, em vez de um esperar o outro -->
   <link rel="modulepreload" href="js/jogo.js">
   <link rel="modulepreload" href="js/api.js">
@@ -35,6 +36,7 @@
   <link rel="modulepreload" href="js/tema.js">
   <link rel="modulepreload" href="js/dicas.js">
   <link rel="modulepreload" href="js/ranking.js">
+  <link rel="modulepreload" href="js/mapa.js">
   <script type="module" src="js/jogo.js"></script>
 </head>
 <body>
@@ -134,6 +136,10 @@
       <circle cx="12" cy="12" r="9"/>
       <path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17.2h.01"/>
     </symbol>
+    <symbol id="icone-mapa" viewBox="0 0 24 24" stroke-width="1.8" stroke-linejoin="round">
+      <path d="M3 6.2 9 3.8l6 2.4 6-2.4v14L15 20.2l-6-2.4-6 2.4Z"/>
+      <path d="M9 3.8v14M15 6.2v14"/>
+    </symbol>
     <symbol id="icone-clipe" viewBox="0 0 24 24" stroke-width="1.7" stroke-linecap="round">
       <path d="M10 8v8.5a2 2 0 0 0 4 0v-11a3.5 3.5 0 0 0-7 0V17a5 5 0 0 0 10 0V8"/>
     </symbol>
@@ -205,9 +211,9 @@
       <h1 id="titulo-jogo" class="titulo-jogo">
         <span class="titulo-jogo__detetive">Detetive</span> <span class="titulo-jogo__sql">SQL</span>
       </h1>
-      <p class="subtitulo">O sumiço do troféu</p>
+      <p class="subtitulo">Cinco casos para resolver com SQL</p>
       <p class="abertura__rodape">
-        Escreva SQL de verdade para encontrar o culpado:
+        Escreva SQL de verdade para encontrar os culpados:
         <code>WHERE</code> <code>JOIN</code> <code>subconsultas</code> <code>GROUP BY</code>
       </p>
       <button type="button" id="botao-ranking" class="botao botao--discreto">
@@ -220,14 +226,14 @@
       <section class="papel ficha" aria-labelledby="titulo-ficha">
         <svg class="clipe" aria-hidden="true"><use href="#icone-clipe"/></svg>
         <header class="ficha__topo">
-          <h2 id="titulo-ficha" class="rotulo">Caso nº 001 · Relatório da segurança</h2>
+          <h2 id="titulo-ficha" class="rotulo">Ordem de serviço · Novo agente</h2>
           <p class="carimbo" aria-hidden="true">Confidencial</p>
         </header>
         <div id="historia" class="historia">
-          <p>Sexta-feira, 13 de novembro de 2026. Última noite do Bug Zero, a maratona de programação mais barulhenta do país.</p>
-          <p>Amanhã, às 10h, a equipe campeã levaria para casa o Pato de Ouro: um patinho de borracha de bronze banhado a ouro, com 4 kg de pura tradição.</p>
-          <p>Às 23h01, na ronda do segurança, o pedestal estava vazio. No lugar do troféu, um patinho de borracha comum e um bilhete: "Quack." A câmera do corredor estava coberta por um adesivo.</p>
-          <p>Mas o prédio lembra de tudo: cada crachá que encosta numa porta, cada compra feita no evento, cada depoimento dado à segurança. Você tem acesso ao banco de dados. Descubra quem levou o pato antes da cerimônia.</p>
+          <p>Bem-vindo à Delegacia de Crimes Digitais, detetive. Aqui ninguém procura impressão digital: os culpados deixam rastros em bancos de dados.</p>
+          <p>Cinco casos esperam na sua mesa: um troféu que sumiu numa maratona de programação, um gato que desapareceu num parque de diversões, um fantasma que assombra um museu, uma morte a bordo de um trem noturno e um mistério num hotel isolado pela neve.</p>
+          <p>Cada caso tem 4 fases, da mais fácil à mais difícil. No mapa, o caminho até o próximo caso só se abre quando você resolve o anterior.</p>
+          <p>Para investigar, você escreve SQL de verdade. Crie sua conta e comece pelo primeiro caso.</p>
         </div>
         <button type="button" id="botao-pular" class="pular" hidden>Pular »</button>
         <svg class="marca-digital" aria-hidden="true"><use href="#icone-digital"/></svg>
@@ -257,7 +263,7 @@
             </div>
             <button type="submit" class="botao botao--principal">
               <svg class="icone" aria-hidden="true"><use href="#icone-lupa"/></svg>
-              Criar conta e investigar
+              Criar conta e começar
             </button>
             <p id="erro-cadastro" class="mensagem mensagem--erro" role="alert" hidden></p>
           </form>
@@ -281,11 +287,11 @@
         </div>
 
         <div id="retomar" class="retomar" hidden>
-          <p><span id="retomar-situacao">Investigação em andamento</span>: agente <strong id="retomar-nome"></strong></p>
-          <p id="retomar-relogio" class="dica">O relógio do caso não para enquanto você está fora.</p>
+          <p>Conta neste aparelho: agente <strong id="retomar-nome"></strong></p>
+          <p class="dica">No mapa dos casos, você continua de onde parou. O relógio de um caso aberto não para enquanto você está fora.</p>
           <button type="button" id="botao-continuar" class="botao botao--principal">
-            <svg class="icone" aria-hidden="true"><use href="#icone-lupa"/></svg>
-            <span id="botao-continuar-texto">Continuar investigação</span>
+            <svg class="icone" aria-hidden="true"><use href="#icone-mapa"/></svg>
+            Abrir o mapa dos casos
           </button>
           <button type="button" id="botao-recomecar" class="botao">Sair da conta</button>
           <p id="erro-retomar" class="mensagem mensagem--erro" role="alert" hidden></p>
@@ -293,6 +299,250 @@
       </section>
     </div>
   </main>
+
+  <!-- O mapa dos casos: os 5 lugares em sequência, ligados por caminhos que se
+       desenham conforme as fases são resolvidas, como num mapa de videogame. O
+       desenho não muda; os caminhos, as fases, as placas, a neblina e o detetive
+       vêm de js/mapa.js. -->
+  <div id="mapa" class="tela mapa" hidden>
+    <header class="mapa__topo">
+      <div class="hud__marca">
+        <svg class="icone icone--marca" aria-hidden="true"><use href="#icone-cartola"/></svg>
+        <strong>Detetive SQL</strong>
+      </div>
+      <p class="mapa__agente">Agente <strong id="mapa-agente">-</strong></p>
+      <p class="mapa__estrelas" title="Estrelas da melhor tentativa de cada caso resolvido">
+        <svg class="icone" aria-hidden="true"><use href="#icone-estrela"/></svg>
+        <span><span id="mapa-estrelas">0</span> de <span id="mapa-estrelas-total">15</span> estrelas</span>
+      </p>
+      <div class="hud__acoes">
+        <button type="button" id="botao-ranking-mapa" class="botao botao--discreto" aria-haspopup="dialog">
+          <svg class="icone" aria-hidden="true"><use href="#icone-estrela"/></svg>
+          Ranking
+        </button>
+        <button type="button" class="botao botao--icone alternar-tema" data-alternar-tema>
+          <svg class="icone icone-tema--sol" aria-hidden="true"><use href="#icone-sol"/></svg>
+          <svg class="icone icone-tema--lua" aria-hidden="true"><use href="#icone-lua"/></svg>
+        </button>
+        <button type="button" id="botao-sair-mapa" class="botao botao--discreto" title="Voltar à tela inicial">
+          <svg class="icone" aria-hidden="true"><use href="#icone-sair"/></svg>
+          <span class="hud__sair">Sair</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="mapa__mesa">
+      <h1 class="visualmente-oculto">Mapa dos casos</h1>
+      <section class="mapa__quadro" aria-label="Mapa: escolha uma fase ou a placa de um caso">
+        <div id="mapa-rolagem" class="mapa__rolagem">
+          <div id="mapa-palco" class="mapa__palco">
+            <svg class="mapa__desenho" viewBox="0 0 1600 900" aria-hidden="true" focusable="false">
+              <defs>
+                <radialGradient id="mapa-lago" cx=".45" cy=".4" r=".7">
+                  <stop offset="0" class="m-agua-clara"/>
+                  <stop offset="1" class="m-agua-funda"/>
+                </radialGradient>
+                <linearGradient id="mapa-vidro" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" class="m-vidro-claro"/>
+                  <stop offset="1" class="m-vidro-escuro"/>
+                </linearGradient>
+              </defs>
+              <!-- as máscaras que desenham os caminhos novos (js/mapa.js) -->
+              <defs id="mapa-mascaras"></defs>
+
+              <!-- o chão, a grama e o lago -->
+              <rect class="m-chao" width="1600" height="900"/>
+              <ellipse class="m-grama" cx="260" cy="640" rx="210" ry="90"/>
+              <ellipse class="m-grama" cx="760" cy="260" rx="260" ry="120"/>
+              <ellipse class="m-grama" cx="980" cy="830" rx="230" ry="70"/>
+              <ellipse class="m-grama" cx="540" cy="420" rx="120" ry="60"/>
+              <path class="m-margem" d="M540 120c40-50 170-60 230-20 60 40 40 110-30 130-80 22-170 10-205-40-15-22-10-48 5-70Z"/>
+              <path class="m-lago" fill="url(#mapa-lago)" d="M540 120c40-50 170-60 230-20 60 40 40 110-30 130-80 22-170 10-205-40-15-22-10-48 5-70Z"/>
+              <path class="m-onda" d="M600 120q12-8 24 0t24 0M660 170q12-8 24 0t24 0M590 196q10-7 20 0t20 0"/>
+
+              <!-- caso 5: as montanhas e a neve, no alto à direita -->
+              <path class="m-montanha m-montanha--longe" d="M1320 440 1500 20 1600 220 1600 440Z"/>
+              <path class="m-montanha" d="M1120 440 1290 60 1460 440Z"/>
+              <path class="m-neve" d="M1290 60 1248 155 1272 142 1293 168 1314 140 1334 160Z"/>
+              <path class="m-neve" d="M1500 20 1460 112 1488 98 1508 120 1532 92 1550 112Z"/>
+              <path class="m-campo-neve" d="M1110 445c80-60 200-95 330-90 70 3 120 20 160 40v180c-60-40-150-60-250-58-90 2-170 22-240 60Z"/>
+
+              <!-- os caminhos (js/mapa.js) -->
+              <g id="mapa-trechos" class="m-trechos"></g>
+
+              <!-- a Delegacia, de onde o detetive sai -->
+              <g class="m-delegacia">
+                <rect class="m-predio" x="48" y="72" width="152" height="80" rx="4"/>
+                <path class="m-telhado m-telhado--azul" d="M36 76 124 32 212 76Z"/>
+                <rect class="m-placa-fachada" x="70" y="80" width="108" height="15" rx="2"/>
+                <text class="m-letreiro" x="124" y="91.5">DELEGACIA</text>
+                <rect class="m-janela" x="62" y="104" width="28" height="20" rx="2"/>
+                <rect class="m-janela" x="158" y="104" width="28" height="20" rx="2"/>
+                <rect class="m-porta" x="111" y="114" width="26" height="38" rx="2"/>
+                <circle class="m-sirene" cx="124" cy="44" r="7"/>
+              </g>
+
+              <!-- caso 1: o prédio do Bug Zero, com o Pato de Ouro no telhado -->
+              <g class="m-cena" data-caso="1">
+                <rect class="m-predio m-predio--fundo" x="262" y="262" width="64" height="150" rx="3"/>
+                <rect class="m-predio m-predio--fundo" x="436" y="288" width="54" height="124" rx="3"/>
+                <rect class="m-vidro" fill="url(#mapa-vidro)" x="316" y="226" width="130" height="186" rx="4"/>
+                <g>
+                  <rect class="m-janela" x="328" y="242" width="22" height="16"/><rect class="m-janela" x="360" y="242" width="22" height="16"/><rect class="m-janela" x="392" y="242" width="22" height="16"/><rect class="m-janela" x="424" y="242" width="14" height="16"/>
+                  <rect class="m-janela" x="328" y="268" width="22" height="16"/><rect class="m-janela" x="360" y="268" width="22" height="16"/><rect class="m-janela" x="392" y="268" width="22" height="16"/><rect class="m-janela" x="424" y="268" width="14" height="16"/>
+                  <rect class="m-janela" x="328" y="330" width="22" height="16"/><rect class="m-janela" x="360" y="330" width="22" height="16"/><rect class="m-janela" x="392" y="330" width="22" height="16"/><rect class="m-janela" x="424" y="330" width="14" height="16"/>
+                  <rect class="m-janela" x="328" y="356" width="22" height="16"/><rect class="m-janela" x="392" y="356" width="22" height="16"/><rect class="m-janela" x="424" y="356" width="14" height="16"/>
+                  <rect class="m-janela" x="272" y="280" width="16" height="12"/><rect class="m-janela" x="298" y="280" width="16" height="12"/><rect class="m-janela" x="272" y="320" width="16" height="12"/><rect class="m-janela" x="298" y="360" width="16" height="12"/>
+                  <rect class="m-janela" x="446" y="306" width="14" height="12"/><rect class="m-janela" x="468" y="306" width="14" height="12"/><rect class="m-janela" x="446" y="346" width="14" height="12"/><rect class="m-janela" x="468" y="380" width="14" height="12"/>
+                </g>
+                <rect class="m-faixa" x="316" y="296" width="130" height="22"/>
+                <text class="m-letreiro m-letreiro--bug" x="381" y="312">BUG ZERO</text>
+                <rect class="m-porta" x="366" y="380" width="30" height="32" rx="2"/>
+                <rect class="m-pedestal" x="364" y="212" width="34" height="14" rx="2"/>
+                <use href="#icone-pato" x="352" y="160" width="58" height="58"/>
+                <rect class="m-calcada" x="250" y="410" width="252" height="16" rx="6"/>
+                <rect class="m-poste" x="268" y="372" width="5" height="40"/><circle class="m-lampada" cx="270.5" cy="370" r="7"/>
+                <rect class="m-poste" x="478" y="372" width="5" height="40"/><circle class="m-lampada" cx="480.5" cy="370" r="7"/>
+              </g>
+
+              <!-- caso 2: o Parque Estrelado (a roda-gigante gira por cima do desenho) -->
+              <g class="m-cena" data-caso="2">
+                <rect class="m-praca" x="378" y="612" width="330" height="140" rx="50"/>
+                <path class="m-ferro" d="M600 650 560 742M600 650 640 742M546 742h108"/>
+                <path class="m-tenda" d="M392 742 442 652 492 742Z"/>
+                <path class="m-tenda-listra" d="M442 652 418 742M442 652 466 742"/>
+                <path class="m-bandeira" d="M442 652v-22l16 6-16 6"/>
+                <rect class="m-barraca" x="490" y="700" width="46" height="40" rx="3"/>
+                <path class="m-toldo" d="M484 702h58l-6-14h-46Z"/>
+                <path class="m-cerca" d="M380 762h330M392 752v20M432 752v20M472 752v20M512 752v20M552 752v20M592 752v20M632 752v20M672 752v20"/>
+                <path class="m-fio" d="M690 640c-2 30 2 60-2 96M708 628c3 34-3 70 0 108"/>
+                <circle class="m-balao m-balao--vermelho" cx="690" cy="630" r="13"/>
+                <circle class="m-balao m-balao--azul" cx="710" cy="616" r="12"/>
+              </g>
+
+              <!-- caso 3: o museu, com colunas e a escadaria -->
+              <g class="m-cena" data-caso="3">
+                <rect class="m-degrau" x="596" y="530" width="198" height="12" rx="2"/>
+                <rect class="m-degrau" x="608" y="518" width="174" height="12" rx="2"/>
+                <rect class="m-museu" x="620" y="446" width="150" height="72"/>
+                <rect class="m-coluna" x="630" y="446" width="12" height="72"/><rect class="m-coluna" x="660" y="446" width="12" height="72"/>
+                <rect class="m-coluna" x="718" y="446" width="12" height="72"/><rect class="m-coluna" x="748" y="446" width="12" height="72"/>
+                <rect class="m-porta m-porta--museu" x="682" y="470" width="26" height="48" rx="2"/>
+                <path class="m-fronte" d="M606 448 695 398 784 448Z"/>
+                <text class="m-letreiro m-letreiro--museu" x="695" y="440">MUSEU</text>
+                <circle class="m-relogio" cx="695" cy="418" r="7"/>
+              </g>
+
+              <!-- caso 4: a estação e o Expresso Aurora -->
+              <g class="m-cena" data-caso="4">
+                <rect class="m-plataforma" x="1026" y="694" width="330" height="12" rx="2"/>
+                <path class="m-trilho-reto" d="M1020 712h340M1020 722h340"/>
+                <rect class="m-estacao" x="1048" y="612" width="152" height="82" rx="3"/>
+                <path class="m-telhado" d="M1036 616 1124 572 1212 616Z"/>
+                <circle class="m-relogio" cx="1124" cy="598" r="10"/>
+                <path class="m-ponteiro" d="M1124 598v-6M1124 598h5"/>
+                <rect class="m-placa-fachada" x="1086" y="620" width="76" height="14" rx="2"/>
+                <text class="m-letreiro" x="1124" y="631">ESTAÇÃO</text>
+                <rect class="m-janela" x="1062" y="642" width="26" height="20" rx="2"/><rect class="m-janela" x="1160" y="642" width="26" height="20" rx="2"/>
+                <rect class="m-porta" x="1110" y="652" width="28" height="42" rx="2"/>
+                <rect class="m-trem" x="1232" y="648" width="98" height="44" rx="7"/>
+                <rect class="m-trem m-trem--cabine" x="1294" y="622" width="36" height="30" rx="3"/>
+                <rect class="m-janela" x="1301" y="629" width="22" height="14" rx="2"/>
+                <rect class="m-chamine" x="1248" y="626" width="13" height="24" rx="2"/>
+                <rect class="m-faixa-trem" x="1232" y="668" width="98" height="6"/>
+                <circle class="m-roda" cx="1252" cy="694" r="9"/><circle class="m-roda" cx="1280" cy="694" r="9"/><circle class="m-roda" cx="1310" cy="694" r="9"/>
+                <path class="m-farol" d="M1330 660h10"/>
+              </g>
+
+              <!-- caso 5: o Hotel Pico Gelado, na neve -->
+              <g class="m-cena" data-caso="5">
+                <rect class="m-chale" x="1208" y="240" width="118" height="70" rx="3"/>
+                <path class="m-telhado m-telhado--neve" d="M1194 246 1267 194 1340 246Z"/>
+                <rect class="m-chamine" x="1300" y="200" width="12" height="24"/>
+                <rect class="m-placa-fachada" x="1236" y="248" width="62" height="13" rx="2"/>
+                <text class="m-letreiro" x="1267" y="258.5">HOTEL</text>
+                <rect class="m-janela" x="1222" y="268" width="22" height="18" rx="2"/><rect class="m-janela" x="1290" y="268" width="22" height="18" rx="2"/>
+                <rect class="m-porta" x="1255" y="272" width="24" height="38" rx="2"/>
+                <path class="m-pinheiro" d="M1160 330 1180 280 1200 330Z"/><path class="m-pinheiro" d="M1168 300 1180 262 1192 300Z"/>
+                <path class="m-pinheiro" d="M1336 320 1358 266 1380 320Z"/><path class="m-pinheiro" d="M1150 400 1170 350 1190 400Z"/>
+                <path class="m-pinheiro" d="M1520 330 1542 276 1564 330Z"/><path class="m-pinheiro" d="M1550 400 1570 350 1590 400Z"/>
+              </g>
+
+              <!-- árvores pelo caminho -->
+              <g class="m-arvores">
+                <circle class="m-copa" cx="60" cy="420" r="26"/><circle class="m-copa" cx="88" cy="520" r="22"/>
+                <circle class="m-copa" cx="200" cy="760" r="24"/><circle class="m-copa" cx="150" cy="860" r="28"/>
+                <circle class="m-copa" cx="900" cy="250" r="26"/><circle class="m-copa" cx="950" cy="290" r="20"/>
+                <circle class="m-copa" cx="1000" cy="230" r="24"/><circle class="m-copa" cx="870" cy="790" r="24"/>
+                <circle class="m-copa" cx="980" cy="570" r="22"/><circle class="m-copa" cx="1450" cy="620" r="28"/>
+                <circle class="m-copa" cx="1500" cy="760" r="24"/><circle class="m-copa" cx="760" cy="868" r="22"/>
+                <circle class="m-copa" cx="520" cy="300" r="20"/><circle class="m-copa" cx="230" cy="190" r="18"/>
+                <circle class="m-copa" cx="40" cy="650" r="24"/><circle class="m-copa" cx="1420" cy="850" r="26"/>
+              </g>
+            </svg>
+
+            <!-- A vida do mapa: o que se mexe fica numa camada própria, que a placa de vídeo move sozinha -->
+            <div class="mapa__vida" aria-hidden="true">
+              <span class="m-vida m-vida--sirene" style="--x: 124; --y: 44"></span>
+              <svg class="m-vida m-vida--brilho" data-caso="1" style="--x: 400; --y: 172" viewBox="-10 -10 20 20" focusable="false">
+                <path d="M0-9 1.8-1.8 9 0 1.8 1.8 0 9-1.8 1.8-9 0-1.8-1.8Z"/>
+              </svg>
+              <svg class="m-vida m-vida--roda" data-caso="2" style="--x: 600; --y: 650" viewBox="-75 -75 150 150" focusable="false">
+                <circle class="m-roda-aro" r="64"/>
+                <circle class="m-roda-aro" r="40"/>
+                <path class="m-roda-raio" d="M0-64V64M-64 0H64M-45-45 45 45M-45 45 45-45"/>
+                <circle class="m-roda-cabine m-roda-cabine--1" cy="-64" r="8"/><circle class="m-roda-cabine m-roda-cabine--2" cx="45" cy="-45" r="8"/>
+                <circle class="m-roda-cabine m-roda-cabine--3" cx="64" r="8"/><circle class="m-roda-cabine m-roda-cabine--1" cx="45" cy="45" r="8"/>
+                <circle class="m-roda-cabine m-roda-cabine--2" cy="64" r="8"/><circle class="m-roda-cabine m-roda-cabine--3" cx="-45" cy="45" r="8"/>
+                <circle class="m-roda-cabine m-roda-cabine--1" cx="-64" r="8"/><circle class="m-roda-cabine m-roda-cabine--2" cx="-45" cy="-45" r="8"/>
+                <circle class="m-roda-centro" r="8"/>
+              </svg>
+              <svg class="m-vida m-vida--fantasma" data-caso="3" style="--x: 695; --y: 492" viewBox="0 0 34 40" focusable="false">
+                <path class="m-fantasma" d="M17 1C8 1 3 8 3 17v21l4.7-4 4.6 4 4.7-4 4.7 4 4.6-4 4.7 4V17C31 8 26 1 17 1Z"/>
+                <ellipse class="m-fantasma-olho" cx="12.5" cy="15" rx="2.4" ry="3.2"/>
+                <ellipse class="m-fantasma-olho" cx="21.5" cy="15" rx="2.4" ry="3.2"/>
+              </svg>
+              <span class="m-vida m-vida--fumaca" data-caso="4" style="--x: 1254; --y: 624"><i></i><i></i><i></i></span>
+              <span class="m-vida m-vida--neve" data-caso="5" style="--x: 1100; --y: 0; --l: 500; --a: 470"></span>
+            </div>
+            <div id="mapa-neblina" class="mapa__neblina" aria-hidden="true"></div>
+            <div id="mapa-placas" class="mapa__placas"></div>
+            <div id="mapa-fases" class="mapa__nos"></div>
+            <div id="mapa-detetive" class="m-detetive" aria-hidden="true" hidden>
+              <svg class="m-detetive__corpo" viewBox="0 0 48 58" focusable="false">
+                <path class="m-detetive__pino" d="M24 56C19.5 47 6 38.5 6 24a18 18 0 0 1 36 0c0 14.5-13.5 23-18 32Z"/>
+                <use class="m-detetive__cartola" href="#icone-cartola" x="11" y="10" width="26" height="26"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div id="mapa-aviso" class="mapa__aviso" role="status" hidden></div>
+        <p class="mapa__deslize" aria-hidden="true">← Deslize o mapa para ver todos os casos →</p>
+      </section>
+      <aside id="mapa-painel" class="painel mapa__painel" aria-live="polite" aria-labelledby="mapa-painel-titulo"></aside>
+      <p id="mapa-erro" class="mensagem mensagem--erro mapa__erro" role="alert" hidden></p>
+    </main>
+  </div>
+
+  <!-- A ficha que abre um caso: a história e o botão de começar -->
+  <dialog id="ficha-caso" class="dialogo dialogo--ficha" aria-labelledby="ficha-caso-titulo">
+    <section class="papel ficha ficha--caso">
+      <svg class="clipe" aria-hidden="true"><use href="#icone-clipe"/></svg>
+      <header class="ficha__topo">
+        <p id="ficha-caso-numero" class="rotulo">Caso nº 001</p>
+        <p class="carimbo" aria-hidden="true">Confidencial</p>
+      </header>
+      <h2 id="ficha-caso-titulo" class="ficha-caso__titulo" tabindex="-1" autofocus>-</h2>
+      <div id="ficha-caso-historia" class="historia"></div>
+      <form method="dialog" class="ficha-caso__acoes">
+        <button type="submit" value="cancelar" class="botao">Voltar ao mapa</button>
+        <button type="submit" value="comecar" class="botao botao--principal">
+          <svg class="icone" aria-hidden="true"><use href="#icone-lupa"/></svg>
+          <span id="ficha-caso-comecar">Começar a investigação</span>
+        </button>
+      </form>
+    </section>
+  </dialog>
 
   <!-- Investigação: o HUD, o dossiê da fase, o terminal SQL e a conclusão -->
   <div id="investigacao" class="tela investigacao" hidden>
@@ -302,7 +552,10 @@
           <svg class="icone icone--marca" aria-hidden="true"><use href="#icone-cartola"/></svg>
           <strong>Detetive SQL</strong>
         </div>
-        <ol id="trilha" class="trilha" aria-label="Fases do caso"></ol>
+        <div class="hud__percurso">
+          <span id="hud-caso" class="hud__caso"></span>
+          <ol id="trilha" class="trilha" aria-label="Fases do caso"></ol>
+        </div>
         <dl class="hud__status">
           <div><dt>Agente</dt><dd id="hud-agente">-</dd></div>
           <div><dt id="hud-tempo-rotulo">Tempo</dt><dd id="hud-tempo">00:00:00</dd></div>
@@ -317,10 +570,10 @@
             <svg class="icone icone-tema--sol" aria-hidden="true"><use href="#icone-sol"/></svg>
             <svg class="icone icone-tema--lua" aria-hidden="true"><use href="#icone-lua"/></svg>
           </button>
-          <button type="button" id="botao-sair" class="botao botao--discreto" aria-label="Sair"
-                  title="Voltar à tela inicial. O relógio do caso continua correndo.">
-            <svg class="icone" aria-hidden="true"><use href="#icone-sair"/></svg>
-            <span class="hud__sair">Sair</span>
+          <button type="button" id="botao-mapa" class="botao botao--discreto" aria-label="Mapa dos casos"
+                  title="Voltar ao mapa dos casos. O relógio do caso continua correndo.">
+            <svg class="icone" aria-hidden="true"><use href="#icone-mapa"/></svg>
+            <span class="hud__sair">Mapa</span>
           </button>
         </div>
       </div>
@@ -337,6 +590,7 @@
               Leia a pista · Fase <span id="numero-fase">-</span> de 4
             </p>
             <span id="conceito-fase" class="selo" hidden></span>
+            <span id="selo-treino" class="selo selo--treino" title="Jogar de novo uma fase já resolvida não muda o ranking" hidden>Treino · não conta no ranking</span>
           </header>
           <h2 id="titulo-fase" class="titulo-fase">Abrindo o dossiê…</h2>
           <div id="pista" class="pista"></div>
@@ -446,6 +700,7 @@
       <p class="carimbo" aria-hidden="true">Caso encerrado</p>
       <svg class="pato-dourado" viewBox="0 0 64 64" aria-hidden="true"><use href="#icone-pato"/></svg>
       <h1 id="titulo-encerramento" class="titulo-encerramento">Caso resolvido!</h1>
+      <p id="encerramento-caso" class="subtitulo encerramento__caso"></p>
 
       <!-- O desempenho desta tentativa: de 1 a 3 estrelas, o motivo de cada uma e os números -->
       <section class="estrelas" aria-labelledby="titulo-estrelas">
@@ -478,17 +733,20 @@
         <div id="ranking-final" class="ranking__conteudo" aria-live="polite"></div>
       </section>
 
-      <!-- Quando o mapa dos casos existir, o segundo botão leva até ele -->
+      <!-- Tentar de novo, para melhorar o tempo; o mapa, onde o caminho até o próximo caso se abre -->
       <div class="encerramento__acoes">
-        <button type="button" id="botao-tentar-de-novo" class="botao botao--principal">
+        <button type="button" id="botao-tentar-de-novo" class="botao">
           <svg class="icone" aria-hidden="true"><use href="#icone-de-novo"/></svg>
           Tentar de novo
+        </button>
+        <button type="button" id="botao-ir-mapa" class="botao botao--principal">
+          <svg class="icone" aria-hidden="true"><use href="#icone-mapa"/></svg>
+          Ir para o mapa
         </button>
         <button type="button" id="botao-compartilhar" class="botao" title="Compartilhar o seu resultado">
           <svg class="icone" aria-hidden="true"><use href="#icone-compartilhar"/></svg>
           Compartilhar
         </button>
-        <button type="button" id="botao-voltar-inicio" class="botao">Voltar ao início</button>
       </div>
       <p id="retorno-compartilhar" class="mensagem encerramento__retorno" role="status"></p>
       <p id="erro-encerramento" class="mensagem mensagem--erro" role="alert" hidden></p>
@@ -508,10 +766,12 @@
     </form>
   </dialog>
 
-  <!-- O ranking público, aberto pelo botão da abertura -->
+  <!-- O ranking público, aberto pela abertura e pelo mapa: o geral e o de cada caso, em abas -->
   <dialog id="dialogo-ranking" class="dialogo dialogo--ranking" aria-labelledby="titulo-dialogo-ranking">
     <h2 id="titulo-dialogo-ranking" class="dialogo__titulo">Ranking</h2>
-    <div id="ranking-publico" class="ranking__conteudo" aria-live="polite"></div>
+    <div id="abas-ranking" class="abas abas--ranking" role="tablist" aria-label="Qual ranking"></div>
+    <p id="ranking-publico-sobre" class="ranking__sobre"></p>
+    <div id="ranking-publico" class="ranking__conteudo" role="tabpanel" aria-live="polite"></div>
     <form method="dialog">
       <button type="submit" class="botao botao--principal">Fechar</button>
     </form>

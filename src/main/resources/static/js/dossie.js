@@ -17,7 +17,7 @@ const TIPOS_SIMPLES = [
 const tipoSimples = (tipo) => TIPOS_SIMPLES.find(([padrao]) => padrao.test(tipo))?.[1] ?? tipo;
 
 /** Um dos ícones desenhados no começo do index.html. */
-function icone(nome) {
+export function icone(nome) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'icone');
   svg.setAttribute('aria-hidden', 'true');
@@ -27,7 +27,8 @@ function icone(nome) {
   return svg;
 }
 
-function paragrafos(texto) {
+/** O texto em parágrafos: cada linha em branco separa um parágrafo do outro. */
+export function paragrafos(texto) {
   return texto.split(/\n\s*\n/).map((trecho) => {
     const paragrafo = document.createElement('p');
     paragrafo.textContent = trecho.trim();
@@ -177,8 +178,9 @@ function mostrarEstrelas(investigacao) {
   tentativa.textContent = `${investigacao.tentativa}ª tentativa`;
 }
 
-/** Preenche a tela de caso encerrado: as estrelas, o placar da tentativa e o epílogo. */
-export function mostrarEncerramento({ investigacao, epilogo, trilha = [] }) {
+/** Preenche a tela de caso encerrado: o caso, as estrelas, o placar da tentativa e o epílogo. */
+export function mostrarEncerramento({ investigacao, epilogo, caso, trilha = [] }) {
+  $('#encerramento-caso').textContent = caso ? `Caso ${caso.numero} · ${caso.titulo}` : '';
   mostrarEstrelas(investigacao);
   $('#placar-agente').textContent = investigacao.agente;
   $('#placar-tempo').textContent = formatarDuracao(investigacao.segundos * 1000);

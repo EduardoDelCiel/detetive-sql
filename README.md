@@ -2,7 +2,7 @@
 
 Jogo no navegador em que você descobre o culpado de um crime escrevendo consultas SQL de verdade.
 
-O projeto está em construção. O planejamento do primeiro caso está em [docs/planejamento](docs/planejamento/README.md), e ele conta a solução do jogo.
+São cinco casos, de quatro fases cada, que abrem um depois do outro num mapa. O projeto está em construção: o primeiro caso já está pronto, e os outros quatro chegam em seguida. O planejamento do primeiro caso está em [docs/planejamento](docs/planejamento/README.md), e ele conta a solução do jogo.
 
 ## Como rodar em desenvolvimento
 
@@ -38,22 +38,24 @@ Para rodar os testes, com o Docker ligado:
 
 Com a aplicação rodando, abra <http://localhost:8080>. A tela é feita só com HTML, CSS e JavaScript, sem framework, e fica em `src/main/resources/static`.
 
-1. **Abertura:** a história do caso e o seu nome de detetive.
-2. **Investigação:** o HUD mostra as quatro fases, o tempo e quantas consultas você já fez. Na primeira vez, a janela "Como jogar" explica os quatro passos, que também aparecem numerados na tela:
+1. **Conta:** na abertura, você cria uma conta com um nome de detetive e uma senha de pelo menos 6 caracteres, ou entra numa conta que já tem. A mesma conta funciona em qualquer aparelho, e sair num aparelho não desconecta os outros.
+2. **Mapa dos casos:** depois de entrar, você chega ao mapa. Cada caso tem o seu cenário (o prédio do Bug Zero, o parque, o museu, a estação de trem e o hotel na neve), e um caminho liga as fases em ordem: calçada, estradinha de terra, pedras no gramado, trilhos e pegadas na neve. Como num mapa de videogame, um caso só abre depois que o anterior foi resolvido; até lá, ele fica coberto pela neblina. Clicar numa placa ou numa fase mostra o caso no painel ao lado: a situação, as estrelas, o melhor tempo e as quatro fases. Ao resolver uma fase, a tela volta ao mapa, o caminho até a próxima fase se desenha e o detetive anda até ela. O relógio de um caso começa quando você abre o caso.
+3. **Investigação:** o HUD mostra o caso, as quatro fases, o tempo e quantas consultas você já fez, e o botão Mapa volta ao mapa (o relógio do caso continua correndo). Na primeira vez, a janela "Como jogar" explica os quatro passos, que também aparecem numerados na tela:
    1. Leia a pista no dossiê. Ao lado dele ficam as tabelas do caso, com as colunas.
    2. Escreva o SQL no terminal e execute com o botão ou com `Ctrl + Enter`. Enquanto você digita, o terminal sugere comandos, tabelas e colunas: as setas escolhem, e `Enter` ou `Tab` completam. Tocar numa tabela ou coluna também coloca o nome no terminal. A **Colinha de SQL**, embaixo do terminal, mostra os comandos com exemplos e destaca o da fase atual; ela não soma tempo.
    3. Veja o resultado. Tocar numa célula anota o valor na resposta. Os erros mais comuns vêm com a correção, como "Você quis dizer FROM no lugar de FORM?" ou a lembrança de que texto vai entre aspas simples. Quando nada volta, a tela explica como conferir se o texto está escrito igual ao banco.
    4. Envie a resposta. Uma resposta no formato errado, como um nome onde a fase pede crachás, volta com a explicação do que a fase pede e não conta como erro.
-3. **Dicas:** a lâmpada no canto de baixo, à direita, tem 4 dicas por fase, que abrem uma de cada vez, da mais leve até a resposta. O SQL de uma dica vai para o terminal com um toque.
-4. **Caso encerrado:** depois da quarta fase aparecem, de cima para baixo:
+4. **Dicas:** a lâmpada no canto de baixo, à direita, tem 4 dicas por fase, que abrem uma de cada vez, da mais leve até a resposta. O SQL de uma dica vai para o terminal com um toque.
+5. **Caso encerrado:** depois da quarta fase aparecem, de cima para baixo:
    - de 1 a 3 estrelas, com o motivo de cada uma: uma por resolver o caso, uma por não abrir a dica que mostra a resposta e uma por não errar nenhuma resposta;
    - o placar da tentativa: o tempo, as consultas, as dicas e os erros, e o tempo no ranking;
    - o epílogo, com a solução do caso;
-   - o ranking, com a sua posição, quanto falta para passar quem está logo na sua frente e as colocações em volta da sua;
-   - os botões **Tentar de novo**, que começa uma nova tentativa da fase 1 com o relógio zerado, **Compartilhar**, que copia um texto com as estrelas, o tempo e a colocação (no celular, abre a janela de compartilhar), e **Voltar ao início**.
-5. **Ranking:** o botão "Ver ranking", na abertura, mostra o ranking a qualquer hora, mesmo para quem ainda não jogou. A lista não tem limite: ela mostra 10 colocações por vez, e "Ver mais colocações" traz as próximas.
+   - o ranking do caso, com a sua posição, quanto falta para passar quem está logo na sua frente e as colocações em volta da sua;
+   - os botões **Tentar de novo**, que começa uma nova tentativa do caso, da fase 1 e com o relógio zerado, **Ir para o mapa**, onde o caminho até o próximo caso se abre, e **Compartilhar**, que copia um texto com as estrelas, o tempo e a colocação (no celular, abre a janela de compartilhar).
+6. **Treinar uma fase:** no painel do mapa, cada fase já resolvida tem o botão Treinar, que joga de novo só aquela fase. O treino não conta no ranking nem muda o seu tempo.
+7. **Ranking:** o botão Ranking, no mapa, mostra o ranking geral e o de cada caso, em abas. A abertura também tem o botão, para quem ainda nem jogou. A lista não tem limite: ela mostra 10 colocações por vez, e "Ver mais colocações" traz as próximas.
 
-A investigação fica guardada no navegador. Se você fechar a página ou apertar Sair, dá para continuar depois de onde parou, mas o relógio do caso não para. Numa nova tentativa, o HUD mostra o número dela em cima do relógio. A tela tem modo claro e modo escuro: ela começa como o seu sistema e o botão com o sol ou a lua troca. Também funciona no celular.
+A conta fica guardada no navegador: se você fechar a página, o botão "Abrir o mapa dos casos" leva de volta ao mapa, de onde você parou, mas o relógio de um caso aberto não para. Numa nova tentativa, o HUD mostra o número dela em cima do relógio. A tela tem modo claro e modo escuro: ela começa como o seu sistema e o botão com o sol ou a lua troca. No modo claro o mapa é de dia, e no escuro, de noite. Também funciona no celular, onde o mapa rola de lado.
 
 ## Testar a API
 
@@ -61,23 +63,36 @@ Com a aplicação rodando, dá para jogar pelo Postman, pelo Insomnia ou pelo te
 
 | Endpoint | O que envia | O que recebe |
 |---|---|---|
-| `POST /jogadores` | `{"nome": "Ana"}` | `{"token": "..."}` |
-| `GET /fases/atual` | o token | a fase atual: número, título, conceito, pista e as tabelas liberadas, com as colunas. Também traz as `dicas` já abertas na fase, o `totalDeDicas` e a `investigacao`, o placar da tentativa atual: o nome do agente, o número da `tentativa`, o início, o tempo em `segundos`, as `consultas`, as `dicas` abertas, as `dicasDaResposta`, os `erros`, os `segundosNoRanking` e as `estrelas`. Depois da última fase, vem `terminou: true` e o `epilogo` |
+| `POST /jogadores` | `{"nome": "Ana", "senha": "segredo123"}` | `{"token": "..."}`: a conta é criada já conectada. O nome tem de 1 a 30 caracteres, e a senha, pelo menos 6. Um nome que já tem dono volta com 409 |
+| `POST /sessoes` | `{"nome": "Ana", "senha": "segredo123"}` | `{"token": "...", "nome": "Ana"}`: entra na conta, em outro aparelho. Depois de 5 senhas erradas em 10 minutos para o mesmo nome, as próximas voltam com 429 até a espera passar |
+| `DELETE /sessoes` | o token | 204: sai da conta só neste aparelho |
+| `GET /casos` | nada | os casos, com o número, o título e o lugar |
+| `GET /mapa` | o token | o `agente`, o `casoAtual` (o caso aberto) e, para cada caso, se ele está `liberado`, `resolvido` ou `emAndamento`, as `estrelas` e os `segundos` da melhor tentativa, a `historia` (só nos casos liberados) e as quatro fases, cada uma `concluida`, `atual` ou não |
+| `POST /casos/{caso}/abrir` | o token | `{"caso": 1, "treino": false}`: abre o caso para investigar, e as chamadas abaixo passam a valer para ele. Se ele já foi resolvido, abre o resultado. Um caso trancado volta com 409 |
+| `POST /casos/{caso}/fases/{ordem}/treino` | o token | `{"caso": 1, "treino": true}`: joga de novo uma fase já resolvida. O treino termina quando a fase é resolvida e não entra no ranking |
+| `GET /fases/atual` | o token | a fase atual do caso aberto: número, título, conceito, pista e as tabelas liberadas, com as colunas. Também traz o `caso`, a `trilha` das quatro fases, as `dicas` já abertas na fase, o `totalDeDicas` e a `investigacao`, o placar da tentativa atual: o nome do agente, o número da `tentativa`, se é `treino`, o início, o tempo em `segundos`, as `consultas`, as `dicas` abertas, as `dicasDaResposta`, os `erros`, os `segundosNoRanking` e as `estrelas`. Depois da última fase, vem `terminou: true` e o `epilogo` |
 | `POST /consultas` | o token e `{"sql": "..."}` | `{"colunas": [...], "linhas": [[...]], "cortado": false}` |
 | `POST /respostas` | o token e `{"resposta": "..."}` | `{"acertou": true, "terminou": false}`. Uma resposta no formato errado (um nome onde a fase pede crachás, um crachá ou um nome sem sobrenome onde ela pede nomes, uma lista onde a resposta é uma só) volta com 400 e a explicação, e não é gravada |
 | `POST /dicas` | o token e `{"numero": 1}` | `{"numero": 1, "texto": "...", "consulta": "SELECT ..."}`, uma dica da fase atual |
-| `POST /tentativas` | o token, depois de resolver o caso | `{"numero": 2}`: começa uma nova tentativa, de novo na fase 1, com o relógio, as consultas, as dicas e os erros zerados |
-| `GET /ranking` | nada; o token é opcional | 10 colocações, com a melhor tentativa de cada um (`posicao`, `nome`, `tentativa`, `segundos` no ranking, `segundosReais`, `consultas`, `dicas`, `dicasDaResposta`, `erros` e `estrelas`), o `total` de pessoas que resolveram o caso e as `regras` do tempo. `?depois-de=10` traz a página seguinte. Com o token de quem já terminou, vêm também `voce`, a colocação dessa pessoa, e `vizinhos`, as duas colocações antes e as duas depois da dela |
+| `POST /tentativas` | o token, depois de resolver o caso aberto | `{"numero": 2}`: começa uma nova tentativa do caso, de novo na fase 1, com o relógio, as consultas, as dicas e os erros zerados |
+| `GET /ranking?caso=1` | nada; o token é opcional | o ranking de um caso: 10 colocações, com a melhor tentativa de cada um (`posicao`, `nome`, `tentativa`, `segundos` no ranking, `segundosReais`, `consultas`, `dicas`, `dicasDaResposta`, `erros` e `estrelas`), o `total` de pessoas que resolveram o caso e as `regras` do tempo. `&depois-de=10` traz a página seguinte. Com o token de quem já resolveu, vêm também `voce`, a colocação dessa pessoa, e `vizinhos`, as duas colocações antes e as duas depois da dela |
+| `GET /ranking/geral` | nada; o token é opcional | o ranking de todos os casos juntos (`posicao`, `nome`, `casos` resolvidos, a soma dos `segundos` e das `estrelas`), com a mesma paginação, `voce` e `vizinhos` |
 
-O token vai no cabeçalho `Authorization: Bearer SEU_TOKEN`. Os erros sempre vêm como `{"erro": "..."}`, com o status 400 (pedido inválido), 401 (sem token válido), 409 (caso já resolvido, ou uma nova tentativa pedida no meio da investigação) ou 503 (servidor ocupado).
+O token vai no cabeçalho `Authorization: Bearer SEU_TOKEN`. Os erros sempre vêm como `{"erro": "..."}`, com o status 400 (pedido inválido), 401 (sem token válido, ou nome e senha que não batem), 404 (caso ou fase que não existe), 409 (caso trancado ou já resolvido, nome que já tem dono, treino de uma fase que você ainda não resolveu, ou uma nova tentativa pedida no meio da investigação), 429 (senhas erradas demais) ou 503 (servidor ocupado).
 
-Para jogar pelo terminal, cadastre um jogador e guarde o token que vier na resposta:
+Para jogar pelo terminal, crie uma conta e guarde o token que vier na resposta:
 
 ```bash
-curl -X POST localhost:8080/jogadores -H 'Content-Type: application/json' -d '{"nome": "Ana"}'
+curl -X POST localhost:8080/jogadores -H 'Content-Type: application/json' -d '{"nome": "Ana", "senha": "segredo123"}'
 ```
 
-Veja a pista da fase atual, trocando `SEU_TOKEN` pelo token recebido:
+Abra o primeiro caso, trocando `SEU_TOKEN` pelo token recebido:
+
+```bash
+curl -X POST localhost:8080/casos/1/abrir -H 'Authorization: Bearer SEU_TOKEN'
+```
+
+Veja a pista da fase atual:
 
 ```bash
 curl localhost:8080/fases/atual -H 'Authorization: Bearer SEU_TOKEN'
@@ -103,13 +118,15 @@ As dicas abrem em ordem, de 1 a 4, sem pular: a 4 é a resposta da fase. Pedir d
 
 ## Como o ranking funciona
 
-Todo mundo que se cadastra fica guardado no banco do sistema, mas só entra no ranking quem resolveu o caso. Cada vez que a pessoa investiga o caso do começo ao fim é uma tentativa, e o ranking fica com a melhor tentativa de cada um: tentar de novo e fazer pior não muda nada. Fica na frente quem tem o menor tempo no ranking, que é o tempo real de investigação mais:
+Cada caso tem o seu ranking. Todo mundo que cria uma conta fica guardado no banco do sistema, mas só entra no ranking de um caso quem resolveu aquele caso. Cada vez que a pessoa investiga o caso do começo ao fim é uma tentativa, e o ranking fica com a melhor tentativa de cada um: tentar de novo e fazer pior não muda nada, e o treino de uma fase não conta. Fica na frente quem tem o menor tempo no ranking, que é o tempo real de investigação mais:
 
 - 1 minuto por dica aberta (as dicas 1 a 3 de cada fase);
 - 5 minutos pela dica 4 de uma fase, que mostra a resposta;
 - 1 minuto por resposta errada (a que vem no formato errado não conta).
 
 No empate, fica na frente quem executou menos consultas (cada vez que a pessoa clicou em Executar durante a investigação, com ou sem erro; as feitas depois de resolver o caso não contam), e depois quem terminou primeiro. Os valores ficam em `detetive.ranking`, no `application.yml`.
+
+O ranking geral junta os casos: fica na frente quem resolveu mais casos e, no empate, quem tem a menor soma dos tempos no ranking, com a melhor tentativa de cada caso.
 
 Cada tentativa ganha de 1 a 3 estrelas: uma por resolver o caso, uma se a pessoa não abriu a dica que mostra a resposta em nenhuma fase e uma se ela não errou nenhuma resposta. As dicas 1 a 3 não tiram estrela.
 
@@ -134,7 +151,7 @@ Um único PostgreSQL guarda os dois bancos do jogo, cada um com o seu usuário:
 
 | Banco | Usuário | O que guarda |
 |---|---|---|
-| `detetive_sistema` | `detetive_sistema` | jogadores, tentativas, fases, dicas, respostas, progresso e consultas |
+| `detetive_sistema` | `detetive_sistema` | casos, fases, dicas, contas, sessões, tentativas, respostas, progresso e consultas |
 | `detetive_caso` | `detetive_caso` | pessoas, acessos, depoimentos e compras |
 
 Um usuário não consegue se conectar ao banco do outro. Para abrir os bancos no DBeaver, use `localhost`, a porta do `.env` (5432, se você não mudou) e o usuário e a senha de cada banco.

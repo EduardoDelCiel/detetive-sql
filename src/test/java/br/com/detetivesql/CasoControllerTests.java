@@ -40,6 +40,12 @@ class CasoControllerTests extends TesteComBancoDeDados {
     }
 
     @Test
+    void aListaDosCasosEhPublica() {
+        assertThat(mvc.get().uri("/casos")).hasStatusOk().bodyJson()
+                .isLenientlyEqualTo("[{\"numero\": 1, \"titulo\": \"O sumiço do troféu\", \"lugar\": \"Bug Zero\"}]");
+    }
+
+    @Test
     void semCasoAbertoAsAcoesPedemParaEscolherNoMapa() {
         String token = cadastrarSemAbrir("Sem Caso");
         assertThat(faseAtual(token)).hasStatus(HttpStatus.CONFLICT)

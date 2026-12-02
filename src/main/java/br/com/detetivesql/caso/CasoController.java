@@ -23,6 +23,8 @@ import org.springframework.web.bind.annotation.RestController;
  * O mapa da campanha e as ações dele.
  *
  * <ul>
+ * <li>GET /casos: os casos, na ordem (número, título e lugar). Não precisa de
+ * token: é o que a janela do ranking usa nas abas.</li>
  * <li>GET /mapa: os casos, na ordem, com o que o jogador já fez em cada um e em
  * cada fase.</li>
  * <li>POST /casos/{caso}/abrir: abre o caso (continua a investigação, mostra o
@@ -44,6 +46,11 @@ class CasoController {
         this.investigacoes = investigacoes;
         this.ranking = ranking;
         this.sistema = sistema;
+    }
+
+    @GetMapping("/casos")
+    List<CasoResumido> casos() {
+        return casos.todos().stream().map(caso -> new CasoResumido(caso.numero(), caso.titulo(), caso.lugar())).toList();
     }
 
     @GetMapping("/mapa")
@@ -107,6 +114,10 @@ class CasoController {
     Abertura treinar(Jogador jogador, @PathVariable int caso, @PathVariable int ordem) {
         investigacoes.treinar(jogador, caso, ordem);
         return new Abertura(caso, true);
+    }
+
+    /** Um caso na lista pública: o número, o título e onde ele acontece. */
+    record CasoResumido(int numero, String titulo, String lugar) {
     }
 
     /** O mapa: quem joga, o caso aberto por último (vazio se nenhum) e os casos, na ordem. */
