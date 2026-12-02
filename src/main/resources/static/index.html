@@ -107,6 +107,14 @@
       <path d="M19.6 13.2A7.8 7.8 0 1 1 17.4 6.4"/>
       <path d="M19.6 3.8v4.8h-4.8"/>
     </symbol>
+    <symbol id="icone-livro" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 6.5C10 5 7.5 4.5 4 4.5v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-14c-3.5 0-6 .5-8 2Z"/>
+      <path d="M12 6.5v14"/>
+    </symbol>
+    <symbol id="icone-compartilhar" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round">
+      <circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/>
+      <path d="M8.2 10.8 15.8 6.7M8.2 13.2l7.6 4.1"/>
+    </symbol>
     <symbol id="icone-sair" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9.5 16.5 5 12l4.5-4.5M5 12h10.5"/>
     </symbol>
@@ -339,6 +347,10 @@
               Executar
             </button>
             <button type="button" id="botao-limpar" class="botao">Limpar</button>
+            <button type="button" id="botao-colinha" class="botao" aria-haspopup="dialog">
+              <svg class="icone" aria-hidden="true"><use href="#icone-livro"/></svg>
+              Colinha de SQL
+            </button>
             <details id="historico" class="historico">
               <summary>Últimas consultas</summary>
               <ol id="lista-historico"></ol>
@@ -443,8 +455,13 @@
           <svg class="icone" aria-hidden="true"><use href="#icone-de-novo"/></svg>
           Tentar de novo
         </button>
+        <button type="button" id="botao-compartilhar" class="botao" title="Compartilhar o seu resultado">
+          <svg class="icone" aria-hidden="true"><use href="#icone-compartilhar"/></svg>
+          Compartilhar
+        </button>
         <button type="button" id="botao-voltar-inicio" class="botao">Voltar ao início</button>
       </div>
+      <p id="retorno-compartilhar" class="mensagem encerramento__retorno" role="status"></p>
       <p id="erro-encerramento" class="mensagem mensagem--erro" role="alert" hidden></p>
     </section>
   </main>
@@ -471,6 +488,72 @@
     </form>
   </dialog>
 
+  <!-- A colinha de SQL: os comandos que resolvem os casos, com exemplos de uma escola de mentira.
+       Não custa tempo, ao contrário das dicas. O conceito da fase atual aparece destacado. -->
+  <dialog id="colinha" class="dialogo dialogo--colinha" aria-labelledby="titulo-colinha">
+    <h2 id="titulo-colinha" class="dialogo__titulo" tabindex="-1" autofocus>Colinha de SQL</h2>
+    <p class="colinha__intro">Os comandos que resolvem os casos. Os exemplos usam uma escola de mentira, com as
+      tabelas <code>alunos</code>, <code>turmas</code> e <code>presencas</code>: troque pelos nomes das tabelas do caso.
+      A colinha não soma tempo no ranking.</p>
+    <div class="colinha">
+      <section class="colinha__item" data-conceitos="select">
+        <h3>SELECT e FROM <small>escolher colunas</small></h3>
+        <p>Diga as colunas e a tabela. O <code>*</code> traz todas as colunas, e o <code>LIMIT</code> mostra só as
+          primeiras linhas: bom para espiar uma tabela.</p>
+        <pre>SELECT nome, idade FROM alunos LIMIT 10;</pre>
+      </section>
+      <section class="colinha__item" data-conceitos="where subconsultas">
+        <h3>WHERE <small>filtrar linhas</small></h3>
+        <p>Textos vão entre aspas simples, escritos igual ao banco, com acento e maiúsculas. Junte condições com
+          <code>AND</code> e <code>OR</code>.</p>
+        <pre>SELECT nome FROM alunos
+WHERE cidade = 'São Paulo' AND idade >= 18;</pre>
+        <p>Datas e horas também vão entre aspas, no formato <code>'ano-mês-dia hora:minuto'</code>.
+          <code>BETWEEN</code> pega um intervalo, com as duas pontas.</p>
+        <pre>SELECT * FROM presencas
+WHERE data_hora BETWEEN '2026-03-02 08:00' AND '2026-03-02 12:00';</pre>
+        <p>Para achar um pedaço de texto, use <code>ILIKE</code> com <code>%</code> (qualquer coisa antes ou
+          depois), sem ligar para maiúsculas.</p>
+        <pre>SELECT nome FROM alunos WHERE nome ILIKE '%silva%';</pre>
+      </section>
+      <section class="colinha__item" data-conceitos="ordem">
+        <h3>ORDER BY e DISTINCT <small>ordenar e tirar repetidos</small></h3>
+        <p><code>ORDER BY</code> ordena; com <code>DESC</code>, do maior para o menor. <code>DISTINCT</code> mostra cada
+          valor uma vez só: ótimo para ver como os textos estão escritos.</p>
+        <pre>SELECT DISTINCT cidade FROM alunos ORDER BY cidade;</pre>
+      </section>
+      <section class="colinha__item" data-conceitos="join">
+        <h3>JOIN <small>juntar tabelas</small></h3>
+        <p>Junte duas tabelas pela coluna que liga uma à outra. Aqui, cada aluno guarda o <code>id</code> da turma em
+          <code>turma_id</code>. No caso, procure colunas que guardam o mesmo valor nas duas tabelas.</p>
+        <pre>SELECT a.nome, t.sala
+FROM alunos a
+JOIN turmas t ON t.id = a.turma_id;</pre>
+        <p>As letras <code>a</code> e <code>t</code> são apelidos: <code>a.nome</code> é a coluna nome da tabela
+          alunos.</p>
+      </section>
+      <section class="colinha__item" data-conceitos="subconsultas">
+        <h3>Subconsulta com IN <small>uma consulta dentro da outra</small></h3>
+        <p>A consulta de dentro devolve uma lista, e a de fora usa essa lista no filtro.</p>
+        <pre>SELECT nome FROM alunos
+WHERE turma_id IN (SELECT id FROM turmas WHERE turno = 'noite');</pre>
+      </section>
+      <section class="colinha__item" data-conceitos="group">
+        <h3>GROUP BY e COUNT <small>contar por grupo</small></h3>
+        <p>Junta as linhas com o mesmo valor num grupo só e conta quantas são. <code>HAVING</code> filtra os grupos
+          depois de contar.</p>
+        <pre>SELECT turma_id, count(*) AS total
+FROM alunos
+GROUP BY turma_id
+HAVING count(*) > 30
+ORDER BY total DESC;</pre>
+      </section>
+    </div>
+    <form method="dialog">
+      <button type="submit" class="botao botao--principal">Fechar</button>
+    </form>
+  </dialog>
+
   <!-- Como jogar: aparece na primeira investigação e pelo botão de ajuda do HUD -->
   <dialog id="como-jogar" class="dialogo" aria-labelledby="titulo-como-jogar">
     <h2 id="titulo-como-jogar" class="dialogo__titulo">Como jogar</h2>
@@ -479,7 +562,8 @@
         <p><strong>Leia a pista.</strong> O dossiê diz o que você precisa descobrir em cada fase.</p></li>
       <li><span class="passo" aria-hidden="true">2</span>
         <p><strong>Escreva o SQL</strong> no terminal e clique em Executar. Enquanto você digita, o terminal
-          sugere comandos, tabelas e colunas.</p></li>
+          sugere comandos, tabelas e colunas. Esqueceu um comando? A <strong>Colinha de SQL</strong>, embaixo do
+          terminal, tem exemplos.</p></li>
       <li><span class="passo" aria-hidden="true">3</span>
         <p><strong>Veja o resultado.</strong> Toque numa célula para anotar o valor na resposta.</p></li>
       <li><span class="passo" aria-hidden="true">4</span>

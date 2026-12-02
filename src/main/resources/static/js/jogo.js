@@ -1,6 +1,6 @@
 // Controla as telas do jogo: abertura, investigação e encerramento.
 import { api, sessao } from './api.js';
-import { criarTerminal } from './terminal.js';
+import { criarTerminal, realcar } from './terminal.js';
 import { limparResultado, mostrarCarregando, mostrarErro, mostrarResultado } from './resultado.js';
 import { formatarDuracao, mostrarEncerramento, mostrarFase } from './dossie.js';
 import { datilografar, semMovimento } from './efeitos.js';
@@ -91,6 +91,9 @@ const dicas = criarDicas({
 });
 let consultasFeitas = 0;
 let relogio = null;
+let conceitoAtual = '';          // o conceito de SQL da fase, para a colinha destacar
+let investigacaoEncerrada = null; // o placar da tentativa que terminou, para compartilhar
+let resultadoDoRanking = null;    // a colocação no ranking, quando chegar
 
 async function abrirInvestigacao() {
   if (terminal.vazio()) terminal.escrever(CONSULTA_INICIAL);
@@ -121,10 +124,15 @@ async function carregarFase() {
     dicas.fechar();
     mostrarEncerramento(dados);
     mostrarMensagem($('#erro-encerramento'), '');
+    $('#retorno-compartilhar').textContent = '';
+    investigacaoEncerrada = investigacao;
+    resultadoDoRanking = null;
     mostrarTela('encerramento');
-    carregarRanking($('#ranking-final'), { tentativaAtual: investigacao.tentativa });
+    carregarRanking($('#ranking-final'), { tentativaAtual: investigacao.tentativa })
+      .then((ranking) => { resultadoDoRanking = ranking; });
     return;
   }
+  conceitoAtual = dados.conceito ?? '';
   ligarRelogio(dados.investigacao.segundos);
   mostrarFase(dados, (nome) => terminal.inserir(nome));
   terminal.definirTabelas(dados.tabelas);
@@ -230,6 +238,67 @@ function mostrarAviso(tipo, titulo, texto, duracao = 1800) {
       pronto();
     }, duracao);
   });
+}
+
+// ---------------------------------------------------------------- colinha
+
+const colinha = $('#colinha');
+// os exemplos da colinha ganham as mesmas cores do terminal
+for (const bloco of colinha.querySelectorAll('pre')) {
+  bloco.innerHTML = realcar(bloco.textContent).trimEnd();
+}
+
+/** Abre a colinha com o conceito da fase atual em destaque. */
+function abrirColinha() {
+  const conceito = conceitoAtual.toLowerCase();
+  let primeiro = null;
+  for (const item of colinha.querySelectorAll('.colinha__item')) {
+    const daFase = Boolean(conceito) && item.dataset.conceitos.split(' ').some((chave) => conceito.includes(chave));
+    item.classList.toggle('colinha__item--fase', daFase);
+    if (daFase && !primeiro) primeiro = item;
+  }
+  if (!colinha.open) colinha.showModal();
+  if (primeiro) primeiro.scrollIntoView({ block: 'nearest' });
+  else colinha.scrollTop = 0;
+}
+
+// ----------------------------------------------------------- compartilhar
+
+/** O texto para compartilhar: as estrelas, o tempo e a colocação no ranking (a da melhor tentativa). */
+function textoDoResultado() {
+  const caso = $('.subtitulo')?.textContent.trim() || 'o caso';
+  const melhor = resultadoDoRanking?.voce;
+  const estrelas = melhor?.estrelas ?? investigacaoEncerrada?.estrelas ?? 1;
+  const segundos = melhor?.segundos ?? investigacaoEncerrada?.segundosNoRanking ?? investigacaoEncerrada?.segundos ?? 0;
+  let texto = `Resolvi o caso "${caso}" no Detetive SQL, um jogo de investigação com SQL de verdade: `
+    + `${'★'.repeat(estrelas)}${'☆'.repeat(3 - estrelas)} em ${formatarDuracao(segundos * 1000)}`;
+  if (melhor) {
+    const total = resultadoDoRanking.total;
+    texto += `, ${melhor.posicao}º lugar entre ${total} ${total === 1 ? 'detetive' : 'detetives'}`;
+  }
+  return `${texto}. Consegue me passar?`;
+}
+
+/**
+ * No celular, abre a janela de compartilhar do aparelho. No computador, copia o
+ * texto com o endereço do jogo, para colar no LinkedIn ou onde a pessoa quiser.
+ */
+async function compartilhar() {
+  const texto = textoDoResultado();
+  const endereco = `${location.origin}${location.pathname}`;
+  const retorno = $('#retorno-compartilhar');
+  retorno.textContent = '';
+  try {
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+      await navigator.share({ title: 'Detetive SQL', text: texto, url: endereco });
+      return;
+    }
+    await navigator.clipboard.writeText(`${texto} ${endereco}`);
+    retorno.textContent = 'Resultado copiado! É só colar no LinkedIn, no WhatsApp ou onde quiser.';
+  } catch (falha) {
+    if (falha?.name === 'AbortError') return; // a pessoa fechou a janela de compartilhar
+    retorno.textContent = `Copie e compartilhe: ${texto} ${endereco}`;
+  }
 }
 
 // -------------------------------------------------------- tentar de novo
@@ -350,6 +419,8 @@ dialogoTentar.addEventListener('close', () => {
   if (dialogoTentar.returnValue === 'comecar') tentarDeNovo();
 });
 $('#botao-voltar-inicio').addEventListener('click', voltarAoInicio);
+$('#botao-compartilhar').addEventListener('click', compartilhar);
+$('#botao-colinha').addEventListener('click', abrirColinha);
 window.addEventListener('detetive:conexao', (evento) => mostrarConexao(evento.detail.online));
 $('#botao-como-jogar').addEventListener('click', abrirComoJogar);
 // O ranking público, pelo botão da abertura: busca de novo a cada vez que abre

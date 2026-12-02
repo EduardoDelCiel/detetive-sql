@@ -174,7 +174,8 @@ async function verMais(destino, estado, botao) {
 /**
  * Busca o ranking e desenha em destino, avisando enquanto carrega e se der
  * errado. tentativaAtual é a tentativa que acabou de terminar, para dizer se ela
- * é a que vale no ranking.
+ * é a que vale no ranking. Devolve o que veio do servidor (ou null, se der
+ * errado), para quem quiser usar a colocação.
  */
 export async function carregarRanking(destino, { tentativaAtual } = {}) {
   destino.replaceChildren(criar('p', 'ranking__vazio', 'Carregando o ranking…'));
@@ -185,8 +186,10 @@ export async function carregarRanking(destino, { tentativaAtual } = {}) {
     juntar(estado, dados.jogadores);
     juntar(estado, dados.vizinhos ?? []);
     desenhar(destino, estado);
+    return dados;
   } catch {
     destino.replaceChildren(criar('p', 'ranking__vazio', 'Não deu para carregar o ranking agora. Tente de novo daqui a pouco.'));
+    return null;
   } finally {
     destino.removeAttribute('aria-busy');
   }

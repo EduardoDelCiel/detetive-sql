@@ -253,6 +253,7 @@ input:focus-visible, textarea:focus-visible, .botao:focus-visible, summary:focus
 .resumo { font: .82rem var(--fonte-codigo); color: var(--texto-fraco); }
 .area-resultado { overflow: auto; max-height: min(48vh, 440px); border: 1px solid var(--borda); border-radius: var(--raio); }
 .vazio { padding: 16px; color: var(--texto-fraco); }
+.vazio__dica { padding: 0 16px 16px; font-size: .88rem; line-height: 1.55; color: var(--texto-fraco); }
 .tabela { width: 100%; border-collapse: collapse; font: .92rem/1.4 var(--fonte-codigo); }
 .tabela th, .tabela td { padding: 8px 11px; border-bottom: 1px solid var(--borda); text-align: left; vertical-align: top; white-space: nowrap; }
 .tabela th { position: sticky; top: 0; z-index: 1; background: var(--painel-forte); color: var(--destaque); }
@@ -329,6 +330,24 @@ input:focus-visible, textarea:focus-visible, .botao:focus-visible, summary:focus
 .passos li { display: flex; align-items: flex-start; gap: 12px; }
 .passos .passo { font-size: .95rem; }
 .dialogo form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.dialogo__titulo:focus { outline: none; }
+
+/* Colinha de SQL */
+.dialogo--colinha { width: min(720px, calc(100% - 32px)); }
+.colinha__intro { margin-bottom: 18px; line-height: 1.5; }
+.colinha { display: grid; gap: 14px; margin-bottom: 20px; }
+.colinha__item { position: relative; display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--borda); border-radius: var(--raio); }
+.colinha__item h3 { margin: 0; font-size: 1.05rem; }
+.colinha__item h3 small { margin-left: 6px; font-size: .8rem; color: var(--texto-fraco); }
+.colinha__item p { line-height: 1.5; }
+.colinha__item pre {
+  margin: 0; padding: 10px 12px; overflow-x: auto; border-radius: 4px;
+  font: .86rem/1.5 var(--fonte-codigo); white-space: pre;
+}
+.colinha__item--fase::before {
+  content: "Nesta fase"; position: absolute; top: -10px; right: 12px; padding: 1px 9px;
+  font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; border-radius: 999px;
+}
 .dialogo__texto { display: grid; gap: 10px; margin-bottom: 22px; line-height: 1.5; }
 
 /* Encerramento */
@@ -357,6 +376,7 @@ input:focus-visible, textarea:focus-visible, .botao:focus-visible, summary:focus
 .relatorio { display: grid; gap: 12px; }
 .encerramento__acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .encerramento__acoes .botao { min-width: 190px; justify-content: center; }
+.encerramento__retorno { text-align: center; overflow-wrap: anywhere; }
 
 /* Ranking: no relatório do fim do caso e na janela aberta pela abertura */
 .ranking { display: grid; gap: 12px; text-align: left; }
@@ -406,6 +426,7 @@ input:focus-visible, textarea:focus-visible, .botao:focus-visible, summary:focus
   .area-resultado { max-height: 60vh; }
   .resposta { flex-direction: column; }
   .terminal__acoes .botao { flex: 1; }
+  .terminal__acoes #botao-colinha { flex-basis: 100%; }
   .historico { margin-left: 0; width: 100%; }
   .dialogo { padding: 22px 18px; }
   .ranking__tabela { font-size: .88rem; }

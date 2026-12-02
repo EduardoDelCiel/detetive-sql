@@ -16,6 +16,27 @@ export function mostrarCarregando() {
   area.setAttribute('aria-busy', 'true');
 }
 
+/** Um trecho de SQL dentro de um texto. */
+function codigo(texto) {
+  const elemento = document.createElement('code');
+  elemento.textContent = texto;
+  return elemento;
+}
+
+/**
+ * Quando nada volta, quase sempre é um texto escrito diferente do banco: sem
+ * acento, com outra maiúscula ou com um espaço a mais. A dica diz como conferir.
+ */
+function dicaDoResultadoVazio() {
+  const dica = document.createElement('p');
+  dica.className = 'vazio__dica';
+  dica.append('Confira se os textos estão escritos igual ao banco, com acento e maiúsculas: ',
+    codigo("'São Paulo'"), ' não é igual a ', codigo("'sao paulo'"), '. Para ver como estão escritos, use ',
+    codigo('SELECT DISTINCT coluna FROM tabela'), '. Para achar um pedaço do texto, use ',
+    codigo("coluna ILIKE '%pedaço%'"), '.');
+  return dica;
+}
+
 /**
  * Mostra os registros numa tabela. aoEscolherValor recebe o valor da célula
  * que o jogador tocar, para anotar na conclusão.
@@ -25,7 +46,7 @@ export function mostrarResultado({ colunas, linhas, cortado }, milissegundos, ao
   const quantidade = `${linhas.length} ${linhas.length === 1 ? 'registro' : 'registros'}`;
   resumo.textContent = `${quantidade}${cortado ? ' (cortado)' : ''} · ${milissegundos} ms`;
   if (linhas.length === 0) {
-    area.replaceChildren(paragrafo('vazio', 'Nenhum registro encontrado.'));
+    area.replaceChildren(paragrafo('vazio', 'Nenhum registro encontrado.'), dicaDoResultadoVazio());
     return;
   }
 

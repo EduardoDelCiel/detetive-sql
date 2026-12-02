@@ -677,6 +677,13 @@ input:focus-visible { outline: none; border-color: var(--destaque); box-shadow: 
 .editor__realce { color: var(--sql-normal); }
 .editor__texto::selection { color: transparent; background: var(--selecao); }
 .sql-palavra { color: var(--sql-palavra); }
+
+/* a colinha segue a tela, no modo claro ou escuro; os exemplos têm as cores do terminal */
+.colinha__item h3 { font-family: var(--fonte-hud); font-weight: 400; letter-spacing: .04em; color: var(--secundaria); }
+.colinha__item h3 small { font-family: var(--fonte-codigo); letter-spacing: 0; }
+.colinha__item pre { color: var(--sql-normal); background: var(--campo); border: 1px solid var(--campo-borda); }
+.colinha__item--fase { border-color: var(--destaque); background: var(--verde-suave); }
+.colinha__item--fase::before { font-family: var(--fonte-hud); color: var(--destaque-texto); background: var(--destaque); }
 .sql-texto { color: var(--sql-texto); }
 .sql-numero { color: var(--sql-numero); }
 .sql-nome { color: var(--sql-nome); }
