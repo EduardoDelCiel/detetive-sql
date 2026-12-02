@@ -1,5 +1,8 @@
 package br.com.detetivesql.ranking;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -26,28 +29,11 @@ import org.springframework.stereotype.Repository;
 public class Ranking {
 
     /**
-     * O placar das tentativas que passam no filtro (o %s). Os parâmetros são as
-     * regras do tempo, em segundos. A dica que mostra a resposta é a última de
-     * cada fase. Só contam as consultas feitas durante a investigação: as feitas
-     * depois de resolver o caso ficam sem fase e não mudam o placar.
+     * O tempo do ranking e as estrelas de cada linha do placar. Os parâmetros
+     * são as regras do tempo, em segundos.
      */
-    private static final String PLACAR = """
-            WITH placar AS (
-                SELECT t.jogador_id, j.nome, t.numero AS tentativa, t.terminou_em,
-                       floor(extract(epoch FROM coalesce(t.terminou_em, now()) - t.comecou_em))::bigint AS segundos_reais,
-                       (SELECT count(*) FROM consultas c
-                        WHERE c.jogador_id = t.jogador_id AND c.tentativa = t.numero
-                          AND c.fase IS NOT NULL) AS consultas,
-                       (SELECT count(*) FROM dicas_abertas d
-                        WHERE d.jogador_id = t.jogador_id AND d.tentativa = t.numero) AS dicas,
-                       (SELECT count(*) FROM dicas_abertas d
-                        WHERE d.jogador_id = t.jogador_id AND d.tentativa = t.numero
-                          AND d.numero = (SELECT max(u.numero) FROM dicas u WHERE u.fase = d.fase)) AS dicas_da_resposta,
-                       (SELECT count(*) FROM respostas r
-                        WHERE r.jogador_id = t.jogador_id AND r.tentativa = t.numero AND NOT r.acertou) AS erros
-                FROM tentativas t JOIN jogadores j ON j.id = t.jogador_id
-                WHERE %s
-            ), com_tempo_do_ranking AS (
+    private static final String COM_TEMPO_DO_RANKING = """
+            , com_tempo_do_ranking AS (
                 SELECT p.*,
                        p.segundos_reais
                        + :porDica * (p.dicas - p.dicas_da_resposta)
@@ -59,23 +45,94 @@ public class Ranking {
             )
             """;
 
-    /** A melhor tentativa de cada jogador que já resolveu o caso, com a posição de cada um. */
-    private static final String CLASSIFICACAO = PLACAR.formatted("t.terminou_em IS NOT NULL") + """
+    /**
+     * O placar de uma tentativa só, terminada ou não (se não terminou, o tempo
+     * conta até agora). Cada número é contado direto, só para ela.
+     *
+     * <p>Só contam as consultas feitas durante a investigação: as feitas depois
+     * de resolver o caso ficam sem fase. A dica que mostra a resposta é a
+     * última de cada fase.
+     */
+    private static final String PLACAR_DA_TENTATIVA = """
+            WITH placar AS (
+                SELECT floor(extract(epoch FROM coalesce(t.terminou_em, now()) - t.comecou_em))::bigint AS segundos_reais,
+                       (SELECT count(*) FROM consultas c
+                        WHERE c.jogador_id = t.jogador_id AND c.tentativa = t.numero
+                          AND c.fase IS NOT NULL) AS consultas,
+                       (SELECT count(*) FROM dicas_abertas d
+                        WHERE d.jogador_id = t.jogador_id AND d.tentativa = t.numero) AS dicas,
+                       (SELECT count(*) FROM dicas_abertas d
+                        WHERE d.jogador_id = t.jogador_id AND d.tentativa = t.numero
+                          AND d.numero = (SELECT max(u.numero) FROM dicas u WHERE u.fase = d.fase)) AS dicas_da_resposta,
+                       (SELECT count(*) FROM respostas r
+                        WHERE r.jogador_id = t.jogador_id AND r.tentativa = t.numero AND NOT r.acertou) AS erros
+                FROM tentativas t
+                WHERE t.jogador_id = :jogador AND t.numero = :tentativa
+            )
+            """ + COM_TEMPO_DO_RANKING + """
+            SELECT segundos_reais, consultas, dicas, dicas_da_resposta, erros, segundos, estrelas
+            FROM com_tempo_do_ranking
+            """;
+
+    /**
+     * A classificação: o placar de todas as tentativas terminadas, a melhor de
+     * cada jogador e a posição de cada um. As consultas, as dicas e os erros
+     * são contados de uma vez para todas as tentativas (GROUP BY), e não um por
+     * um: com milhares de jogadores, é o que deixa o ranking rápido. As regras
+     * do placar são as mesmas de PLACAR_DA_TENTATIVA.
+     */
+    private static final String CLASSIFICACAO = """
+            WITH consultas_por_tentativa AS (
+                SELECT jogador_id, tentativa, count(*) AS consultas
+                FROM consultas WHERE fase IS NOT NULL
+                GROUP BY jogador_id, tentativa
+            ), dicas_por_tentativa AS (
+                SELECT a.jogador_id, a.tentativa, count(*) AS dicas,
+                       count(*) FILTER (WHERE a.numero = u.ultima) AS dicas_da_resposta
+                FROM dicas_abertas a
+                JOIN (SELECT fase, max(numero) AS ultima FROM dicas GROUP BY fase) u ON u.fase = a.fase
+                GROUP BY a.jogador_id, a.tentativa
+            ), erros_por_tentativa AS (
+                SELECT jogador_id, tentativa, count(*) AS erros
+                FROM respostas WHERE NOT acertou
+                GROUP BY jogador_id, tentativa
+            ), placar AS (
+                SELECT t.jogador_id, j.nome, t.numero AS tentativa, t.terminou_em,
+                       floor(extract(epoch FROM t.terminou_em - t.comecou_em))::bigint AS segundos_reais,
+                       coalesce(c.consultas, 0) AS consultas,
+                       coalesce(d.dicas, 0) AS dicas,
+                       coalesce(d.dicas_da_resposta, 0) AS dicas_da_resposta,
+                       coalesce(e.erros, 0) AS erros
+                FROM tentativas t
+                JOIN jogadores j ON j.id = t.jogador_id
+                LEFT JOIN consultas_por_tentativa c ON c.jogador_id = t.jogador_id AND c.tentativa = t.numero
+                LEFT JOIN dicas_por_tentativa d ON d.jogador_id = t.jogador_id AND d.tentativa = t.numero
+                LEFT JOIN erros_por_tentativa e ON e.jogador_id = t.jogador_id AND e.tentativa = t.numero
+                WHERE t.terminou_em IS NOT NULL
+            )
+            """ + COM_TEMPO_DO_RANKING + """
             , melhor_de_cada_um AS (
                 SELECT DISTINCT ON (jogador_id) * FROM com_tempo_do_ranking
                 ORDER BY jogador_id, segundos, consultas, terminou_em, tentativa
+            ), classificacao AS (
+                SELECT row_number() OVER (ORDER BY segundos, consultas, terminou_em, jogador_id) AS posicao, *
+                FROM melhor_de_cada_um
+            ), voce AS (
+                SELECT posicao FROM classificacao WHERE jogador_id = :jogador
             )
-            SELECT row_number() OVER (ORDER BY segundos, consultas, terminou_em, jogador_id) AS posicao,
-                   jogador_id, nome, tentativa, segundos, segundos_reais, consultas, dicas, dicas_da_resposta, erros,
-                   estrelas
-            FROM melhor_de_cada_um
             """;
 
-    /** O placar de uma tentativa, terminada ou não. */
-    private static final String PLACAR_DA_TENTATIVA = PLACAR.formatted("t.jogador_id = :jogador AND t.numero = :tentativa")
-            + """
-            SELECT segundos_reais, consultas, dicas, dicas_da_resposta, erros, segundos, estrelas
-            FROM com_tempo_do_ranking
+    /**
+     * Uma página e as colocações em volta da de quem pediu, numa passada só
+     * pela classificação. A primeira linha (vazia, se nada bater) traz o total.
+     */
+    private static final String PAGINA = CLASSIFICACAO + """
+            SELECT c.*, total.quantos AS total
+            FROM (SELECT count(*) AS quantos FROM classificacao) total
+            LEFT JOIN classificacao c
+                   ON c.posicao BETWEEN :de AND :ate
+                   OR c.posicao BETWEEN (SELECT posicao FROM voce) - :vizinhos AND (SELECT posicao FROM voce) + :vizinhos
+            ORDER BY c.posicao
             """;
 
     private final JdbcClient sistema;
@@ -86,31 +143,42 @@ public class Ranking {
         this.regras = regras;
     }
 
-    /** As colocações da posição de até a posição ate, em ordem. */
-    List<Colocacao> entre(long de, long ate) {
-        return sistema.sql("SELECT * FROM (" + CLASSIFICACAO + ") classificacao WHERE posicao BETWEEN :de AND :ate "
-                        + "ORDER BY posicao")
+    /**
+     * As colocações da posição de até a posição ate, quantas pessoas já
+     * resolveram o caso e, se o jogador já terminou, a colocação dele (a da
+     * melhor tentativa) e as `vizinhos` colocações antes e depois dela.
+     */
+    Pagina pagina(long de, long ate, Optional<Jogador> jogador, int vizinhos) {
+        long quem = jogador.map(Jogador::id).orElse(-1L);
+        List<Colocacao> linhas = new ArrayList<>();
+        long[] total = { 0 };
+        Long[] posicaoDeQuem = { null };
+        sistema.sql(PAGINA)
                 .params(parametros())
                 .param("de", de)
                 .param("ate", ate)
-                .query(Colocacao.class)
-                .list();
-    }
-
-    /** A colocação do jogador (a da melhor tentativa), mesmo fora da lista. Vazio se ele ainda não resolveu o caso. */
-    Optional<Colocacao> de(Jogador jogador) {
-        return sistema.sql("SELECT * FROM (" + CLASSIFICACAO + ") classificacao WHERE jogador_id = :jogador")
-                .params(parametros())
-                .param("jogador", jogador.id())
-                .query(Colocacao.class)
-                .optional();
-    }
-
-    /** Quantas pessoas já resolveram o caso, em qualquer tentativa. */
-    long total() {
-        return sistema.sql("SELECT count(DISTINCT jogador_id) FROM tentativas WHERE terminou_em IS NOT NULL")
-                .query(Long.class)
-                .single();
+                .param("jogador", quem)
+                .param("vizinhos", vizinhos)
+                .query((ResultSet linha) -> {
+                    total[0] = linha.getLong("total");
+                    if (linha.getObject("posicao") != null) {
+                        Colocacao colocacao = colocacao(linha);
+                        linhas.add(colocacao);
+                        if (linha.getLong("jogador_id") == quem) {
+                            posicaoDeQuem[0] = colocacao.posicao();
+                        }
+                    }
+                });
+        Optional<Colocacao> voce = Optional.ofNullable(posicaoDeQuem[0])
+                .flatMap(posicao -> linhas.stream().filter(colocacao -> colocacao.posicao() == posicao).findFirst());
+        List<Colocacao> daPagina = linhas.stream().filter(colocacao -> colocacao.posicao() >= de && colocacao.posicao() <= ate)
+                .toList();
+        List<Colocacao> emVolta = voce
+                .map(eu -> linhas.stream()
+                        .filter(colocacao -> Math.abs(colocacao.posicao() - eu.posicao()) <= vizinhos)
+                        .toList())
+                .orElse(List.of());
+        return new Pagina(daPagina, total[0], voce, emVolta);
     }
 
     /** O placar da tentativa atual do jogador. Se ela ainda não terminou, o tempo conta até agora. */
@@ -131,6 +199,13 @@ public class Ranking {
                 "porErro", regras.porErro().toSeconds());
     }
 
+    private static Colocacao colocacao(ResultSet linha) throws SQLException {
+        return new Colocacao(linha.getLong("posicao"), linha.getString("nome"), linha.getInt("tentativa"),
+                linha.getLong("segundos"), linha.getLong("segundos_reais"), linha.getLong("consultas"),
+                linha.getLong("dicas"), linha.getLong("dicas_da_resposta"), linha.getLong("erros"),
+                linha.getInt("estrelas"));
+    }
+
     /**
      * O placar de uma tentativa. segundos é o tempo do ranking; segundosReais, o
      * tempo de investigação, sem o que as dicas e os erros somam. dicasDaResposta
@@ -146,5 +221,9 @@ public class Ranking {
      */
     record Colocacao(long posicao, String nome, int tentativa, long segundos, long segundosReais, long consultas,
             long dicas, long dicasDaResposta, long erros, int estrelas) {
+    }
+
+    /** Uma página do ranking, o total de colocações e, para quem já terminou, a sua colocação e as de perto. */
+    record Pagina(List<Colocacao> colocacoes, long total, Optional<Colocacao> voce, List<Colocacao> vizinhos) {
     }
 }

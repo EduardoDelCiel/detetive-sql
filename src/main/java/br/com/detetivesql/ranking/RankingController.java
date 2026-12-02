@@ -6,6 +6,7 @@ import java.util.Optional;
 import br.com.detetivesql.api.PedidoRecusadoException;
 import br.com.detetivesql.jogador.Jogador;
 import br.com.detetivesql.ranking.Ranking.Colocacao;
+import br.com.detetivesql.ranking.Ranking.Pagina;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,12 +41,8 @@ class RankingController {
         if (depoisDe < 0) {
             throw new PedidoRecusadoException("depois-de precisa ser uma posição: 0 ou mais.", HttpStatus.BAD_REQUEST);
         }
-        Optional<Colocacao> voce = jogador.flatMap(ranking::de);
-        List<Colocacao> vizinhos = voce
-                .map(colocacao -> ranking.entre(colocacao.posicao() - VIZINHOS, colocacao.posicao() + VIZINHOS))
-                .orElse(List.of());
-        return new Classificacao(ranking.entre(depoisDe + 1, depoisDe + regras.tamanho()), ranking.total(),
-                voce.orElse(null), vizinhos,
+        Pagina pagina = ranking.pagina(depoisDe + 1, depoisDe + regras.tamanho(), jogador, VIZINHOS);
+        return new Classificacao(pagina.colocacoes(), pagina.total(), pagina.voce().orElse(null), pagina.vizinhos(),
                 new Regras(regras.porDica().toSeconds(), regras.pelaResposta().toSeconds(),
                         regras.porErro().toSeconds()));
     }
