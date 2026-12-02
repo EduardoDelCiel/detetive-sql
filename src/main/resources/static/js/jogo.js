@@ -1,7 +1,7 @@
 // Controla as telas do jogo: abertura, investigação e encerramento.
 import { api, sessao } from './api.js';
 import { criarTerminal } from './terminal.js';
-import { mostrarCarregando, mostrarErro, mostrarResultado } from './resultado.js';
+import { limparResultado, mostrarCarregando, mostrarErro, mostrarResultado } from './resultado.js';
 import { formatarDuracao, mostrarEncerramento, mostrarFase } from './dossie.js';
 import { datilografar, semMovimento } from './efeitos.js';
 import { iniciarTema } from './tema.js';
@@ -35,7 +35,13 @@ function prepararAbertura(aviso = '') {
   const salva = sessao.ler();
   $('#form-cadastro').hidden = Boolean(salva);
   $('#retomar').hidden = !salva;
-  if (salva) $('#retomar-nome').textContent = salva.nome;
+  if (salva) {
+    $('#retomar-nome').textContent = salva.nome;
+    // quem já resolveu o caso volta para ver o resultado (e pode tentar de novo de lá)
+    $('#retomar-situacao').textContent = salva.terminou ? 'Caso resolvido' : 'Investigação em andamento';
+    $('#retomar-relogio').hidden = Boolean(salva.terminou);
+    $('#botao-continuar-texto').textContent = salva.terminou ? 'Ver o resultado' : 'Continuar investigação';
+  }
   mostrarMensagem($('#erro-cadastro'), salva ? '' : aviso);
   mostrarMensagem($('#erro-retomar'), salva ? aviso : '');
   mostrarTela('abertura');
@@ -99,15 +105,24 @@ async function abrirInvestigacao() {
 /** Busca a fase atual e mostra o dossiê, ou a tela de caso encerrado. */
 async function carregarFase() {
   const dados = await api.faseAtual();
-  $('#hud-agente').textContent = dados.investigacao.agente;
-  consultasFeitas = dados.investigacao.consultas;
+  const { investigacao } = dados;
+  $('#hud-agente').textContent = investigacao.agente;
+  // da segunda tentativa em diante, o HUD lembra que o relógio começou de novo
+  const rotuloDoTempo = $('#hud-tempo-rotulo');
+  rotuloDoTempo.textContent = investigacao.tentativa > 1 ? `${investigacao.tentativa}ª tentativa` : 'Tempo';
+  rotuloDoTempo.title = investigacao.tentativa > 1
+    ? `Tempo da ${investigacao.tentativa}ª tentativa: o relógio começou do zero`
+    : 'Tempo de investigação';
+  consultasFeitas = investigacao.consultas;
   $('#hud-consultas').textContent = consultasFeitas;
+  lembrarSeTerminou(dados.terminou);
   if (dados.terminou) {
     pararRelogio();
     dicas.fechar();
     mostrarEncerramento(dados);
+    mostrarMensagem($('#erro-encerramento'), '');
     mostrarTela('encerramento');
-    carregarRanking($('#ranking-final'));
+    carregarRanking($('#ranking-final'), { tentativaAtual: investigacao.tentativa });
     return;
   }
   ligarRelogio(dados.investigacao.segundos);
@@ -116,6 +131,12 @@ async function carregarFase() {
   dicas.mostrar(dados);
   mostrarTela('investigacao');
   mostrarComoJogarNaPrimeiraVez();
+}
+
+/** Guarda na sessão se o caso já está resolvido, para a abertura dizer isso. */
+function lembrarSeTerminou(terminou) {
+  const salva = sessao.ler();
+  if (salva && Boolean(salva.terminou) !== terminou) sessao.salvar({ ...salva, terminou });
 }
 
 // ---------------------------------------------------------- como jogar
@@ -211,10 +232,50 @@ function mostrarAviso(tipo, titulo, texto, duracao = 1800) {
   });
 }
 
-function novaInvestigacao() {
-  sessao.esquecer();
-  $('#nome').value = '';
-  prepararAbertura();
+// -------------------------------------------------------- tentar de novo
+
+const dialogoTentar = $('#dialogo-tentar');
+
+/** Pergunta antes: a nova tentativa começa da fase 1, com o relógio zerado. */
+function perguntarSeTentaDeNovo() {
+  dialogoTentar.returnValue = '';
+  dialogoTentar.showModal();
+}
+
+/**
+ * Começa a nova tentativa no servidor e abre a fase 1 com tudo limpo: o
+ * terminal, o resultado e a resposta. O ranking continua com a melhor tentativa.
+ */
+async function tentarDeNovo() {
+  const botao = $('#botao-tentar-de-novo');
+  const erro = $('#erro-encerramento');
+  botao.disabled = true;
+  mostrarMensagem(erro, '');
+  try {
+    await api.tentarDeNovo();
+  } catch (falha) {
+    if (falha.status === 401) {
+      perderSessao();
+      return;
+    }
+    // 409: a nova tentativa já tinha começado (em outra aba, por exemplo); é só abrir a fase
+    if (falha.status !== 409) {
+      mostrarMensagem(erro, falha.message);
+      return;
+    }
+  } finally {
+    botao.disabled = false;
+  }
+  terminal.escrever(CONSULTA_INICIAL);
+  limparResultado();
+  $('#resposta').value = '';
+  $('#retorno-resposta').textContent = '';
+  try {
+    await carregarFase();
+  } catch (falha) {
+    if (falha.status === 401) perderSessao();
+    else mostrarMensagem(erro, falha.message);
+  }
 }
 
 async function executarConsulta(sql) {
@@ -277,13 +338,18 @@ function mostrarConexao(online) {
 $('#form-cadastro').addEventListener('submit', cadastrar);
 $('#botao-continuar').addEventListener('click', abrirInvestigacao);
 $('#botao-recomecar').addEventListener('click', recomecar);
-$('#botao-sair').addEventListener('click', () => {
+function voltarAoInicio() {
   pararRelogio();
   dicas.fechar();
   prepararAbertura();
-});
+}
+$('#botao-sair').addEventListener('click', voltarAoInicio);
 $('#form-resposta').addEventListener('submit', enviarResposta);
-$('#botao-nova-investigacao').addEventListener('click', novaInvestigacao);
+$('#botao-tentar-de-novo').addEventListener('click', perguntarSeTentaDeNovo);
+dialogoTentar.addEventListener('close', () => {
+  if (dialogoTentar.returnValue === 'comecar') tentarDeNovo();
+});
+$('#botao-voltar-inicio').addEventListener('click', voltarAoInicio);
 window.addEventListener('detetive:conexao', (evento) => mostrarConexao(evento.detail.online));
 $('#botao-como-jogar').addEventListener('click', abrirComoJogar);
 // O ranking público, pelo botão da abertura: busca de novo a cada vez que abre

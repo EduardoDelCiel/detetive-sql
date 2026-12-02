@@ -47,6 +47,11 @@
         <stop offset=".45" stop-color="#ffc247"/>
         <stop offset="1" stop-color="#c27c08"/>
       </linearGradient>
+      <linearGradient id="sprite-estrela" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff2b8"/>
+        <stop offset=".5" stop-color="#ffc247"/>
+        <stop offset="1" stop-color="#d48a0c"/>
+      </linearGradient>
       <linearGradient id="sprite-bronze" x1="0" y1="0" x2="1" y2="0">
         <stop offset="0" stop-color="#7c5009"/>
         <stop offset=".5" stop-color="#e3a93b"/>
@@ -91,6 +96,16 @@
     </symbol>
     <symbol id="icone-check" viewBox="0 0 24 24" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
       <path d="m5 12.5 4.5 4.5L19 7.5"/>
+    </symbol>
+    <symbol id="icone-x" viewBox="0 0 24 24" stroke-width="2.6" stroke-linecap="round">
+      <path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5"/>
+    </symbol>
+    <symbol id="icone-estrela" viewBox="0 0 24 24" stroke-linejoin="round">
+      <path d="M12 2.4 14.9 8.4 21.5 9.3 16.7 13.9 17.9 20.4 12 17.3 6.1 20.4 7.3 13.9 2.5 9.3 9.1 8.4Z"/>
+    </symbol>
+    <symbol id="icone-de-novo" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M19.6 13.2A7.8 7.8 0 1 1 17.4 6.4"/>
+      <path d="M19.6 3.8v4.8h-4.8"/>
     </symbol>
     <symbol id="icone-sair" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9.5 16.5 5 12l4.5-4.5M5 12h10.5"/>
@@ -229,11 +244,11 @@
         </form>
 
         <div id="retomar" class="retomar" hidden>
-          <p>Investigação em andamento: agente <strong id="retomar-nome"></strong></p>
-          <p class="dica">O relógio do caso não para enquanto você está fora.</p>
+          <p><span id="retomar-situacao">Investigação em andamento</span>: agente <strong id="retomar-nome"></strong></p>
+          <p id="retomar-relogio" class="dica">O relógio do caso não para enquanto você está fora.</p>
           <button type="button" id="botao-continuar" class="botao botao--principal">
             <svg class="icone" aria-hidden="true"><use href="#icone-lupa"/></svg>
-            Continuar investigação
+            <span id="botao-continuar-texto">Continuar investigação</span>
           </button>
           <button type="button" id="botao-recomecar" class="botao">Começar do zero</button>
           <p id="erro-retomar" class="mensagem mensagem--erro" role="alert" hidden></p>
@@ -253,7 +268,7 @@
         <ol id="trilha" class="trilha" aria-label="Fases do caso"></ol>
         <dl class="hud__status">
           <div><dt>Agente</dt><dd id="hud-agente">-</dd></div>
-          <div><dt>Tempo</dt><dd id="hud-tempo">00:00:00</dd></div>
+          <div><dt id="hud-tempo-rotulo">Tempo</dt><dd id="hud-tempo">00:00:00</dd></div>
           <div><dt>Consultas</dt><dd id="hud-consultas">0</dd></div>
           <div class="hud__conexao"><dt>Conexão</dt><dd id="hud-sinal" data-estado="online">Linha segura</dd></div>
         </dl>
@@ -390,20 +405,62 @@
       <p class="carimbo" aria-hidden="true">Caso encerrado</p>
       <svg class="pato-dourado" viewBox="0 0 64 64" aria-hidden="true"><use href="#icone-pato"/></svg>
       <h1 id="titulo-encerramento" class="titulo-encerramento">Caso resolvido!</h1>
-      <div id="epilogo" class="epilogo"></div>
+
+      <!-- O desempenho desta tentativa: de 1 a 3 estrelas, o motivo de cada uma e os números -->
+      <section class="estrelas" aria-labelledby="titulo-estrelas">
+        <h2 id="titulo-estrelas" class="visualmente-oculto">Suas estrelas</h2>
+        <p id="estrelas-tentativa" class="estrelas__tentativa" hidden></p>
+        <p id="estrelas-fila" class="estrelas__fila" role="img" aria-label="">
+          <svg class="estrela" aria-hidden="true"><use href="#icone-estrela"/></svg>
+          <svg class="estrela" aria-hidden="true"><use href="#icone-estrela"/></svg>
+          <svg class="estrela" aria-hidden="true"><use href="#icone-estrela"/></svg>
+        </p>
+        <p id="estrelas-frase" class="estrelas__frase"></p>
+        <ul id="estrelas-motivos" class="estrelas__motivos"></ul>
+      </section>
       <dl class="placar">
         <div><dt>Agente</dt><dd id="placar-agente">-</dd></div>
         <div><dt>Tempo</dt><dd id="placar-tempo">-</dd></div>
         <div><dt>Consultas</dt><dd id="placar-consultas">-</dd></div>
         <div><dt>Dicas</dt><dd id="placar-dicas">-</dd></div>
+        <div><dt>Erros</dt><dd id="placar-erros">-</dd></div>
       </dl>
+      <p id="placar-ranking" class="placar__ranking"></p>
+
+      <section class="relatorio" aria-labelledby="titulo-relatorio">
+        <h2 id="titulo-relatorio" class="ranking__titulo">O que aconteceu</h2>
+        <div id="epilogo" class="epilogo"></div>
+      </section>
+
       <section class="ranking" aria-labelledby="titulo-ranking">
         <h2 id="titulo-ranking" class="ranking__titulo">Ranking</h2>
         <div id="ranking-final" class="ranking__conteudo" aria-live="polite"></div>
       </section>
-      <button type="button" id="botao-nova-investigacao" class="botao botao--principal">Nova investigação</button>
+
+      <!-- Quando o mapa dos casos existir, o segundo botão leva até ele -->
+      <div class="encerramento__acoes">
+        <button type="button" id="botao-tentar-de-novo" class="botao botao--principal">
+          <svg class="icone" aria-hidden="true"><use href="#icone-de-novo"/></svg>
+          Tentar de novo
+        </button>
+        <button type="button" id="botao-voltar-inicio" class="botao">Voltar ao início</button>
+      </div>
+      <p id="erro-encerramento" class="mensagem mensagem--erro" role="alert" hidden></p>
     </section>
   </main>
+
+  <!-- Confirmação antes de tentar de novo -->
+  <dialog id="dialogo-tentar" class="dialogo" aria-labelledby="titulo-dialogo-tentar">
+    <h2 id="titulo-dialogo-tentar" class="dialogo__titulo">Tentar de novo?</h2>
+    <div class="dialogo__texto">
+      <p>Você volta para a fase 1, com o relógio, as consultas, as dicas e os erros zerados.</p>
+      <p>O ranking fica com o seu melhor resultado: se esta tentativa for pior, nada muda.</p>
+    </div>
+    <form method="dialog" class="dialogo__acoes">
+      <button type="submit" value="cancelar" class="botao">Cancelar</button>
+      <button type="submit" value="comecar" class="botao botao--principal">Começar de novo</button>
+    </form>
+  </dialog>
 
   <!-- O ranking público, aberto pelo botão da abertura -->
   <dialog id="dialogo-ranking" class="dialogo dialogo--ranking" aria-labelledby="titulo-dialogo-ranking">

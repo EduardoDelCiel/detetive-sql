@@ -813,6 +813,38 @@ input:focus-visible { outline: none; border-color: var(--destaque); box-shadow: 
 .papel .placar { padding: 16px 0; border-top: 2px dashed rgba(42, 33, 22, .3); border-bottom: 2px dashed rgba(42, 33, 22, .3); }
 .papel .placar dt { font-family: var(--fonte-maquina); color: var(--tinta-fraca); }
 .papel .placar dd { font-family: var(--fonte-maquina); font-size: 1.6rem; color: var(--tinta); }
+.placar__ranking { font-family: var(--fonte-maquina); color: var(--tinta-fraca); }
+/* no papel, os botões que não são o principal ficam com cor de tinta, para ler bem nos dois modos */
+.papel .botao:not(.botao--principal) {
+  color: var(--tinta);
+  background: rgba(42, 33, 22, .06);
+  border-color: rgba(42, 33, 22, .5);
+  box-shadow: none;
+}
+.papel .botao:not(.botao--principal):hover { color: var(--tinta); background: rgba(42, 33, 22, .13); border-color: var(--tinta); box-shadow: none; }
+.papel .botao:not(.botao--principal):focus-visible { outline-color: var(--tinta); }
+.papel .botao:disabled { opacity: .6; }
+.papel .relatorio .ranking__titulo { margin-top: 4px; }
+
+/* As estrelas: de ouro as ganhas, só o contorno as que faltaram. As ganhas caem
+   uma de cada vez, depois do carimbo. */
+.estrela { fill: rgba(42, 33, 22, .06); stroke: rgba(42, 33, 22, .38); stroke-width: 1.3; }
+.estrela--ganha {
+  fill: url(#sprite-estrela);
+  stroke: #a96a05;
+  filter: drop-shadow(0 2px 3px rgba(150, 95, 0, .35));
+  animation: estrela-cair .55s cubic-bezier(.2, .9, .3, 1.35) both;
+  animation-delay: calc(.7s + var(--ordem, 0) * .22s);
+}
+.estrelas__tentativa { font-family: var(--fonte-maquina); color: var(--carimbo); }
+.estrelas__frase { font-family: var(--fonte-maquina); color: var(--tinta); }
+.motivo { font-family: var(--fonte-maquina); color: var(--tinta); }
+.motivo--ganhou .icone { color: #1d7a3e; }
+.motivo--faltou { color: var(--tinta-fraca); }
+.motivo--faltou .icone { color: var(--carimbo); }
+.papel .ranking__proximo { font-family: var(--fonte-maquina); color: var(--tinta); }
+.papel .ranking__proximo strong { background: linear-gradient(transparent 12%, rgba(255, 224, 64, .72) 12% 88%, transparent 88%); }
+.dialogo .ranking__proximo strong { color: var(--destaque); }
 
 /* ------------------------------------------------------------- ranking */
 
@@ -828,7 +860,7 @@ input:focus-visible { outline: none; border-color: var(--destaque); box-shadow: 
 .papel .ranking__tabela td { border-bottom: 1px dashed rgba(42, 33, 22, .25); }
 .papel .ranking__voce td { background: linear-gradient(transparent 12%, rgba(255, 224, 64, .72) 12% 88%, transparent 88%); }
 .papel .ranking__medalha--4 { color: var(--tinta); border: 1px solid rgba(42, 33, 22, .35); }
-.papel .ranking__somado, .papel .ranking__marca, .papel .ranking__detalhes, .papel .ranking__regras, .papel .ranking__vazio { color: var(--tinta-fraca); }
+.papel .ranking__somado, .papel .ranking__tentativa, .papel .ranking__marca, .papel .ranking__detalhes, .papel .ranking__regras, .papel .ranking__vazio { color: var(--tinta-fraca); }
 
 /* na janela da abertura, o ranking segue a tela, no modo claro ou escuro */
 .dialogo .ranking__tabela { font-family: var(--fonte-codigo); }
@@ -837,7 +869,7 @@ input:focus-visible { outline: none; border-color: var(--destaque); box-shadow: 
 .dialogo .ranking__voce td { background: var(--verde-suave); }
 .dialogo .ranking__voce .ranking__nome { color: var(--destaque); }
 .dialogo .ranking__medalha--4 { color: var(--texto); border: 1px solid var(--borda-forte); }
-.dialogo .ranking__somado, .dialogo .ranking__marca, .dialogo .ranking__detalhes, .dialogo .ranking__regras, .dialogo .ranking__vazio { color: var(--texto-fraco); }
+.dialogo .ranking__somado, .dialogo .ranking__tentativa, .dialogo .ranking__marca, .dialogo .ranking__detalhes, .dialogo .ranking__regras, .dialogo .ranking__vazio { color: var(--texto-fraco); }
 .dialogo .ranking__frase strong { color: var(--destaque); }
 
 /* ----------------------------------------------------------- animações */
@@ -875,6 +907,7 @@ input:focus-visible { outline: none; border-color: var(--destaque); box-shadow: 
   to { opacity: .85; transform: scale(1) rotate(-8deg); }
 }
 @keyframes flutuar { 50% { transform: translateY(-7px); } }
+@keyframes estrela-cair { from { opacity: 0; transform: scale(.2) rotate(-35deg); } }
 @keyframes chegar-papel { from { opacity: 0; transform: translateY(-16px) rotate(-1.5deg); } }
 
 /* Quem pede menos movimento no sistema fica sem as animações */

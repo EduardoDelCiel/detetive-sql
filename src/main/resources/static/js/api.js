@@ -3,7 +3,10 @@
 const CHAVE = 'detetive-sql:sessao';
 let sessaoEmMemoria = null;
 
-/** O token e o nome do jogador, guardados no navegador para ele continuar depois. */
+/**
+ * O token e o nome do jogador, guardados no navegador para ele continuar
+ * depois, e se o caso já está resolvido (para a abertura dizer isso).
+ */
 export const sessao = {
   ler() {
     try {
@@ -76,5 +79,7 @@ export const api = {
   consultar: (sql) => pedir('POST', '/consultas', { sql }),
   responder: (resposta) => pedir('POST', '/respostas', { resposta }),
   abrirDica: (numero) => pedir('POST', '/dicas', { numero }),
-  ranking: () => pedir('GET', '/ranking'),
+  tentarDeNovo: () => pedir('POST', '/tentativas'),
+  /** Uma página do ranking: depoisDe = 10 traz da 11ª colocação em diante. */
+  ranking: (depoisDe = 0) => pedir('GET', depoisDe > 0 ? `/ranking?depois-de=${depoisDe}` : '/ranking'),
 };

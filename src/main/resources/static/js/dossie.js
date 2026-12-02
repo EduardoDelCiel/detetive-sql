@@ -128,14 +128,81 @@ function botaoQueInsere(texto, classe, aoInserir) {
   return botao;
 }
 
-/** Preenche a tela de caso encerrado com o epílogo e o placar do agente. */
+const FRASES_DAS_ESTRELAS = {
+  3: 'Investigação perfeita!',
+  2: 'Muito bem, detetive!',
+  1: 'Caso resolvido! Tente de novo para ganhar mais estrelas.',
+};
+
+/** O motivo de cada estrela, com o que a pessoa fez: a primeira vem de resolver o caso. */
+function motivosDasEstrelas({ dicasDaResposta = 0, erros = 0 }) {
+  return [
+    { ganhou: true, texto: 'Resolveu o caso' },
+    {
+      ganhou: dicasDaResposta === 0,
+      texto: dicasDaResposta === 0
+        ? 'Não abriu a dica que mostra a resposta'
+        : `Abriu a dica da resposta em ${dicasDaResposta} ${dicasDaResposta === 1 ? 'fase' : 'fases'}`,
+    },
+    {
+      ganhou: erros === 0,
+      texto: erros === 0 ? 'Não errou nenhuma resposta' : `Errou ${erros} ${erros === 1 ? 'resposta' : 'respostas'}`,
+    },
+  ];
+}
+
+/** As estrelas da tentativa (de 1 a 3), a frase e o motivo de cada estrela. */
+function mostrarEstrelas(investigacao) {
+  const estrelas = investigacao.estrelas ?? 1;
+  const fila = $('#estrelas-fila');
+  fila.setAttribute('aria-label', `${estrelas} de 3 estrelas`);
+  [...fila.children].forEach((estrela, indice) => {
+    estrela.classList.toggle('estrela--ganha', indice < estrelas);
+    estrela.style.setProperty('--ordem', indice);
+  });
+  $('#estrelas-frase').textContent = FRASES_DAS_ESTRELAS[estrelas] ?? '';
+  $('#estrelas-motivos').replaceChildren(...motivosDasEstrelas(investigacao).map(({ ganhou, texto }) => {
+    const item = document.createElement('li');
+    item.className = `motivo motivo--${ganhou ? 'ganhou' : 'faltou'}`;
+    const leitura = document.createElement('span');
+    leitura.className = 'visualmente-oculto';
+    leitura.textContent = ganhou ? 'Estrela ganha: ' : 'Estrela que faltou: ';
+    item.append(icone(ganhou ? 'icone-check' : 'icone-x'), leitura, texto);
+    return item;
+  }));
+  const tentativa = $('#estrelas-tentativa');
+  tentativa.hidden = (investigacao.tentativa ?? 1) <= 1;
+  tentativa.textContent = `${investigacao.tentativa}ª tentativa`;
+}
+
+/** Preenche a tela de caso encerrado: as estrelas, o placar da tentativa e o epílogo. */
 export function mostrarEncerramento({ investigacao, epilogo }) {
-  $('#epilogo').replaceChildren(...paragrafos(epilogo ?? ''));
+  mostrarEstrelas(investigacao);
   $('#placar-agente').textContent = investigacao.agente;
   $('#placar-tempo').textContent = formatarDuracao(investigacao.segundos * 1000);
   $('#placar-consultas').textContent = investigacao.consultas;
   $('#placar-dicas').textContent = investigacao.dicas ?? 0;
+  $('#placar-erros').textContent = investigacao.erros ?? 0;
+  const noRanking = investigacao.segundosNoRanking ?? investigacao.segundos;
+  const somado = noRanking - investigacao.segundos;
+  $('#placar-ranking').textContent = somado > 0
+    ? `Tempo no ranking: ${formatarDuracao(noRanking * 1000)} (${formatarDuracao(investigacao.segundos * 1000)} `
+      + `de investigação + ${duracaoFalada(somado)} de dicas e erros).`
+    : `Tempo no ranking: ${formatarDuracao(noRanking * 1000)}, sem nada somado por dicas ou erros.`;
+  $('#epilogo').replaceChildren(...paragrafos(epilogo ?? ''));
   desenharTrilha(CONCEITOS.length + 1);
+}
+
+/** 45 vira "45 s"; 125 vira "2 min 5 s"; 3720 vira "1 h 2 min". */
+export function duracaoFalada(segundos) {
+  const horas = Math.floor(segundos / 3600);
+  const minutos = Math.floor((segundos % 3600) / 60);
+  const resto = segundos % 60;
+  const partes = [];
+  if (horas) partes.push(`${horas} h`);
+  if (minutos) partes.push(`${minutos} min`);
+  if (resto && !horas) partes.push(`${resto} s`);
+  return partes.join(' ') || '0 s';
 }
 
 /** 3725000 ms viram "01:02:05". */

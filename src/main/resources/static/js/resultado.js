@@ -71,6 +71,13 @@ export function mostrarResultado({ colunas, linhas, cortado }, milissegundos, ao
   area.scrollLeft = 0;
 }
 
+/** Volta o painel ao começo, sem resultado, como numa investigação nova. */
+export function limparResultado() {
+  area.removeAttribute('aria-busy');
+  resumo.textContent = '';
+  area.replaceChildren(paragrafo('vazio', 'Execute uma consulta para ver os registros aqui.'));
+}
+
 export function mostrarErro(mensagem) {
   area.removeAttribute('aria-busy');
   resumo.textContent = 'Consulta recusada';
