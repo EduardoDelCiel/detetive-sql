@@ -31,6 +31,12 @@ spring:
         cachecontrol:
           no-cache: true
 
+  # O Spring prepara a parte que atende os pedidos já na subida, e não no
+  # primeiro acesso: quem abre o jogo logo depois de o servidor ligar não espera.
+  mvc:
+    servlet:
+      load-on-startup: 1
+
 # HTML, CSS, JavaScript, JSON e SVG vão comprimidos: a página pesa bem menos para baixar
 server:
   compression:

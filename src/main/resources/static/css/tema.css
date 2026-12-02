@@ -318,8 +318,9 @@ input:focus-visible { outline: none; border-color: var(--destaque); box-shadow: 
   border-radius: 3px;
 }
 
-/* O emblema: a lupa de cartola procurando o pato */
-.emblema { overflow: visible; }
+/* O emblema: a lupa de cartola procurando o pato. Os anéis giram como camadas
+   inteiras (cada um é um <svg> só dele), e a placa de vídeo gira a imagem pronta. */
+.emblema__camada { overflow: visible; }
 .emblema__aro { fill: none; stroke: var(--secundaria); stroke-opacity: .3; }
 .emblema__giro {
   fill: none;
@@ -327,8 +328,8 @@ input:focus-visible { outline: none; border-color: var(--destaque); box-shadow: 
   stroke-width: 1.5;
   stroke-dasharray: 2 7;
   opacity: .8;
-  transform-origin: 100px 100px;
   animation: girar 40s linear infinite;
+  will-change: transform;
 }
 .emblema__giro--contra {
   stroke: var(--destaque);
@@ -344,7 +345,30 @@ input:focus-visible { outline: none; border-color: var(--destaque); box-shadow: 
 .emblema__lente { fill: none; stroke: var(--destaque); stroke-width: 5; filter: drop-shadow(0 0 8px var(--contorno-verde)); }
 .emblema__mira { stroke: var(--secundaria); stroke-width: 1.5; opacity: .75; }
 .emblema__pato { filter: drop-shadow(0 0 8px rgba(255, 194, 71, .55)); }
-.emblema__varredura { fill: var(--secundaria); opacity: .5; animation: varrer 3.4s ease-in-out infinite; }
+/* A varredura desce pela lente numa camada própria, recortada no círculo da
+   lente (raio 36, centro em 92, 106 no desenho de 200 × 200). A barra tem 2,5
+   de altura, começa 2 acima do topo da lente e desce a lente inteira. */
+.emblema__lente-varredura {
+  position: absolute;
+  left: 28%;
+  top: 35%;
+  width: 36%;
+  height: 36%;
+  overflow: hidden;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.emblema__varredura {
+  position: absolute;
+  left: 0;
+  top: -2.78%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(var(--secundaria), var(--secundaria)) top / 100% 3.47% no-repeat;
+  opacity: .5;
+  animation: varrer 3.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
 .emblema__cartola { filter: drop-shadow(0 0 6px var(--contorno-azul)); }
 .emblema__copa, .emblema__aba { fill: var(--cartola); stroke: var(--secundaria); stroke-width: 2.5; stroke-linejoin: round; }
 .emblema__fita { fill: #ffc247; }
@@ -383,6 +407,19 @@ input:focus-visible { outline: none; border-color: var(--destaque); box-shadow: 
   background-size: 30% 100%;
   animation: percorrer 7s linear infinite;
   pointer-events: none;
+}
+/* Onde o navegador sabe recortar só na horizontal, o brilho anda como uma camada
+   própria, sem redesenhar o HUD a cada quadro. O caminho é o mesmo: um trecho
+   com 30% da largura, que vai de -35% a 105% da borda. */
+@supports (overflow-x: clip) {
+  .hud { overflow-x: clip; }
+  .hud::after {
+    right: auto;
+    width: 30%;
+    background-size: 100% 100%;
+    animation-name: percorrer-camada;
+    will-change: transform;
+  }
 }
 .icone--marca { color: var(--destaque); filter: drop-shadow(0 0 6px var(--contorno-verde)); }
 .hud__marca strong { font-family: var(--fonte-hud); font-weight: 400; font-size: 1.12rem; letter-spacing: .18em; color: var(--destaque); text-shadow: var(--luz-verde); }
@@ -430,7 +467,17 @@ input:focus-visible { outline: none; border-color: var(--destaque); box-shadow: 
   color: var(--secundaria);
   background: var(--azul-suave);
   border-color: var(--secundaria);
+}
+/* O brilho da fase atual fica pronto numa camada por cima, que só acende e apaga */
+.trilha li[data-estado="atual"]::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 3px var(--azul-suave), var(--brilho-azul);
+  opacity: 0;
   animation: pulsar 2.4s ease-in-out infinite;
+  pointer-events: none;
 }
 .trilha li[data-estado="bloqueada"] { border-style: dashed; }
 
@@ -798,12 +845,13 @@ input:focus-visible { outline: none; border-color: var(--destaque); box-shadow: 
 @keyframes girar { to { transform: rotate(360deg); } }
 @keyframes piscar { 50% { opacity: 0; } }
 @keyframes pulsar-ponto { 50% { opacity: .35; } }
-@keyframes pulsar { 50% { box-shadow: 0 0 0 3px var(--azul-suave), var(--brilho-azul); } }
+@keyframes pulsar { 50% { opacity: 1; } }
 @keyframes percorrer { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+@keyframes percorrer-camada { from { transform: translateX(-116.667%); } to { transform: translateX(350%); } }
 @keyframes varrer {
   0% { transform: translateY(0); opacity: 0; }
   15%, 85% { opacity: .55; }
-  100% { transform: translateY(72px); opacity: 0; }
+  100% { transform: translateY(100%); opacity: 0; }
 }
 @keyframes anotar { from { color: var(--destaque-texto); background: var(--destaque); } }
 @keyframes surgir { from { opacity: 0; transform: scale(.92); } }

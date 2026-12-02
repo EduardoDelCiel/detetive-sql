@@ -139,7 +139,13 @@
       <span class="alternar-tema__texto">Modo claro</span>
     </button>
     <div class="abertura__capa">
-      <svg class="emblema" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+      <!-- O emblema tem camadas: os dois anéis que giram, o desenho parado e a
+           varredura da lente. Cada parte que se mexe fica numa camada própria, que a
+           placa de vídeo move sem precisar redesenhar a página a cada quadro. -->
+      <div class="emblema" aria-hidden="true">
+      <svg class="emblema__camada emblema__giro" viewBox="0 0 200 200" focusable="false"><circle cx="100" cy="100" r="89"/></svg>
+      <svg class="emblema__camada emblema__giro emblema__giro--contra" viewBox="0 0 200 200" focusable="false"><circle cx="100" cy="100" r="81"/></svg>
+      <svg class="emblema__camada" viewBox="0 0 200 200" focusable="false">
         <defs>
           <radialGradient id="emblema-vidro" cx=".38" cy=".32" r=".75">
             <stop offset="0" stop-color="#3fd7ff" stop-opacity=".3"/>
@@ -149,8 +155,6 @@
           <clipPath id="emblema-lente"><circle cx="92" cy="106" r="36"/></clipPath>
         </defs>
         <circle class="emblema__aro" cx="100" cy="100" r="97"/>
-        <circle class="emblema__giro" cx="100" cy="100" r="89"/>
-        <circle class="emblema__giro emblema__giro--contra" cx="100" cy="100" r="81"/>
         <path class="emblema__marcas" d="M100 1v9M100 190v9M1 100h9M190 100h9"/>
         <line class="emblema__cabo" x1="121" y1="135" x2="151" y2="165"/>
         <line class="emblema__cabo-miolo" x1="121" y1="135" x2="151" y2="165"/>
@@ -163,7 +167,6 @@
             <circle fill="#3a2605" cx="15" cy="11" r="1.7"/>
             <path fill="#d38f17" d="M24 25.5C26 32 35 33 42 23.5C36 26.5 30 27 24 25.5Z"/>
           </g>
-          <rect class="emblema__varredura" x="52" y="68" width="80" height="2.5"/>
         </g>
         <path class="emblema__mira" d="M92 71v8M92 133v8M57 106h8M119 106h8"/>
         <circle class="emblema__lente" cx="92" cy="106" r="38"/>
@@ -173,6 +176,8 @@
           <rect class="emblema__aba" x="60" y="62" width="64" height="7" rx="3.5"/>
         </g>
       </svg>
+      <span class="emblema__lente-varredura"><span class="emblema__varredura"></span></span>
+      </div>
       <p class="rotulo">Delegacia de Crimes Digitais</p>
       <h1 id="titulo-jogo" class="titulo-jogo">
         <span class="titulo-jogo__detetive">Detetive</span> <span class="titulo-jogo__sql">SQL</span>
