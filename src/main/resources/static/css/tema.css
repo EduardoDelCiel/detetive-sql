@@ -767,6 +767,32 @@ input:focus-visible { outline: none; border-color: var(--destaque); box-shadow: 
 .papel .placar dt { font-family: var(--fonte-maquina); color: var(--tinta-fraca); }
 .papel .placar dd { font-family: var(--fonte-maquina); font-size: 1.6rem; color: var(--tinta); }
 
+/* ------------------------------------------------------------- ranking */
+
+/* as medalhas dos três primeiros */
+.ranking__medalha--1 { color: #3b2a00; background: linear-gradient(180deg, #ffe38f, #dfa22a); }
+.ranking__medalha--2 { color: #22272c; background: linear-gradient(180deg, #f3f6f8, #a9b4bd); }
+.ranking__medalha--3 { color: #2e1a0c; background: linear-gradient(180deg, #f4caa2, #b8763a); }
+
+/* no relatório do fim do caso, o ranking é datilografado no papel e a sua linha leva marca-texto */
+.papel .ranking__titulo { font-family: var(--fonte-maquina); font-weight: 400; color: #1e170e; }
+.papel .ranking__tabela { font-family: var(--fonte-maquina); color: var(--tinta); }
+.papel .ranking__tabela th { font-family: var(--fonte-maquina); font-weight: 400; color: var(--tinta-fraca); border-bottom: 2px solid rgba(42, 33, 22, .45); }
+.papel .ranking__tabela td { border-bottom: 1px dashed rgba(42, 33, 22, .25); }
+.papel .ranking__voce td { background: linear-gradient(transparent 12%, rgba(255, 224, 64, .72) 12% 88%, transparent 88%); }
+.papel .ranking__medalha--4 { color: var(--tinta); border: 1px solid rgba(42, 33, 22, .35); }
+.papel .ranking__somado, .papel .ranking__marca, .papel .ranking__detalhes, .papel .ranking__regras, .papel .ranking__vazio { color: var(--tinta-fraca); }
+
+/* na janela da abertura, o ranking segue a tela, no modo claro ou escuro */
+.dialogo .ranking__tabela { font-family: var(--fonte-codigo); }
+.dialogo .ranking__tabela th { font-family: var(--fonte-hud); font-weight: 400; color: var(--secundaria); border-bottom: 1px solid var(--borda-forte); }
+.dialogo .ranking__tabela td { border-bottom: 1px solid var(--borda); }
+.dialogo .ranking__voce td { background: var(--verde-suave); }
+.dialogo .ranking__voce .ranking__nome { color: var(--destaque); }
+.dialogo .ranking__medalha--4 { color: var(--texto); border: 1px solid var(--borda-forte); }
+.dialogo .ranking__somado, .dialogo .ranking__marca, .dialogo .ranking__detalhes, .dialogo .ranking__regras, .dialogo .ranking__vazio { color: var(--texto-fraco); }
+.dialogo .ranking__frase strong { color: var(--destaque); }
+
 /* ----------------------------------------------------------- animações */
 
 @keyframes girar { to { transform: rotate(360deg); } }

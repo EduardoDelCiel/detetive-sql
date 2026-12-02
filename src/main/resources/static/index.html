@@ -34,6 +34,7 @@
   <link rel="modulepreload" href="js/efeitos.js">
   <link rel="modulepreload" href="js/tema.js">
   <link rel="modulepreload" href="js/dicas.js">
+  <link rel="modulepreload" href="js/ranking.js">
   <script type="module" src="js/jogo.js"></script>
 </head>
 <body>
@@ -181,6 +182,10 @@
         Escreva SQL de verdade para encontrar o culpado:
         <code>WHERE</code> <code>JOIN</code> <code>subconsultas</code> <code>GROUP BY</code>
       </p>
+      <button type="button" id="botao-ranking" class="botao botao--discreto">
+        <svg class="icone-trofeu" aria-hidden="true"><use href="#icone-pato"/></svg>
+        Ver ranking
+      </button>
     </div>
 
     <div class="abertura__arquivo">
@@ -387,10 +392,22 @@
         <div><dt>Consultas</dt><dd id="placar-consultas">-</dd></div>
         <div><dt>Dicas</dt><dd id="placar-dicas">-</dd></div>
       </dl>
-      <section id="ranking" class="ranking" hidden></section>
+      <section class="ranking" aria-labelledby="titulo-ranking">
+        <h2 id="titulo-ranking" class="ranking__titulo">Ranking</h2>
+        <div id="ranking-final" class="ranking__conteudo" aria-live="polite"></div>
+      </section>
       <button type="button" id="botao-nova-investigacao" class="botao botao--principal">Nova investigação</button>
     </section>
   </main>
+
+  <!-- O ranking público, aberto pelo botão da abertura -->
+  <dialog id="dialogo-ranking" class="dialogo dialogo--ranking" aria-labelledby="titulo-dialogo-ranking">
+    <h2 id="titulo-dialogo-ranking" class="dialogo__titulo">Ranking</h2>
+    <div id="ranking-publico" class="ranking__conteudo" aria-live="polite"></div>
+    <form method="dialog">
+      <button type="submit" class="botao botao--principal">Fechar</button>
+    </form>
+  </dialog>
 
   <!-- Como jogar: aparece na primeira investigação e pelo botão de ajuda do HUD -->
   <dialog id="como-jogar" class="dialogo" aria-labelledby="titulo-como-jogar">

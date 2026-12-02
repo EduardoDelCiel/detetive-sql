@@ -76,4 +76,5 @@ export const api = {
   consultar: (sql) => pedir('POST', '/consultas', { sql }),
   responder: (resposta) => pedir('POST', '/respostas', { resposta }),
   abrirDica: (numero) => pedir('POST', '/dicas', { numero }),
+  ranking: () => pedir('GET', '/ranking'),
 };

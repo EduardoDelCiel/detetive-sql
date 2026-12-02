@@ -6,6 +6,7 @@ import { formatarDuracao, mostrarEncerramento, mostrarFase } from './dossie.js';
 import { datilografar, semMovimento } from './efeitos.js';
 import { iniciarTema } from './tema.js';
 import { criarDicas } from './dicas.js';
+import { carregarRanking } from './ranking.js';
 
 const $ = (seletor) => document.querySelector(seletor);
 
@@ -106,6 +107,7 @@ async function carregarFase() {
     dicas.fechar();
     mostrarEncerramento(dados);
     mostrarTela('encerramento');
+    carregarRanking($('#ranking-final'));
     return;
   }
   ligarRelogio(dados.investigacao.segundos);
@@ -284,6 +286,11 @@ $('#form-resposta').addEventListener('submit', enviarResposta);
 $('#botao-nova-investigacao').addEventListener('click', novaInvestigacao);
 window.addEventListener('detetive:conexao', (evento) => mostrarConexao(evento.detail.online));
 $('#botao-como-jogar').addEventListener('click', abrirComoJogar);
+// O ranking público, pelo botão da abertura: busca de novo a cada vez que abre
+$('#botao-ranking').addEventListener('click', () => {
+  $('#dialogo-ranking').showModal();
+  carregarRanking($('#ranking-publico'));
+});
 iniciarTema();
 
 // A coluna da pista fica parada logo abaixo do HUD, que muda de altura conforme a largura da tela

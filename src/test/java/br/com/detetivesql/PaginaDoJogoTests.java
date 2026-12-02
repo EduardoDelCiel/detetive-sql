@@ -29,7 +29,7 @@ class PaginaDoJogoTests extends TesteComBancoDeDados {
     @ParameterizedTest
     @ValueSource(strings = {"/css/base.css", "/css/tema.css", "/js/jogo.js", "/js/api.js", "/js/terminal.js",
             "/js/resultado.js", "/js/dossie.js", "/js/efeitos.js", "/js/tema.js",
-            "/js/dicas.js", "/js/autocompletar.js", "/favicon.svg", "/fontes/share-tech-mono.woff2",
+            "/js/dicas.js", "/js/autocompletar.js", "/js/ranking.js", "/favicon.svg", "/fontes/share-tech-mono.woff2",
             "/fontes/special-elite.woff2"})
     void arquivosDaTelaSaoServidos(String arquivo) {
         // no-cache: o navegador sempre confere se o arquivo mudou, então nunca fica com a versão velha
