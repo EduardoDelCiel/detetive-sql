@@ -144,14 +144,21 @@
 
 /* ------------------------------------------------------------ o fundo */
 
-body {
+body { background: var(--fundo); }
+/* As luzes e a grade ficam numa camada presa à tela, atrás de tudo: ao rolar
+   a página, o navegador só desliza o conteúdo, sem redesenhar o fundo. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
   background:
     radial-gradient(ellipse 80% 55% at 50% -8%, var(--fundo-luz-1), transparent 70%),
     radial-gradient(ellipse 60% 50% at 105% 105%, var(--fundo-luz-2), transparent 70%),
     linear-gradient(var(--fundo-grade) 1px, transparent 1px) 0 0 / 30px 30px,
     linear-gradient(90deg, var(--fundo-grade) 1px, transparent 1px) 0 0 / 30px 30px,
     var(--fundo);
-  background-attachment: fixed;
 }
 /* As linhas de monitor antigo ficam só no fundo, atrás dos painéis, e só no modo escuro */
 :root:not([data-tema="claro"]) body::before {

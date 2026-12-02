@@ -3,6 +3,7 @@ package br.com.detetivesql.fase;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -13,17 +14,26 @@ import org.springframework.stereotype.Component;
  * O esquema das tabelas do caso (colunas, tipos e descrições), lido direto do
  * banco do caso. Assim a tela mostra o esquema sem gastar consultas do jogador,
  * e ele nunca fica diferente do banco.
+ *
+ * <p>O esquema não muda com o jogo rodando (o Flyway cria tudo na subida), então
+ * cada lista de tabelas é lida do catálogo do banco uma vez só e depois sai da
+ * memória.
  */
 @Component
 class EsquemaDoCaso {
 
     private final JdbcClient caso;
+    private final Map<List<String>, List<Tabela>> jaLidos = new ConcurrentHashMap<>();
 
     EsquemaDoCaso(@Qualifier("caso") JdbcClient caso) {
         this.caso = caso;
     }
 
     List<Tabela> das(List<String> nomes) {
+        return jaLidos.computeIfAbsent(List.copyOf(nomes), this::lerDoBanco);
+    }
+
+    private List<Tabela> lerDoBanco(List<String> nomes) {
         Map<String, List<Coluna>> colunas = caso.sql("""
                         SELECT c.table_name, c.column_name, c.data_type,
                                col_description(format('%I.%I', c.table_schema, c.table_name)::regclass,

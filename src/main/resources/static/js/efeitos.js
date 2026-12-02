@@ -2,15 +2,29 @@
 // O texto inteiro já está na página desde o começo (transparente até ser
 // "datilografado"), então nada pula de lugar e o leitor de tela lê tudo.
 
+const CHAVE_HISTORIA = 'detetive-sql:historia-lida';
+
 /** true quando a pessoa pediu ao sistema para reduzir as animações. */
 export const semMovimento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** A história é datilografada só na primeira visita deste navegador; depois ela já aparece inteira. */
+function primeiraVisita() {
+  try {
+    if (localStorage.getItem(CHAVE_HISTORIA)) return false;
+    localStorage.setItem(CHAVE_HISTORIA, 'sim');
+  } catch {
+    // sem armazenamento local, a história é datilografada a cada vez que a página abre
+  }
+  return true;
+}
+
 /**
- * Datilografa os parágrafos de container, letra por letra. O botão pular,
- * um toque no texto ou qualquer tecla mostram tudo de uma vez.
+ * Datilografa os parágrafos de container, letra por letra (cerca de 4 segundos
+ * para a história toda). O botão pular, um toque no texto ou qualquer tecla
+ * mostram tudo de uma vez.
  */
-export function datilografar(container, pular, { msPorLetra = 12, pausa = 320 } = {}) {
-  if (semMovimento()) return;
+export function datilografar(container, pular, { msPorLetra = 6, pausa = 160 } = {}) {
+  if (semMovimento() || !primeiraVisita()) return;
 
   let inicio = 0;
   const partes = [...container.querySelectorAll('p')].map((paragrafo) => {

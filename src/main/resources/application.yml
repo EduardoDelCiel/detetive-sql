@@ -22,6 +22,21 @@ spring:
   flyway:
     locations: classpath:db/sistema
 
+  # O navegador confere se os arquivos da tela mudaram a cada visita e só baixa
+  # de novo o que mudou (o resto volta como 304, sem corpo): depois de atualizar
+  # o jogo, ninguém fica com a versão velha guardada.
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          no-cache: true
+
+# HTML, CSS, JavaScript, JSON e SVG vão comprimidos: a página pesa bem menos para baixar
+server:
+  compression:
+    enabled: true
+    mime-types: text/html,text/css,text/javascript,application/javascript,application/json,image/svg+xml
+
 detetive:
   # Banco do caso: pessoas, acessos, depoimentos e compras.
   # Só é usado por quem pedir explicitamente com @Qualifier("caso").
