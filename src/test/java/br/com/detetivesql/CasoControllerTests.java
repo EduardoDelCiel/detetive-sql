@@ -33,6 +33,9 @@ class CasoControllerTests extends TesteComBancoDeDados {
                                 "resolvido": false, "emAndamento": false, "estrelas": null, "segundos": null},
                                {"numero": 2, "titulo": "Cadê o Pipoca?", "lugar": "Parque Girassol", "liberado": false,
                                 "resolvido": false, "emAndamento": false, "estrelas": null, "segundos": null,
+                                "historia": null},
+                               {"numero": 3, "titulo": "O Fantasma do Museu", "lugar": "Museu Monteverde", "liberado": false,
+                                "resolvido": false, "emAndamento": false, "estrelas": null, "segundos": null,
                                 "historia": null}]}
                     """);
             assertThat(json).extractingPath("$.casos[0].historia").asString().startsWith("Sexta-feira, 13 de novembro");
@@ -41,6 +44,8 @@ class CasoControllerTests extends TesteComBancoDeDados {
             assertThat(json).extractingPath("$.casos[0].fases[*].liberada").asArray().containsOnly(false);
             assertThat(json).extractingPath("$.casos[1].fases[*].conceito").asArray()
                     .containsExactly("ILIKE, ORDER BY e LIMIT", "JOIN com horários", "UNION", "COUNT(DISTINCT) e HAVING");
+            assertThat(json).extractingPath("$.casos[2].fases[*].conceito").asArray()
+                    .containsExactly("EXCEPT", "IS NULL", "LEFT JOIN", "INTERSECT");
         });
     }
 
@@ -49,7 +54,8 @@ class CasoControllerTests extends TesteComBancoDeDados {
         assertThat(mvc.get().uri("/casos")).hasStatusOk().bodyJson()
                 .isLenientlyEqualTo("""
                         [{"numero": 1, "titulo": "O sumiço do troféu", "lugar": "Bug Zero"},
-                         {"numero": 2, "titulo": "Cadê o Pipoca?", "lugar": "Parque Girassol"}]
+                         {"numero": 2, "titulo": "Cadê o Pipoca?", "lugar": "Parque Girassol"},
+                         {"numero": 3, "titulo": "O Fantasma do Museu", "lugar": "Museu Monteverde"}]
                         """);
     }
 
@@ -75,7 +81,8 @@ class CasoControllerTests extends TesteComBancoDeDados {
         });
         assertThat(mapa(token)).bodyJson().satisfies(json -> {
             assertThat(json).isLenientlyEqualTo("""
-                    {"casoAtual": 1, "casos": [{"numero": 1, "emAndamento": true}, {"numero": 2, "emAndamento": false}]}
+                    {"casoAtual": 1, "casos": [{"numero": 1, "emAndamento": true}, {"numero": 2, "emAndamento": false},
+                                               {"numero": 3, "emAndamento": false}]}
                     """);
             assertThat(json).extractingPath("$.casos[0].fases[*].atual").asArray().containsExactly(true, false, false, false);
             assertThat(json).extractingPath("$.casos[0].fases[*].liberada").asArray().containsExactly(true, false, false, false);
@@ -147,7 +154,8 @@ class CasoControllerTests extends TesteComBancoDeDados {
         assertThat(mapa(token)).bodyJson().isLenientlyEqualTo("""
                 {"casos": [{"numero": 1, "resolvido": true, "emAndamento": false, "estrelas": 3,
                             "fases": [{"concluida": true}, {"concluida": true}, {"concluida": true}, {"concluida": true}]},
-                           {"numero": 2, "liberado": true, "resolvido": false, "emAndamento": false}]}
+                           {"numero": 2, "liberado": true, "resolvido": false, "emAndamento": false},
+                           {"numero": 3, "liberado": false, "resolvido": false, "emAndamento": false}]}
                 """);
     }
 

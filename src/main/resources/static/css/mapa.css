@@ -274,6 +274,7 @@
 .m-coluna { fill: var(--m-coluna); stroke: var(--m-coluna-borda); stroke-width: 1.5; }
 .m-fronte { fill: var(--m-fronte); stroke: var(--m-coluna-borda); stroke-width: 2; stroke-linejoin: round; }
 .m-relogio { fill: var(--m-relogio); stroke: var(--m-contorno); stroke-width: 1.5; }
+.m-cavalete { fill: none; stroke: var(--m-cerca); stroke-width: 4; stroke-linecap: round; }
 .m-ponteiro { fill: none; stroke: var(--m-contorno); stroke-width: 1.5; stroke-linecap: round; }
 .m-plataforma { fill: var(--m-plataforma); }
 .m-trilho-reto { fill: none; stroke: var(--m-trilho-ferro); stroke-width: 3; }

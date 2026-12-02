@@ -48,11 +48,16 @@ class DetetiveSqlApplicationTests extends TesteComBancoDeDados {
                         "5 - A última foto (ILIKE, ORDER BY e LIMIT)",
                         "6 - O urso na foto (JOIN com horários)",
                         "7 - A cesta de piquenique (UNION)",
-                        "8 - Um voto, muitos celulares (COUNT(DISTINCT) e HAVING)");
+                        "8 - Um voto, muitos celulares (COUNT(DISTINCT) e HAVING)",
+                        "9 - O azul que não existia (EXCEPT)",
+                        "10 - Uma luz no escuro (IS NULL)",
+                        "11 - Os passos do fantasma (LEFT JOIN)",
+                        "12 - Três pistas, um fantasma (INTERSECT)");
         assertThat(sistema.sql("SELECT numero || ' - ' || titulo || ' (' || esquema || ')' FROM casos ORDER BY numero")
                 .query(String.class)
                 .list())
-                .containsExactly("1 - O sumiço do troféu (public)", "2 - Cadê o Pipoca? (parque)");
+                .containsExactly("1 - O sumiço do troféu (public)", "2 - Cadê o Pipoca? (parque)",
+                        "3 - O Fantasma do Museu (museu)");
     }
 
     @Test
@@ -89,6 +94,10 @@ class DetetiveSqlApplicationTests extends TesteComBancoDeDados {
                 .query(String.class)
                 .list())
                 .containsExactlyInAnyOrder("pessoas", "gatos", "posts", "escala", "catraca_norte", "catraca_sul", "votos");
+        assertThat(caso.sql("SELECT table_name FROM information_schema.tables WHERE table_schema = 'museu'")
+                .query(String.class)
+                .list())
+                .containsExactlyInAnyOrder("pessoas", "amostras", "lanternas", "sensores", "rondas", "vendas", "copistas");
     }
 
     @Test
@@ -104,6 +113,14 @@ class DetetiveSqlApplicationTests extends TesteComBancoDeDados {
         assertThat(contar("parque.escala")).isBetween(30, 40);
         assertThat(contar("parque.catraca_norte") + contar("parque.catraca_sul")).isBetween(240, 300);
         assertThat(contar("parque.votos")).isBetween(60, 100);
+        // Caso 3, no schema museu
+        assertThat(contar("museu.pessoas")).isBetween(150, 170);
+        assertThat(contar("museu.amostras")).isEqualTo(52);
+        assertThat(contar("museu.lanternas")).isBetween(170, 200);
+        assertThat(contar("museu.sensores")).isBetween(700, 800);
+        assertThat(contar("museu.rondas")).isBetween(220, 235);
+        assertThat(contar("museu.vendas")).isBetween(300, 400);
+        assertThat(contar("museu.copistas")).isEqualTo(10);
     }
 
     private int contar(String tabela) {

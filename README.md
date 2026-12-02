@@ -2,7 +2,7 @@
 
 Jogo no navegador em que você descobre o culpado de um crime escrevendo consultas SQL de verdade.
 
-São cinco casos, de quatro fases cada, que abrem um depois do outro num mapa. O projeto está em construção: os casos 1 (O sumiço do troféu) e 2 (Cadê o Pipoca?) já estão prontos, e os outros três chegam em seguida. O planejamento dos casos está em [docs/planejamento](docs/planejamento/README.md), e ele conta a solução do jogo.
+São cinco casos, de quatro fases cada, que abrem um depois do outro num mapa. O projeto está em construção: os casos 1 (O sumiço do troféu), 2 (Cadê o Pipoca?) e 3 (O Fantasma do Museu) já estão prontos, e os outros dois chegam em seguida. O planejamento dos casos está em [docs/planejamento](docs/planejamento/README.md), e ele conta a solução do jogo.
 
 ## Como rodar em desenvolvimento
 
@@ -43,7 +43,7 @@ Com a aplicação rodando, abra <http://localhost:8080>. A tela é feita só com
 3. **Investigação:** o HUD mostra o caso, as quatro fases, o tempo e quantas consultas você já fez, e o botão Mapa volta ao mapa (o relógio do caso continua correndo). Na primeira vez, a janela "Como jogar" explica os quatro passos, que também aparecem numerados na tela:
    1. Leia a pista no dossiê. Ao lado dele ficam as tabelas do caso, com as colunas.
    2. Escreva o SQL no terminal e execute com o botão ou com `Ctrl + Enter`. Enquanto você digita, o terminal sugere comandos, tabelas e colunas: as setas escolhem, e `Enter` ou `Tab` completam. Tocar numa tabela ou coluna também coloca o nome no terminal. A **Colinha de SQL**, embaixo do terminal, mostra os comandos com exemplos e destaca o da fase atual; ela não soma tempo.
-   3. Veja o resultado. Tocar numa célula anota o valor na resposta. Os erros mais comuns vêm com a correção, como "Você quis dizer FROM no lugar de FORM?" ou a lembrança de que texto vai entre aspas simples. Quando nada volta, a tela explica como conferir se o texto está escrito igual ao banco.
+   3. Veja o resultado. Tocar numa célula anota o valor na resposta. Os erros mais comuns vêm com a correção, como "Você quis dizer FROM no lugar de FORM?" ou a lembrança de que texto vai entre aspas simples. Quando nada volta, a tela explica como conferir se o texto está escrito igual ao banco, ou, se a consulta usou `= NULL`, que o vazio se procura com `IS NULL`.
    4. Envie a resposta. Uma resposta no formato errado, como um nome onde a fase pede crachás, volta com a explicação do que a fase pede e não conta como erro.
 4. **Dicas:** a lâmpada no canto de baixo, à direita, tem 4 dicas por fase, que abrem uma de cada vez, da mais leve até a resposta. O SQL de uma dica vai para o terminal com um toque.
 5. **Caso encerrado:** depois da quarta fase aparecem, de cima para baixo:
@@ -160,7 +160,7 @@ No banco do caso existe ainda o usuário `detetive_jogador`. É com ele que o SQ
 
 ## O banco do caso
 
-Na subida, o Flyway cria as tabelas e carrega os dados dos casos a partir dos arquivos de `src/main/resources/db/caso`. Cada caso fica no seu schema: o caso 1 no `public` e o caso 2 no `parque`. Quando o jogador abre um caso, o jogo põe o schema dele no `search_path`, então o jogador escreve só `FROM pessoas`.
+Na subida, o Flyway cria as tabelas e carrega os dados dos casos a partir dos arquivos de `src/main/resources/db/caso`. Cada caso fica no seu schema: o caso 1 no `public`, o caso 2 no `parque` e o caso 3 no `museu`. Quando o jogador abre um caso, o jogo põe o schema dele no `search_path`, então o jogador escreve só `FROM pessoas`.
 
 Os dados vêm de um gerador por caso, que mistura os registros da história com distrações sorteadas, que saem sempre iguais:
 
@@ -168,6 +168,7 @@ Os dados vêm de um gerador por caso, que mistura os registros da história com 
 |---|---|---|
 | 1. O sumiço do troféu | `ferramentas/GeradorDosDadosDoCaso.java` | `ResolucaoDoCasoTests` |
 | 2. Cadê o Pipoca? | `ferramentas/GeradorDoCasoDoParque.java` | `ResolucaoDoCasoDoParqueTests` |
+| 3. O Fantasma do Museu | `ferramentas/GeradorDoCasoDoMuseu.java` | `ResolucaoDoCasoDoMuseuTests` |
 
 Para mudar os dados, altere o gerador e rode, na raiz do projeto:
 

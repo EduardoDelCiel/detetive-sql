@@ -370,17 +370,28 @@ for (const bloco of colinha.querySelectorAll('pre')) {
   bloco.innerHTML = realcar(bloco.textContent).trimEnd();
 }
 
-/** Abre a colinha com o conceito da fase atual em destaque. */
+/**
+ * Abre a colinha com o conceito da fase atual em destaque. Quando mais de uma
+ * parte combina, a colinha rola até a que aparece primeiro no nome do conceito:
+ * em "LEFT JOIN", a do LEFT JOIN, e não a do JOIN.
+ */
 function abrirColinha() {
   const conceito = conceitoAtual.toLowerCase();
-  let primeiro = null;
+  let principal = null;
+  let posicaoDoPrincipal = Infinity;
   for (const item of colinha.querySelectorAll('.colinha__item')) {
-    const daFase = Boolean(conceito) && item.dataset.conceitos.split(' ').some((chave) => conceito.includes(chave));
-    item.classList.toggle('colinha__item--fase', daFase);
-    if (daFase && !primeiro) primeiro = item;
+    const posicoes = conceito
+      ? item.dataset.conceitos.split(' ').map((chave) => conceito.indexOf(chave)).filter((posicao) => posicao >= 0)
+      : [];
+    item.classList.toggle('colinha__item--fase', posicoes.length > 0);
+    const posicao = Math.min(...posicoes);
+    if (posicao < posicaoDoPrincipal) {
+      principal = item;
+      posicaoDoPrincipal = posicao;
+    }
   }
   if (!colinha.open) colinha.showModal();
-  if (primeiro) primeiro.scrollIntoView({ block: 'nearest' });
+  if (principal) principal.scrollIntoView({ block: 'nearest' });
   else colinha.scrollTop = 0;
 }
 
@@ -476,7 +487,7 @@ async function executarConsulta(sql) {
   const inicio = performance.now();
   try {
     const resultado = await api.consultar(sql);
-    mostrarResultado(resultado, Math.round(performance.now() - inicio), anotarNaConclusao);
+    mostrarResultado(resultado, Math.round(performance.now() - inicio), anotarNaConclusao, sql);
     contarConsulta();
   } catch (falha) {
     if (falha.status === 401) {

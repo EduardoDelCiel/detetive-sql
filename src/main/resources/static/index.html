@@ -177,6 +177,30 @@
       <circle fill="url(#sprite-ouro)" stroke="#9c6a14" stroke-width="1.2" cx="32" cy="53.5" r="7.5"/>
       <path fill="#fffbe8" opacity=".9" d="m32 49 1.3 2.8 3 .3-2.3 2 .7 3-2.7-1.6-2.7 1.6.7-3-2.3-2 3-.3Z"/>
     </symbol>
+    <!-- Caso 3: A Dama de Azul na moldura dourada, e o fantasma da lanterna espiando do lado -->
+    <symbol id="icone-caso-3" viewBox="0 0 64 64">
+      <rect fill="url(#sprite-ouro)" stroke="#9c6a14" stroke-width="1.2" x="4" y="4" width="38" height="48" rx="2.5"/>
+      <rect fill="#3a2e22" stroke="#7c5009" x="8.5" y="8.5" width="29" height="39"/>
+      <path fill="#2c5aa0" d="M13 47.5Q14 36 18.5 33h9q4.5 3 5.5 14.5Z"/>
+      <path fill="#4a82cf" d="M19.5 33.5h7l-2 6.5h-3Z"/>
+      <rect fill="#efc29c" x="21.6" y="28.5" width="2.8" height="5"/>
+      <circle fill="#f3cfae" cx="23" cy="24" r="5"/>
+      <circle fill="#4a2a12" cx="23" cy="16.8" r="2.4"/>
+      <path fill="#4a2a12" d="M17.6 24.5Q17 17.5 23 17.3t5.4 7.2Q27.5 20.5 23 20.6t-5.4 3.9Z"/>
+      <path fill="#2c5aa0" d="m26 18.6 3.2-1.8v3.6Z"/>
+      <circle fill="#3a2605" cx="21.2" cy="24.3" r=".65"/>
+      <circle fill="#3a2605" cx="24.8" cy="24.3" r=".65"/>
+      <path fill="none" stroke="#fffbe8" stroke-width=".9" stroke-linecap="round" d="M21 31q2 1.6 4 0"/>
+      <circle fill="#ffe58a" opacity=".35" cx="37" cy="54" r="6.5"/>
+      <path fill="#f7f8ff" stroke="#8a93b8" stroke-width="1.3" stroke-linejoin="round"
+            d="M41 60V44a10 10 0 0 1 20 0v16l-3.3-2.6-3.4 2.6-3.3-2.6-3.4 2.6-3.3-2.6Z"/>
+      <ellipse fill="#2a2f45" cx="47.5" cy="44" rx="1.6" ry="2.2"/>
+      <ellipse fill="#2a2f45" cx="54.5" cy="44" rx="1.6" ry="2.2"/>
+      <ellipse fill="#2a2f45" cx="51" cy="49.6" rx="1.3" ry="1.6"/>
+      <path fill="none" stroke="#8a93b8" stroke-width="1.3" stroke-linecap="round" d="M41.3 49.5q-2.6.6-3.6 2.4"/>
+      <path fill="none" stroke="#7c5009" stroke-width="1" stroke-linecap="round" d="M35.2 51.2q1.8-2.4 3.6 0"/>
+      <rect fill="#ffd75e" stroke="#9c6a14" x="34.6" y="51.2" width="4.8" height="6" rx="1"/>
+    </symbol>
   </svg>
 
   <!-- Abertura: a capa do caso, a história e o nome do detetive -->
@@ -440,7 +464,7 @@
                 <use href="#icone-caso-2" x="424" y="702" width="38" height="38"/>
               </g>
 
-              <!-- caso 3: o museu, com colunas e a escadaria -->
+              <!-- caso 3: o museu, com colunas e a escadaria, e A Dama de Azul num cavalete na frente -->
               <g class="m-cena" data-caso="3">
                 <rect class="m-degrau" x="596" y="530" width="198" height="12" rx="2"/>
                 <rect class="m-degrau" x="608" y="518" width="174" height="12" rx="2"/>
@@ -451,6 +475,8 @@
                 <path class="m-fronte" d="M606 448 695 398 784 448Z"/>
                 <text class="m-letreiro m-letreiro--museu" x="695" y="440">MUSEU</text>
                 <circle class="m-relogio" cx="695" cy="418" r="7"/>
+                <path class="m-cavalete" d="M564 490 552 544M582 490 594 544M573 500v44"/>
+                <use href="#icone-caso-3" x="548" y="462" width="46" height="46"/>
               </g>
 
               <!-- caso 4: a estação e o Expresso Aurora -->
@@ -831,6 +857,14 @@ WHERE '2026-03-02 09:30' BETWEEN inicio AND fim;</pre>
           <code>SILVA</code>.</p>
         <pre>SELECT nome FROM alunos WHERE nome ILIKE '%silva%';</pre>
       </section>
+      <section class="colinha__item" data-conceitos="null">
+        <h3>IS NULL <small>achar o vazio</small></h3>
+        <p>Uma coluna sem valor guarda <code>NULL</code>: o valor que não se sabe. Nada é igual a ele, nem outro
+          <code>NULL</code>, então o <code>= NULL</code> nunca acha nada. Use <code>IS NULL</code>, ou
+          <code>IS NOT NULL</code> para o contrário.</p>
+        <pre>SELECT nome FROM alunos
+WHERE email IS NULL;</pre>
+      </section>
       <section class="colinha__item" data-conceitos="ordem order limit">
         <h3>ORDER BY, LIMIT e DISTINCT <small>ordenar, cortar e tirar repetidos</small></h3>
         <p><code>ORDER BY</code> ordena; com <code>DESC</code>, do maior para o menor. Com <code>LIMIT 1</code> no fim,
@@ -850,6 +884,20 @@ FROM alunos a
 JOIN turmas t ON t.id = a.turma_id;</pre>
         <p>As letras <code>a</code> e <code>t</code> são apelidos: <code>a.nome</code> é a coluna nome da tabela
           alunos.</p>
+      </section>
+      <section class="colinha__item" data-conceitos="left">
+        <h3>LEFT JOIN <small>quem ficou sem par</small></h3>
+        <p>O <code>JOIN</code> só mostra as linhas que acharam par na outra tabela. O <code>LEFT JOIN</code> mostra
+          todas as da primeira; quando não há par, as colunas da outra tabela vêm <code>NULL</code>.</p>
+        <pre>SELECT t.nome, p.nome AS professor
+FROM turmas t
+LEFT JOIN professores p ON p.id = t.professor_id;</pre>
+        <p>Com <code>IS NULL</code> no <code>WHERE</code>, sobram só as que ficaram sem par. Aqui, as turmas ainda sem
+          professor.</p>
+        <pre>SELECT t.nome
+FROM turmas t
+LEFT JOIN professores p ON p.id = t.professor_id
+WHERE p.id IS NULL;</pre>
       </section>
       <section class="colinha__item" data-conceitos="subconsultas">
         <h3>Subconsulta com IN <small>uma consulta dentro da outra</small></h3>
@@ -871,6 +919,19 @@ FROM (SELECT nome, cidade FROM alunos
       UNION ALL
       SELECT nome, cidade FROM professores) t
 WHERE t.cidade = 'Santos';</pre>
+      </section>
+      <section class="colinha__item" data-conceitos="except intersect">
+        <h3>EXCEPT e INTERSECT <small>comparar duas listas</small></h3>
+        <p>Como o <code>UNION</code>, juntam duas consultas com as mesmas colunas. O <code>EXCEPT</code> fica com o que
+          está na primeira e não está na segunda: a ordem importa. Aqui, os alunos que não foram a nenhuma aula.</p>
+        <pre>SELECT id FROM alunos
+EXCEPT
+SELECT aluno_id FROM presencas;</pre>
+        <p>O <code>INTERSECT</code> fica só com o que está nas duas: aqui, quem é aluno e professor ao mesmo tempo. Dá
+          para encadear: com mais um <code>INTERSECT</code>, sobra o que está nas três listas.</p>
+        <pre>SELECT nome FROM alunos
+INTERSECT
+SELECT nome FROM professores;</pre>
       </section>
       <section class="colinha__item" data-conceitos="group count having">
         <h3>GROUP BY e COUNT <small>contar por grupo</small></h3>

@@ -23,13 +23,25 @@ function codigo(texto) {
   return elemento;
 }
 
+/** Uma comparação com NULL feita com sinal, como "devolucao = NULL": nunca acha nada. */
+const COMPARACAO_COM_NULL = /(<>|!=|=)\s*NULL\b/i;
+
 /**
  * Quando nada volta, quase sempre é um texto escrito diferente do banco: sem
  * acento, com outra maiúscula ou com um espaço a mais. A dica diz como conferir.
+ * Se a consulta compara com NULL usando um sinal, a dica explica o IS NULL.
  */
-function dicaDoResultadoVazio() {
+function dicaDoResultadoVazio(sql) {
   const dica = document.createElement('p');
   dica.className = 'vazio__dica';
+  const comparacao = COMPARACAO_COM_NULL.exec(sql ?? '');
+  if (comparacao) {
+    const sinal = comparacao[1];
+    dica.append('Nada é igual a ', codigo('NULL'), ', nem diferente dele: ', codigo('NULL'),
+      ' é o valor que não se sabe, e o ', codigo(`${sinal} NULL`), ' nunca acha nada. Use ',
+      codigo(sinal === '=' ? 'coluna IS NULL' : 'coluna IS NOT NULL'), '.');
+    return dica;
+  }
   dica.append('Confira se os textos estão escritos igual ao banco, com acento e maiúsculas: ',
     codigo("'São Paulo'"), ' não é igual a ', codigo("'sao paulo'"), '. Para ver como estão escritos, use ',
     codigo('SELECT DISTINCT coluna FROM tabela'), '. Para achar um pedaço do texto, use ',
@@ -39,14 +51,15 @@ function dicaDoResultadoVazio() {
 
 /**
  * Mostra os registros numa tabela. aoEscolherValor recebe o valor da célula
- * que o jogador tocar, para anotar na conclusão.
+ * que o jogador tocar, para anotar na conclusão. O sql é a consulta que deu o
+ * resultado: serve para escolher a dica quando nada volta.
  */
-export function mostrarResultado({ colunas, linhas, cortado }, milissegundos, aoEscolherValor) {
+export function mostrarResultado({ colunas, linhas, cortado }, milissegundos, aoEscolherValor, sql) {
   area.removeAttribute('aria-busy');
   const quantidade = `${linhas.length} ${linhas.length === 1 ? 'registro' : 'registros'}`;
   resumo.textContent = `${quantidade}${cortado ? ' (cortado)' : ''} · ${milissegundos} ms`;
   if (linhas.length === 0) {
-    area.replaceChildren(paragrafo('vazio', 'Nenhum registro encontrado.'), dicaDoResultadoVazio());
+    area.replaceChildren(paragrafo('vazio', 'Nenhum registro encontrado.'), dicaDoResultadoVazio(sql));
     return;
   }
 

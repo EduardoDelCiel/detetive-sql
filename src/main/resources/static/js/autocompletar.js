@@ -8,7 +8,7 @@ const COMANDOS = [
   'JOIN', 'LEFT JOIN', 'ON', 'IN', 'BETWEEN', 'LIKE', 'ILIKE', 'IS NULL', 'IS NOT NULL',
   'GROUP BY', 'ORDER BY', 'HAVING', 'LIMIT', 'ASC', 'DESC',
   'COUNT(*)', 'COUNT(DISTINCT', 'SUM(', 'AVG(', 'MIN(', 'MAX(',
-  'WITH', 'UNION', 'UNION ALL', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END', 'NULL',
+  'WITH', 'UNION', 'UNION ALL', 'EXCEPT', 'INTERSECT', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END', 'NULL',
 ];
 
 // Palavras que podem vir depois do nome de uma tabela sem serem apelido dela

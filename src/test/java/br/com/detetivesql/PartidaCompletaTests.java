@@ -163,6 +163,80 @@ class PartidaCompletaTests extends TesteComBancoDeDados {
                 .isEqualTo("5,6,7,8");
     }
 
+    @Test
+    void oCaso3SoAbreDepoisDoCaso2EVaiAteOFantasma() {
+        String token = cadastrar("Hercule Pincel");
+        for (String resposta : List.of("BZ-0001, BZ-0256, BZ-0315, BZ-0777", "Otávio Prates",
+                "Diego Fontes, Murilo Tavares, Renata Kobayashi", "Murilo Tavares")) {
+            assertThat(responder(token, resposta)).bodyJson().extractingPath("$.acertou").isEqualTo(true);
+        }
+
+        // Resolver o caso 1 abre o caso 2, mas ainda não o 3
+        assertThat(abrirCaso(token, 3)).hasStatus(HttpStatus.CONFLICT);
+        assertThat(abrirCaso(token, 2)).hasStatusOk();
+        for (String resposta : List.of("Cíntia Moraes", "Juca Pereira",
+                "Carla Dutra, Henrique Sá, Osvaldo Brito, Regina Albuquerque", "Regina Albuquerque")) {
+            assertThat(responder(token, resposta)).bodyJson().extractingPath("$.acertou").isEqualTo(true);
+        }
+        assertThat(abrirCaso(token, 3)).hasStatusOk();
+
+        // Fase 1 (EXCEPT): que pigmento está no quadro de hoje e não estava na Dama de 2019?
+        assertThat(faseAtual(token)).bodyJson().extractingPath("$.titulo").isEqualTo("O azul que não existia");
+        List<String> pigmento = primeiraColuna(consultar(token, """
+                SELECT pigmento FROM amostras WHERE obra = 'A Dama de Azul' AND data = '2026-11-29'
+                EXCEPT
+                SELECT pigmento FROM amostras WHERE obra = 'A Dama de Azul' AND data < '2026-01-01'
+                """));
+        // Com o EXCEPT na ordem trocada, sobra o azul de 2019: resposta errada
+        assertThat(responder(token, "azul-da-prússia")).bodyJson().extractingPath("$.acertou").isEqualTo(false);
+        assertThat(responder(token, pigmento.getFirst()))
+                .bodyJson().isLenientlyEqualTo("{\"acertou\": true, \"terminou\": false}");
+
+        // Fase 2 (IS NULL): quem não devolveu a lanterna no sábado?
+        assertThat(faseAtual(token)).bodyJson().extractingPath("$.titulo").isEqualTo("Uma luz no escuro");
+        List<String> semLanterna = primeiraColuna(consultar(token, """
+                SELECT p.nome FROM lanternas l JOIN pessoas p ON p.id = l.pessoa_id
+                WHERE l.devolucao IS NULL AND l.retirada >= '2026-11-28'
+                """));
+        assertThat(semLanterna).hasSize(3);
+        assertThat(responder(token, String.join(", ", semLanterna))).bodyJson().extractingPath("$.acertou").isEqualTo(true);
+
+        // Fase 3 (LEFT JOIN): onde o fantasma se mexeu pela primeira vez, sem o vigia na sala?
+        assertThat(faseAtual(token)).bodyJson().extractingPath("$.titulo").isEqualTo("Os passos do fantasma");
+        List<String> sala = primeiraColuna(consultar(token, """
+                SELECT s.sala FROM sensores s
+                LEFT JOIN rondas r ON r.sala = s.sala AND s.data_hora BETWEEN r.inicio AND r.fim
+                WHERE r.id IS NULL AND s.data_hora >= '2026-11-29'
+                ORDER BY s.data_hora LIMIT 1
+                """));
+        assertThat(responder(token, sala.getFirst())).bodyJson().extractingPath("$.acertou").isEqualTo(true);
+
+        // Fase 4 (INTERSECT): quem está nas três listas?
+        assertThat(faseAtual(token)).bodyJson().extractingPath("$.titulo").isEqualTo("Três pistas, um fantasma");
+        List<String> fantasma = primeiraColuna(consultar(token, """
+                SELECT p.nome FROM lanternas l JOIN pessoas p ON p.id = l.pessoa_id
+                WHERE l.devolucao IS NULL AND l.retirada >= '2026-11-28'
+                INTERSECT
+                SELECT p.nome FROM vendas v JOIN pessoas p ON p.id = v.pessoa_id
+                WHERE v.produto LIKE '%ftalocianina%'
+                INTERSECT
+                SELECT p.nome FROM copistas c JOIN pessoas p ON p.id = c.pessoa_id
+                WHERE c.obra = 'A Dama de Azul'
+                """));
+        assertThat(fantasma).containsExactly("Lúcio Vilela");
+        assertThat(responder(token, fantasma.getFirst()))
+                .bodyJson().isLenientlyEqualTo("{\"acertou\": true, \"terminou\": true}");
+
+        // Caso 3 resolvido: o epílogo conta quem era o fantasma, e as consultas ficaram nas fases 9 a 12
+        assertThat(faseAtual(token)).bodyJson().extractingPath("$.epilogo").asString()
+                .startsWith("Caso encerrado! O fantasma é Lúcio Vilela");
+        assertThat(registro(token, """
+                SELECT string_agg(c.fase::text, ',' ORDER BY c.id) FROM consultas c
+                JOIN jogadores j ON j.id = c.jogador_id WHERE j.token_hash = ?
+                """))
+                .isEqualTo("9,10,11,12");
+    }
+
     private List<String> primeiraColuna(MvcTestResult consulta) {
         assertThat(consulta).hasStatusOk();
         return JsonPath.read(corpo(consulta), "$.linhas[*][0]");
