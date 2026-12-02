@@ -56,6 +56,14 @@ export function desenharTrilha(atual) {
 
 /** Mostra a pista e os arquivos da fase. aoInserir recebe um nome de tabela ou coluna. */
 export function mostrarFase(fase, aoInserir) {
+  // Cada fase tem o seu papel (tema.css); quando a fase muda, o papel novo cai na mesa
+  const papel = $('.dossie');
+  if (papel.dataset.fase !== String(fase.numero)) {
+    papel.dataset.fase = fase.numero;
+    papel.classList.remove('dossie--nova');
+    void papel.offsetWidth; // tirar e pôr a classe de novo reinicia a animação
+    papel.classList.add('dossie--nova');
+  }
   $('#numero-fase').textContent = fase.numero;
   const selo = $('#conceito-fase');
   selo.textContent = `SQL · ${fase.conceito}`;
