@@ -30,19 +30,27 @@ class CasoControllerTests extends TesteComBancoDeDados {
             assertThat(json).isLenientlyEqualTo("""
                     {"agente": "Recém-Chegada", "casoAtual": null,
                      "casos": [{"numero": 1, "titulo": "O sumiço do troféu", "lugar": "Bug Zero", "liberado": true,
-                                "resolvido": false, "emAndamento": false, "estrelas": null, "segundos": null}]}
+                                "resolvido": false, "emAndamento": false, "estrelas": null, "segundos": null},
+                               {"numero": 2, "titulo": "Cadê o Pipoca?", "lugar": "Parque Girassol", "liberado": false,
+                                "resolvido": false, "emAndamento": false, "estrelas": null, "segundos": null,
+                                "historia": null}]}
                     """);
             assertThat(json).extractingPath("$.casos[0].historia").asString().startsWith("Sexta-feira, 13 de novembro");
             assertThat(json).extractingPath("$.casos[0].fases[*].conceito").asArray()
                     .containsExactly("WHERE", "JOIN", "Datas e subconsultas", "GROUP BY");
             assertThat(json).extractingPath("$.casos[0].fases[*].liberada").asArray().containsOnly(false);
+            assertThat(json).extractingPath("$.casos[1].fases[*].conceito").asArray()
+                    .containsExactly("ILIKE, ORDER BY e LIMIT", "JOIN com horários", "UNION", "COUNT(DISTINCT) e HAVING");
         });
     }
 
     @Test
     void aListaDosCasosEhPublica() {
         assertThat(mvc.get().uri("/casos")).hasStatusOk().bodyJson()
-                .isLenientlyEqualTo("[{\"numero\": 1, \"titulo\": \"O sumiço do troféu\", \"lugar\": \"Bug Zero\"}]");
+                .isLenientlyEqualTo("""
+                        [{"numero": 1, "titulo": "O sumiço do troféu", "lugar": "Bug Zero"},
+                         {"numero": 2, "titulo": "Cadê o Pipoca?", "lugar": "Parque Girassol"}]
+                        """);
     }
 
     @Test
@@ -66,7 +74,9 @@ class CasoControllerTests extends TesteComBancoDeDados {
             assertThat(json).extractingPath("$.trilha[*].ordem").asArray().containsExactly(1, 2, 3, 4);
         });
         assertThat(mapa(token)).bodyJson().satisfies(json -> {
-            assertThat(json).isLenientlyEqualTo("{\"casoAtual\": 1, \"casos\": [{\"emAndamento\": true}]}");
+            assertThat(json).isLenientlyEqualTo("""
+                    {"casoAtual": 1, "casos": [{"numero": 1, "emAndamento": true}, {"numero": 2, "emAndamento": false}]}
+                    """);
             assertThat(json).extractingPath("$.casos[0].fases[*].atual").asArray().containsExactly(true, false, false, false);
             assertThat(json).extractingPath("$.casos[0].fases[*].liberada").asArray().containsExactly(true, false, false, false);
             assertThat(json).extractingPath("$.casos[0].fases[*].concluida").asArray().containsOnly(false);
@@ -136,7 +146,8 @@ class CasoControllerTests extends TesteComBancoDeDados {
                 .bodyJson().isLenientlyEqualTo("{\"voce\": {\"nome\": \"Só Treino Não\", \"casos\": 1, \"estrelas\": 3}}");
         assertThat(mapa(token)).bodyJson().isLenientlyEqualTo("""
                 {"casos": [{"numero": 1, "resolvido": true, "emAndamento": false, "estrelas": 3,
-                            "fases": [{"concluida": true}, {"concluida": true}, {"concluida": true}, {"concluida": true}]}]}
+                            "fases": [{"concluida": true}, {"concluida": true}, {"concluida": true}, {"concluida": true}]},
+                           {"numero": 2, "liberado": true, "resolvido": false, "emAndamento": false}]}
                 """);
     }
 

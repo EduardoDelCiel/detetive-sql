@@ -2,7 +2,7 @@
 
 Jogo no navegador em que você descobre o culpado de um crime escrevendo consultas SQL de verdade.
 
-São cinco casos, de quatro fases cada, que abrem um depois do outro num mapa. O projeto está em construção: o primeiro caso já está pronto, e os outros quatro chegam em seguida. O planejamento do primeiro caso está em [docs/planejamento](docs/planejamento/README.md), e ele conta a solução do jogo.
+São cinco casos, de quatro fases cada, que abrem um depois do outro num mapa. O projeto está em construção: os casos 1 (O sumiço do troféu) e 2 (Cadê o Pipoca?) já estão prontos, e os outros três chegam em seguida. O planejamento dos casos está em [docs/planejamento](docs/planejamento/README.md), e ele conta a solução do jogo.
 
 ## Como rodar em desenvolvimento
 
@@ -137,7 +137,7 @@ Cada consulta traz no máximo 200 linhas, e o campo `cortado` diz se havia mais.
 O jogador digita SQL de verdade, e bloquear palavras como `DELETE` não basta. Por isso, a proteção tem várias camadas:
 
 1. **Validador:** antes de ir ao banco, o `ValidadorDeSql` aceita um comando por vez, e só de leitura (`SELECT`, `WITH`, `TABLE` ou `VALUES`). Ele existe para dar uma mensagem clara; as camadas seguintes são as que garantem a segurança.
-2. **Usuário do banco:** o SQL roda com o `detetive_jogador`. Ele só lê as quatro tabelas do caso, toda transação dele é somente leitura, e ele não vê o banco do sistema nem a consulta de outros jogadores.
+2. **Usuário do banco:** o SQL roda com o `detetive_jogador`. Ele só lê as tabelas dos casos, toda transação dele é somente leitura, e ele não vê o banco do sistema nem a consulta de outros jogadores.
 3. **Transação desfeita:** cada consulta roda numa transação que sempre termina em `rollback`. Antes de a conexão voltar ao pool, as travas de sessão também são soltas.
 4. **Tempo:** cada consulta tem 5 segundos, controlados pelo banco (`statement_timeout`) e pelo Java (`setQueryTimeout`).
 5. **Tamanho:** cada resultado tem no máximo 200 linhas (`setMaxRows`) e 2 MB.
@@ -152,15 +152,22 @@ Um único PostgreSQL guarda os dois bancos do jogo, cada um com o seu usuário:
 | Banco | Usuário | O que guarda |
 |---|---|---|
 | `detetive_sistema` | `detetive_sistema` | casos, fases, dicas, contas, sessões, tentativas, respostas, progresso e consultas |
-| `detetive_caso` | `detetive_caso` | pessoas, acessos, depoimentos e compras |
+| `detetive_caso` | `detetive_caso` | as tabelas dos casos, cada caso no seu schema |
 
 Um usuário não consegue se conectar ao banco do outro. Para abrir os bancos no DBeaver, use `localhost`, a porta do `.env` (5432, se você não mudou) e o usuário e a senha de cada banco.
 
-No banco do caso existe ainda o usuário `detetive_jogador`. É com ele que o SQL do jogador roda, e ele só consegue ler as quatro tabelas do caso: não altera nada, não vê o banco do sistema e não interfere nas consultas de outros jogadores.
+No banco do caso existe ainda o usuário `detetive_jogador`. É com ele que o SQL do jogador roda, e ele só consegue ler as tabelas dos casos: não altera nada, não vê o banco do sistema e não interfere nas consultas de outros jogadores.
 
 ## O banco do caso
 
-Na subida, o Flyway cria as tabelas e carrega os dados do caso a partir dos arquivos de `src/main/resources/db/caso`. Os dados de pessoas, acessos, compras e depoimentos vêm do programa `ferramentas/GeradorDosDadosDoCaso.java`. Ele mistura os registros da história com distrações sorteadas, que saem sempre iguais.
+Na subida, o Flyway cria as tabelas e carrega os dados dos casos a partir dos arquivos de `src/main/resources/db/caso`. Cada caso fica no seu schema: o caso 1 no `public` e o caso 2 no `parque`. Quando o jogador abre um caso, o jogo põe o schema dele no `search_path`, então o jogador escreve só `FROM pessoas`.
+
+Os dados vêm de um gerador por caso, que mistura os registros da história com distrações sorteadas, que saem sempre iguais:
+
+| Caso | Gerador | Teste que resolve o caso com SQL |
+|---|---|---|
+| 1. O sumiço do troféu | `ferramentas/GeradorDosDadosDoCaso.java` | `ResolucaoDoCasoTests` |
+| 2. Cadê o Pipoca? | `ferramentas/GeradorDoCasoDoParque.java` | `ResolucaoDoCasoDoParqueTests` |
 
 Para mudar os dados, altere o gerador e rode, na raiz do projeto:
 
@@ -168,7 +175,7 @@ Para mudar os dados, altere o gerador e rode, na raiz do projeto:
 java ferramentas/GeradorDosDadosDoCaso.java
 ```
 
-Depois, apague e recrie o banco com os dois comandos do fim desta página, porque o Flyway não roda de novo um arquivo que já rodou. O teste `ResolucaoDoCasoTests` resolve o caso inteiro com SQL e confere que cada fase continua com uma única resposta.
+Depois, apague e recrie o banco com os dois comandos do fim desta página, porque o Flyway não roda de novo um arquivo que já rodou. Os testes de resolução resolvem cada caso inteiro com SQL e conferem que cada fase continua com uma única resposta e que cada armadilha continua levando à resposta errada.
 
 ## Recriar o banco do zero
 

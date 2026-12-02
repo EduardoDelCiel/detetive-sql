@@ -181,6 +181,9 @@ function mostrarEstrelas(investigacao) {
 /** Preenche a tela de caso encerrado: o caso, as estrelas, o placar da tentativa e o epílogo. */
 export function mostrarEncerramento({ investigacao, epilogo, caso, trilha = [] }) {
   $('#encerramento-caso').textContent = caso ? `Caso ${caso.numero} · ${caso.titulo}` : '';
+  // O emblema do caso resolvido: o Pato de Ouro no caso 1, e o desenho de cada caso nos outros
+  const emblema = caso && document.getElementById(`icone-caso-${caso.numero}`) ? `icone-caso-${caso.numero}` : 'icone-pato';
+  $('#emblema-caso use').setAttribute('href', `#${emblema}`);
   mostrarEstrelas(investigacao);
   $('#placar-agente').textContent = investigacao.agente;
   $('#placar-tempo').textContent = formatarDuracao(investigacao.segundos * 1000);

@@ -687,7 +687,7 @@ export function criarMapa({ aoInvestigar, aoTreinar, aoTentarDeNovo, aoVerResult
       }
     } else if (vindoDe === 'caso' && abriuCaso && casos.get(abriuCaso)) {
       const novo = casos.get(abriuCaso);
-      foco = avisar(`Caso ${novo.numero} liberado: ${novo.titulo}!`,
+      foco = avisar(`Caso ${novo.numero} liberado: ${novo.titulo}${/[?!.]$/.test(novo.titulo) ? '' : '!'}`,
         { texto: 'Abrir o caso', icone: 'icone-pasta', aoClicar: () => abrirFicha(novo) });
     } else if (vindoDe === 'caso' && dados.casos.length === LUGARES.length && dados.casos.every(({ resolvido }) => resolvido)) {
       foco = avisar('Campanha completa! Você resolveu todos os casos. Confira o ranking geral.',

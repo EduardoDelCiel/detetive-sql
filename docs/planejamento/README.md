@@ -10,6 +10,15 @@
 
 O arquivo [04-dados-do-caso.md](04-dados-do-caso.md) completa o pacote: lista as pessoas e os registros sem os quais o caso não fecha, e as regras que os dados de distração precisam seguir. É o roteiro da etapa 3.
 
+## A campanha
+
+O jogo virou uma campanha de casos em sequência, cada um com 4 fases cada vez mais difíceis: o caso seguinte só abre para quem resolveu o anterior. Os documentos 01 a 04 são do caso 1. Cada caso seguinte tem um documento só, com a história, as fases, as armadilhas e as regras dos dados.
+
+| Caso | Lugar | SQL praticado | Documento |
+|---|---|---|---|
+| 1. O sumiço do troféu | Bug Zero | `WHERE`, `JOIN`, subconsultas, `GROUP BY` | 01 a 04 |
+| 2. Cadê o Pipoca? | Parque Girassol | `ILIKE`/`ORDER BY`/`LIMIT`, `JOIN` com horários, `UNION`, `COUNT(DISTINCT)`/`HAVING` | [05-caso-2-cade-o-pipoca.md](05-caso-2-cade-o-pipoca.md) |
+
 ## O caso em 30 segundos
 
 O Pato de Ouro, troféu do hackathon Bug Zero, some na sexta-feira, 13 de novembro de 2026, entre 22h e 23h. No lugar, alguém deixou um patinho de borracha comum e um bilhete: "Quack."

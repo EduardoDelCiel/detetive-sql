@@ -158,6 +158,25 @@
       <rect x="24" y="50" width="16" height="4.5" rx=".8" fill="#f8e3a6" opacity=".9"/>
       <rect x="12" y="58" width="40" height="4" rx="1.5" fill="#9c6a14"/>
     </symbol>
+    <!-- Os emblemas dos casos seguintes, no fim do caso e no mapa. Caso 2: o Pipoca cochilando,
+         com o bigode torto e a medalha de Gato Mais Fofo do Ano -->
+    <symbol id="icone-caso-2" viewBox="0 0 64 64">
+      <path fill="#e9862a" stroke="#8a4510" stroke-width="1.4" stroke-linejoin="round" d="M13 25 11 5 27 14Z"/>
+      <path fill="#e9862a" stroke="#8a4510" stroke-width="1.4" stroke-linejoin="round" d="M51 25 53 5 37 14Z"/>
+      <path fill="#ffc4a6" d="M15.5 20 14.5 10 23 14.8Z"/>
+      <path fill="#ffc4a6" d="M48.5 20 49.5 10 41 14.8Z"/>
+      <ellipse fill="#f39a3d" stroke="#8a4510" stroke-width="1.4" cx="32" cy="29" rx="21" ry="17.5"/>
+      <path fill="none" stroke="#c4600f" stroke-width="2.6" stroke-linecap="round" d="M32 12.5v6M25.5 13.5l1.8 4.6M38.5 13.5l-1.8 4.6"/>
+      <ellipse fill="#fff1df" cx="32" cy="36.5" rx="9.5" ry="6.5"/>
+      <path fill="none" stroke="#3a1e05" stroke-width="2" stroke-linecap="round" d="M19.5 28q4 3.2 8 0M36.5 28q4 3.2 8 0"/>
+      <path fill="#ff8a9c" d="M29.6 33.2h4.8L32 36Z"/>
+      <path fill="none" stroke="#3a1e05" stroke-width="1.5" stroke-linecap="round" d="M32 36v1.8q-2 2-4 .2M32 37.8q2 2 4 .2"/>
+      <path fill="none" stroke="#fffaf2" stroke-width="1.3" stroke-linecap="round" d="M23 34 8 31.5M23 37 8 38.5M41 34 56 31.5M41 37q9 .5 12 6.5"/>
+      <path fill="#d6453d" d="M25 44.5 21.5 56l5-2 2.5 4.5 3-11.5Z"/>
+      <path fill="#3f71a8" d="M39 44.5 42.5 56l-5-2-2.5 4.5-3-11.5Z"/>
+      <circle fill="url(#sprite-ouro)" stroke="#9c6a14" stroke-width="1.2" cx="32" cy="53.5" r="7.5"/>
+      <path fill="#fffbe8" opacity=".9" d="m32 49 1.3 2.8 3 .3-2.3 2 .7 3-2.7-1.6-2.7 1.6.7-3-2.3-2 3-.3Z"/>
+    </symbol>
   </svg>
 
   <!-- Abertura: a capa do caso, a história e o nome do detetive -->
@@ -405,7 +424,7 @@
                 <rect class="m-poste" x="478" y="372" width="5" height="40"/><circle class="m-lampada" cx="480.5" cy="370" r="7"/>
               </g>
 
-              <!-- caso 2: o Parque Estrelado (a roda-gigante gira por cima do desenho) -->
+              <!-- caso 2: o Parque Girassol, com a Tenda dos Gatos (a roda-gigante gira por cima do desenho) -->
               <g class="m-cena" data-caso="2">
                 <rect class="m-praca" x="378" y="612" width="330" height="140" rx="50"/>
                 <path class="m-ferro" d="M600 650 560 742M600 650 640 742M546 742h108"/>
@@ -418,6 +437,7 @@
                 <path class="m-fio" d="M690 640c-2 30 2 60-2 96M708 628c3 34-3 70 0 108"/>
                 <circle class="m-balao m-balao--vermelho" cx="690" cy="630" r="13"/>
                 <circle class="m-balao m-balao--azul" cx="710" cy="616" r="12"/>
+                <use href="#icone-caso-2" x="424" y="702" width="38" height="38"/>
               </g>
 
               <!-- caso 3: o museu, com colunas e a escadaria -->
@@ -698,7 +718,7 @@
     </button>
     <section class="papel encerramento__painel" aria-labelledby="titulo-encerramento">
       <p class="carimbo" aria-hidden="true">Caso encerrado</p>
-      <svg class="pato-dourado" viewBox="0 0 64 64" aria-hidden="true"><use href="#icone-pato"/></svg>
+      <svg id="emblema-caso" class="pato-dourado" viewBox="0 0 64 64" aria-hidden="true"><use href="#icone-pato"/></svg>
       <h1 id="titulo-encerramento" class="titulo-encerramento">Caso resolvido!</h1>
       <p id="encerramento-caso" class="subtitulo encerramento__caso"></p>
 
@@ -782,7 +802,8 @@
   <dialog id="colinha" class="dialogo dialogo--colinha" aria-labelledby="titulo-colinha">
     <h2 id="titulo-colinha" class="dialogo__titulo" tabindex="-1" autofocus>Colinha de SQL</h2>
     <p class="colinha__intro">Os comandos que resolvem os casos. Os exemplos usam uma escola de mentira, com as
-      tabelas <code>alunos</code>, <code>turmas</code> e <code>presencas</code>: troque pelos nomes das tabelas do caso.
+      tabelas <code>alunos</code>, <code>professores</code>, <code>turmas</code> e <code>presencas</code>: troque pelos
+      nomes das tabelas do caso.
       A colinha não soma tempo no ranking.</p>
     <div class="colinha">
       <section class="colinha__item" data-conceitos="select">
@@ -791,7 +812,7 @@
           primeiras linhas: bom para espiar uma tabela.</p>
         <pre>SELECT nome, idade FROM alunos LIMIT 10;</pre>
       </section>
-      <section class="colinha__item" data-conceitos="where subconsultas">
+      <section class="colinha__item" data-conceitos="where subconsultas ilike horários">
         <h3>WHERE <small>filtrar linhas</small></h3>
         <p>Textos vão entre aspas simples, escritos igual ao banco, com acento e maiúsculas. Junte condições com
           <code>AND</code> e <code>OR</code>.</p>
@@ -801,14 +822,23 @@ WHERE cidade = 'São Paulo' AND idade >= 18;</pre>
           <code>BETWEEN</code> pega um intervalo, com as duas pontas.</p>
         <pre>SELECT * FROM presencas
 WHERE data_hora BETWEEN '2026-03-02 08:00' AND '2026-03-02 12:00';</pre>
+        <p>O <code>BETWEEN</code> também funciona ao contrário: um horário entre duas colunas. Aqui, as turmas que
+          estavam em aula às 9h30.</p>
+        <pre>SELECT nome FROM turmas
+WHERE '2026-03-02 09:30' BETWEEN inicio AND fim;</pre>
         <p>Para achar um pedaço de texto, use <code>ILIKE</code> com <code>%</code> (qualquer coisa antes ou
-          depois), sem ligar para maiúsculas.</p>
+          depois), sem ligar para maiúsculas. O <code>LIKE</code> liga: <code>'%Silva%'</code> não acha
+          <code>SILVA</code>.</p>
         <pre>SELECT nome FROM alunos WHERE nome ILIKE '%silva%';</pre>
       </section>
-      <section class="colinha__item" data-conceitos="ordem">
-        <h3>ORDER BY e DISTINCT <small>ordenar e tirar repetidos</small></h3>
-        <p><code>ORDER BY</code> ordena; com <code>DESC</code>, do maior para o menor. <code>DISTINCT</code> mostra cada
-          valor uma vez só: ótimo para ver como os textos estão escritos.</p>
+      <section class="colinha__item" data-conceitos="ordem order limit">
+        <h3>ORDER BY, LIMIT e DISTINCT <small>ordenar, cortar e tirar repetidos</small></h3>
+        <p><code>ORDER BY</code> ordena; com <code>DESC</code>, do maior para o menor. Com <code>LIMIT 1</code> no fim,
+          sobra só o primeiro da fila: o mais recente, o maior, o último.</p>
+        <pre>SELECT * FROM presencas
+ORDER BY data_hora DESC
+LIMIT 1;</pre>
+        <p><code>DISTINCT</code> mostra cada valor uma vez só: ótimo para ver como os textos estão escritos.</p>
         <pre>SELECT DISTINCT cidade FROM alunos ORDER BY cidade;</pre>
       </section>
       <section class="colinha__item" data-conceitos="join">
@@ -827,7 +857,22 @@ JOIN turmas t ON t.id = a.turma_id;</pre>
         <pre>SELECT nome FROM alunos
 WHERE turma_id IN (SELECT id FROM turmas WHERE turno = 'noite');</pre>
       </section>
-      <section class="colinha__item" data-conceitos="group">
+      <section class="colinha__item" data-conceitos="union">
+        <h3>UNION <small>uma lista embaixo da outra</small></h3>
+        <p>Junta o resultado de duas consultas com as mesmas colunas. O <code>UNION</code> tira as linhas repetidas; o
+          <code>UNION ALL</code> deixa todas.</p>
+        <pre>SELECT nome FROM alunos
+UNION
+SELECT nome FROM professores;</pre>
+        <p>Entre parênteses, no <code>FROM</code>, o <code>UNION</code> vira uma tabela só, que dá para filtrar e juntar
+          com outras.</p>
+        <pre>SELECT t.nome
+FROM (SELECT nome, cidade FROM alunos
+      UNION ALL
+      SELECT nome, cidade FROM professores) t
+WHERE t.cidade = 'Santos';</pre>
+      </section>
+      <section class="colinha__item" data-conceitos="group count having">
         <h3>GROUP BY e COUNT <small>contar por grupo</small></h3>
         <p>Junta as linhas com o mesmo valor num grupo só e conta quantas são. <code>HAVING</code> filtra os grupos
           depois de contar.</p>
@@ -836,6 +881,12 @@ FROM alunos
 GROUP BY turma_id
 HAVING count(*) > 30
 ORDER BY total DESC;</pre>
+        <p><code>count(*)</code> conta linhas; <code>count(DISTINCT coluna)</code> conta valores diferentes. Aqui, os
+          alunos que assistiram aula em mais de uma sala.</p>
+        <pre>SELECT aluno_id, count(DISTINCT sala) AS salas
+FROM presencas
+GROUP BY aluno_id
+HAVING count(DISTINCT sala) > 1;</pre>
       </section>
     </div>
     <form method="dialog">
