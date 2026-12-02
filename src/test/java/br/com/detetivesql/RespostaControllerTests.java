@@ -67,6 +67,40 @@ class RespostaControllerTests extends TesteComBancoDeDados {
     }
 
     @Test
+    void respostaNoFormatoErradoExplicaOQueAFasePedeENaoContaComoErro() {
+        // fase 1 pede crachás
+        assertThat(responder(token(), "Otávio Prates"))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson().extractingPath("$.erro")
+                .isEqualTo("Esta fase pede códigos de crachá, como BZ-0123, separados por vírgula.");
+        // os crachás valem sem o BZ- e com pontuação nas pontas
+        assertThat(responder(token(), "0001, 0256; bz 0315, BZ-0777.")).bodyJson().extractingPath("$.acertou").isEqualTo(true);
+
+        // fase 2 pede o nome de uma pessoa só
+        assertThat(responder(token(), "BZ-0256")).hasStatus(HttpStatus.BAD_REQUEST).bodyJson().extractingPath("$.erro")
+                .isEqualTo("Esta fase pede nomes de pessoas, não crachás. Escreva o nome completo, como aparece "
+                        + "na tabela pessoas.");
+        assertThat(responder(token(), "Otávio")).hasStatus(HttpStatus.BAD_REQUEST).bodyJson().extractingPath("$.erro")
+                .isEqualTo("Escreva o nome completo, com sobrenome, como aparece na tabela pessoas "
+                        + "(por exemplo, Fulano de Tal).");
+        assertThat(responder(token(), "Otávio Prates, Heitor Vasconcelos")).hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson().extractingPath("$.erro").isEqualTo("Esta fase tem uma resposta só: mande o nome de uma pessoa.");
+        assertThat(responder(token(), "otavio  prates")).bodyJson().extractingPath("$.acertou").isEqualTo(true);
+
+        // fase 3 pede nomes completos
+        assertThat(responder(token(), "Diego, Murilo, Renata")).hasStatus(HttpStatus.BAD_REQUEST);
+
+        // nada disso foi gravado nem conta como erro
+        assertThat(faseAtual(token())).bodyJson().isLenientlyEqualTo("{\"numero\": 3, \"investigacao\": {\"erros\": 0}}");
+        assertThat(sistema.sql("""
+                        SELECT count(*) FROM respostas r JOIN jogadores j ON j.id = r.jogador_id WHERE j.token_hash = ?
+                        """)
+                .params(Sha256.hex(token()))
+                .query(Long.class)
+                .single()).isEqualTo(2);
+    }
+
+    @Test
     void respostaVaziaOuSemTokenEhRecusada() {
         assertThat(responder(token(), "  "))
                 .hasStatus(HttpStatus.BAD_REQUEST)

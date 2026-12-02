@@ -12,7 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Confere a resposta do jogador para a fase atual. Acerto conclui a fase e
  * libera a próxima (ou termina o caso); erro mantém a fase. Toda resposta fica
- * registrada.
+ * registrada, menos a que vem no formato errado (veja {@link FormatoDaResposta}):
+ * essa volta com uma explicação e não conta como erro.
  */
 @Service
 public class ConferenciaDeRespostas {
@@ -37,6 +38,10 @@ public class ConferenciaDeRespostas {
         }
         Fase fase = fases.atualDo(jogador)
                 .orElseThrow(() -> new PedidoRecusadoException("Você já resolveu o caso.", HttpStatus.CONFLICT));
+        // formato errado não é erro: o jogador recebe a explicação, e nada é gravado nem soma tempo
+        FormatoDaResposta.problema(resposta, fase).ifPresent(problema -> {
+            throw new PedidoRecusadoException(problema, HttpStatus.BAD_REQUEST);
+        });
         boolean acertou = Sha256.hex(FormaCanonica.de(resposta, fase)).equals(fase.respostaHash());
         sistema.sql("INSERT INTO respostas (jogador_id, tentativa, fase, resposta, acertou) VALUES (?, ?, ?, ?, ?)")
                 .params(jogador.id(), jogador.tentativa(), fase.numero(), resposta, acertou)

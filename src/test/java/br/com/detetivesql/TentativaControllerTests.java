@@ -25,7 +25,7 @@ class TentativaControllerTests extends TesteComBancoDeDados {
     void quemResolveuComecaDeNovoDaFase1ComTudoZerado() {
         String token = cadastrar("Revanche");
         consultar(token, "SELECT 1");
-        responder(token, "chute errado");
+        responder(token, "BZ-0190");  // crachá errado: conta como erro
         abrirDica(token, 1);
         resolverOCaso(token);
         assertThat(faseAtual(token)).bodyJson().isLenientlyEqualTo("""
@@ -54,7 +54,7 @@ class TentativaControllerTests extends TesteComBancoDeDados {
         consultar(token, "SELECT 1");
         consultar(token, "SELECT 2");
         abrirDica(token, 1);
-        responder(token, "outro chute");
+        responder(token, "BZ-0190");
         assertThat(faseAtual(token)).bodyJson().isLenientlyEqualTo("""
                 {"investigacao": {"tentativa": 2, "consultas": 2, "dicas": 1, "erros": 1}}
                 """);
