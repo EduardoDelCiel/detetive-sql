@@ -64,7 +64,7 @@ public class ExecutorDeConsultas {
                     HttpStatus.SERVICE_UNAVAILABLE);
         }
         catch (SQLException erro) {
-            throw new ConsultaRecusadaException(tradutor.traduzir(erro));
+            throw new ConsultaRecusadaException(tradutor.traduzir(erro, comandoDoJogador));
         }
     }
 

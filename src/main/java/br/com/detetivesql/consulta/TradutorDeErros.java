@@ -1,11 +1,15 @@
 package br.com.detetivesql.consulta;
 
 import java.sql.SQLException;
+import java.util.List;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.postgresql.util.PSQLException;
 import org.postgresql.util.ServerErrorMessage;
+
+import br.com.detetivesql.consulta.SugestaoDeDigitacao.Palavra;
 
 import org.springframework.stereotype.Component;
 
@@ -14,6 +18,10 @@ import org.springframework.stereotype.Component;
  * dica do que fazer. Erros sem tradução aparecem como o PostgreSQL escreveu.
  * O usuário do jogador recebe as mensagens do banco sempre em inglês
  * (lc_messages = 'C'), para estes padrões funcionarem.
+ *
+ * <p>Com o SQL que o jogador mandou, a mensagem também aponta os tropeços mais
+ * comuns de quem está começando: um comando digitado errado (FORM no lugar de
+ * FROM), um texto entre aspas duplas e o nome de uma tabela quase certo.
  */
 @Component
 class TradutorDeErros {
@@ -21,6 +29,7 @@ class TradutorDeErros {
     private static final Pattern ENTRE_ASPAS = Pattern.compile("\"([^\"]*)\"");
     private static final Pattern COLUNA_INEXISTENTE = Pattern.compile("column \"?([^\"]+?)\"? does not exist");
     private static final Pattern VALOR_INVALIDO = Pattern.compile("invalid input syntax for type ([^:]+): \"(.*)\"");
+    private static final List<String> TABELAS_DO_CASO = List.of("pessoas", "acessos", "depoimentos", "compras");
 
     private final LimitesDasConsultas limites;
 
@@ -28,9 +37,10 @@ class TradutorDeErros {
         this.limites = limites;
     }
 
-    String traduzir(SQLException erro) {
+    /** A mensagem para o jogador. sql é o comando que ele mandou, para achar erros de digitação. */
+    String traduzir(SQLException erro, String sql) {
         if (erro instanceof PSQLException psql && psql.getServerErrorMessage() != null) {
-            return traduzir(psql.getServerErrorMessage());
+            return traduzir(psql.getServerErrorMessage(), sql == null ? "" : sql);
         }
         // Erros do próprio driver, sem resposta do banco
         String mensagem = erro.getMessage() == null ? "" : erro.getMessage();
@@ -43,16 +53,16 @@ class TradutorDeErros {
         return "Erro do banco: " + mensagem;
     }
 
-    private String traduzir(ServerErrorMessage erro) {
+    private String traduzir(ServerErrorMessage erro, String sql) {
         String mensagem = erro.getMessage();
         return switch (erro.getSQLState()) {
             case "57014" -> tempoEsgotado();
             case "42601" -> mensagem.contains("end of input")
                     ? "A consulta acabou antes da hora: está faltando alguma coisa no fim."
-                    : "Erro de sintaxe perto de \"" + entreAspas(mensagem) + "\" (caractere " + erro.getPosition() + ").";
-            case "42P01" -> "A tabela \"" + entreAspas(mensagem)
-                    + "\" não existe. As tabelas do caso são pessoas, acessos, depoimentos e compras.";
-            case "42703" -> colunaInexistente(mensagem, erro.getHint());
+                    : "Erro de sintaxe perto de \"" + entreAspas(mensagem) + "\" (caractere " + erro.getPosition() + ")."
+                            + comandoDigitadoErrado(sql, erro.getPosition());
+            case "42P01" -> tabelaInexistente(entreAspas(mensagem));
+            case "42703" -> colunaInexistente(mensagem, erro.getHint(), sql);
             case "42702" -> "A coluna \"" + entreAspas(mensagem)
                     + "\" existe em mais de uma tabela. Diga de qual ela é, como p.id.";
             case "42803" -> "A coluna \"" + entreAspas(mensagem)
@@ -77,12 +87,68 @@ class TradutorDeErros {
         return "A consulta passou de " + limites.tempoLimite().toSeconds() + " segundos e foi interrompida.";
     }
 
-    private String colunaInexistente(String mensagem, String dica) {
+    /**
+     * O banco parou na palavra da posição (a primeira letra do SQL é 1). O
+     * comando digitado errado costuma ser essa palavra ou a anterior: em
+     * "SELECT nome FORM pessoas", o banco para em pessoas, e o erro é o FORM.
+     */
+    private static String comandoDigitadoErrado(String sql, int posicao) {
+        if (posicao <= 0) {
+            return "";
+        }
+        List<Palavra> palavras = SugestaoDeDigitacao.palavras(sql);
+        Palavra atual = null;
+        Palavra anterior = null;
+        for (Palavra palavra : palavras) {
+            if (palavra.contem(posicao)) {
+                atual = palavra;
+                break;
+            }
+            if (palavra.posicao() > posicao) {
+                break;
+            }
+            anterior = palavra;
+        }
+        for (Palavra suspeita : new Palavra[] { atual, anterior }) {
+            if (suspeita == null) {
+                continue;
+            }
+            Optional<String> comando = SugestaoDeDigitacao.comando(suspeita.texto());
+            if (comando.isPresent()) {
+                return " Você quis dizer " + comando.get() + " no lugar de \"" + suspeita.texto() + "\"?";
+            }
+        }
+        return "";
+    }
+
+    private static String tabelaInexistente(String nome) {
+        String sugestao = SugestaoDeDigitacao.parecida(nome, TABELAS_DO_CASO, 2)
+                .map(tabela -> " Você quis dizer " + tabela + "?")
+                .orElse("");
+        return "A tabela \"" + nome + "\" não existe." + sugestao
+                + " As tabelas do caso são pessoas, acessos, depoimentos e compras.";
+    }
+
+    /**
+     * Uma coluna que não existe. Quando o nome veio entre aspas duplas, ou nem
+     * tem cara de coluna (espaço, acento, maiúscula), o jogador quis escrever um
+     * texto: texto vai entre aspas simples.
+     */
+    private static String colunaInexistente(String mensagem, String dica, String sql) {
         Matcher coluna = COLUNA_INEXISTENTE.matcher(mensagem);
         String nome = coluna.find() ? coluna.group(1) : entreAspas(mensagem);
-        String sugestao = dica == null || !dica.startsWith("Perhaps you meant") ? ""
-                : " Você quis dizer \"" + entreAspas(dica) + "\"?";
-        return "A coluna \"" + nome + "\" não existe." + sugestao;
+        if (dica != null && dica.startsWith("Perhaps you meant")) {
+            return "A coluna \"" + nome + "\" não existe. Você quis dizer \"" + entreAspas(dica) + "\"?";
+        }
+        if (sql.contains("\"" + nome + "\"") || !nome.matches("[a-z_][a-z0-9_]*")) {
+            return "Textos vão entre aspas simples: escreva '" + nome + "' no lugar de \"" + nome + "\". "
+                    + "Com aspas duplas, o banco procura uma coluna com esse nome.";
+        }
+        Optional<String> comando = SugestaoDeDigitacao.comando(nome);
+        if (comando.isPresent()) {
+            return "A coluna \"" + nome + "\" não existe. Você quis dizer " + comando.get() + "?";
+        }
+        return "A coluna \"" + nome + "\" não existe. Se era um texto, escreva entre aspas simples: '" + nome + "'.";
     }
 
     private String valorInvalido(String mensagem) {

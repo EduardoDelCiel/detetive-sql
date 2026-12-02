@@ -39,8 +39,14 @@ class ValidadorDeSql {
             throw new ConsultaRecusadaException("Envie um comando por vez.");
         }
         String comando = comandos.getFirst();
-        if (!COMANDOS_DE_LEITURA.contains(primeiraPalavra(comando).toUpperCase(Locale.ROOT))) {
-            throw new ConsultaRecusadaException("Só consultas de leitura são aceitas: comece com SELECT ou WITH.");
+        String primeira = primeiraPalavra(comando);
+        if (!COMANDOS_DE_LEITURA.contains(primeira.toUpperCase(Locale.ROOT))) {
+            // SLECT, SELEC...: quem digitou errado ganha a correção, e não um "só leitura"
+            String sugestao = SugestaoDeDigitacao.comando(primeira)
+                    .filter("SELECT"::equals)
+                    .map(comandoCerto -> " Você quis dizer SELECT no lugar de \"" + primeira + "\"?")
+                    .orElse("");
+            throw new ConsultaRecusadaException("Só consultas de leitura são aceitas: comece com SELECT ou WITH." + sugestao);
         }
         return comando.strip();
     }

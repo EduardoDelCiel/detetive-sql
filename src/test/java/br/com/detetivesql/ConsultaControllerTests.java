@@ -122,8 +122,27 @@ class ConsultaControllerTests extends TesteComBancoDeDados {
         return Stream.of(
                 Arguments.of("SELECT nome FROM pessoas WHERE",
                         "A consulta acabou antes da hora: está faltando alguma coisa no fim."),
-                Arguments.of("SELECT nome FORM pessoas", "Erro de sintaxe perto de \"pessoas\" (caractere 18)."),
+                Arguments.of("SELECT nome FORM pessoas", "Erro de sintaxe perto de \"pessoas\" (caractere 18). "
+                        + "Você quis dizer FROM no lugar de \"FORM\"?"),
+                Arguments.of("SLECT * FROM acessos", "Só consultas de leitura são aceitas: comece com SELECT ou WITH. "
+                        + "Você quis dizer SELECT no lugar de \"SLECT\"?"),
+                Arguments.of("SELECT * FROM acessos WHRE resultado = 'negado'", "Erro de sintaxe perto de \"resultado\" "
+                        + "(caractere 28). Você quis dizer WHERE no lugar de \"WHRE\"?"),
+                Arguments.of("SELECT * FROM acessos ODER BY data_hora", "Erro de sintaxe perto de \"BY\" (caractere 28). "
+                        + "Você quis dizer ORDER no lugar de \"ODER\"?"),
+                Arguments.of("SELECT DISTINC local FROM acessos",
+                        "A coluna \"distinc\" não existe. Você quis dizer DISTINCT?"),
+                Arguments.of("SELECT * FROM acessos WHERE local = \"Sala do Troféu\"",
+                        "Textos vão entre aspas simples: escreva 'Sala do Troféu' no lugar de \"Sala do Troféu\". "
+                        + "Com aspas duplas, o banco procura uma coluna com esse nome."),
+                Arguments.of("SELECT * FROM acessos WHERE resultado = \"liberado\"",
+                        "Textos vão entre aspas simples: escreva 'liberado' no lugar de \"liberado\". "
+                        + "Com aspas duplas, o banco procura uma coluna com esse nome."),
+                Arguments.of("SELECT * FROM acessos WHERE resultado = negado",
+                        "A coluna \"negado\" não existe. Se era um texto, escreva entre aspas simples: 'negado'."),
                 Arguments.of("SELECT * FROM suspeitos", "A tabela \"suspeitos\" não existe. "
+                        + "As tabelas do caso são pessoas, acessos, depoimentos e compras."),
+                Arguments.of("SELECT * FROM acesso", "A tabela \"acesso\" não existe. Você quis dizer acessos? "
                         + "As tabelas do caso são pessoas, acessos, depoimentos e compras."),
                 Arguments.of("SELECT nomee FROM pessoas",
                         "A coluna \"nomee\" não existe. Você quis dizer \"pessoas.nome\"?"),
