@@ -238,18 +238,47 @@
           <span class="ponto" aria-hidden="true"></span>
           Terminal da investigação · aguardando identificação
         </h2>
-        <form id="form-cadastro" class="cadastro" novalidate>
-          <label for="nome">Nome de detetive</label>
-          <div class="prompt">
-            <span aria-hidden="true">&gt;</span>
-            <input id="nome" name="nome" maxlength="30" autocomplete="nickname" placeholder="Digite seu nome" required>
+        <!-- Criar conta ou entrar: com a conta, a pessoa continua de onde parou em qualquer aparelho -->
+        <div id="acesso-contas">
+          <div class="abas" role="tablist" aria-label="Acesso">
+            <button type="button" role="tab" id="aba-criar" class="aba" aria-selected="true" aria-controls="form-cadastro">Criar conta</button>
+            <button type="button" role="tab" id="aba-entrar" class="aba" aria-selected="false" aria-controls="form-entrar" tabindex="-1">Já tenho conta</button>
           </div>
-          <button type="submit" class="botao botao--principal">
-            <svg class="icone" aria-hidden="true"><use href="#icone-lupa"/></svg>
-            Iniciar investigação
-          </button>
-          <p id="erro-cadastro" class="mensagem mensagem--erro" role="alert" hidden></p>
-        </form>
+          <form id="form-cadastro" class="cadastro" role="tabpanel" aria-labelledby="aba-criar" novalidate>
+            <label for="nome">Nome de detetive</label>
+            <div class="prompt">
+              <span aria-hidden="true">&gt;</span>
+              <input id="nome" name="nome" maxlength="30" autocomplete="username" placeholder="Como você quer aparecer no ranking" required>
+            </div>
+            <label for="senha">Senha <small>(pelo menos 6 caracteres)</small></label>
+            <div class="prompt">
+              <span aria-hidden="true">&gt;</span>
+              <input id="senha" name="senha" type="password" minlength="6" maxlength="72" autocomplete="new-password" placeholder="Para entrar de qualquer aparelho" required>
+            </div>
+            <button type="submit" class="botao botao--principal">
+              <svg class="icone" aria-hidden="true"><use href="#icone-lupa"/></svg>
+              Criar conta e investigar
+            </button>
+            <p id="erro-cadastro" class="mensagem mensagem--erro" role="alert" hidden></p>
+          </form>
+          <form id="form-entrar" class="cadastro" role="tabpanel" aria-labelledby="aba-entrar" novalidate hidden>
+            <label for="nome-entrar">Nome de detetive</label>
+            <div class="prompt">
+              <span aria-hidden="true">&gt;</span>
+              <input id="nome-entrar" name="nome" maxlength="30" autocomplete="username" required>
+            </div>
+            <label for="senha-entrar">Senha</label>
+            <div class="prompt">
+              <span aria-hidden="true">&gt;</span>
+              <input id="senha-entrar" name="senha" type="password" maxlength="72" autocomplete="current-password" required>
+            </div>
+            <button type="submit" class="botao botao--principal">
+              <svg class="icone" aria-hidden="true"><use href="#icone-lupa"/></svg>
+              Entrar
+            </button>
+            <p id="erro-entrar" class="mensagem mensagem--erro" role="alert" hidden></p>
+          </form>
+        </div>
 
         <div id="retomar" class="retomar" hidden>
           <p><span id="retomar-situacao">Investigação em andamento</span>: agente <strong id="retomar-nome"></strong></p>
@@ -258,7 +287,7 @@
             <svg class="icone" aria-hidden="true"><use href="#icone-lupa"/></svg>
             <span id="botao-continuar-texto">Continuar investigação</span>
           </button>
-          <button type="button" id="botao-recomecar" class="botao">Começar do zero</button>
+          <button type="button" id="botao-recomecar" class="botao">Sair da conta</button>
           <p id="erro-retomar" class="mensagem mensagem--erro" role="alert" hidden></p>
         </div>
       </section>

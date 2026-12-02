@@ -36,7 +36,7 @@ class DetetiveSqlApplicationTests extends TesteComBancoDeDados {
                 .query(String.class)
                 .list())
                 .containsExactlyInAnyOrder("fases", "jogadores", "progresso", "consultas", "respostas", "casos",
-                        "dicas", "dicas_abertas", "tentativas");
+                        "dicas", "dicas_abertas", "tentativas", "sessoes");
         assertThat(sistema.sql("SELECT numero || ' - ' || titulo || ' (' || conceito || ')' FROM fases ORDER BY numero")
                 .query(String.class)
                 .list())

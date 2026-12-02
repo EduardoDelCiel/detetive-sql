@@ -133,6 +133,13 @@ input:focus-visible, textarea:focus-visible, .botao:focus-visible, summary:focus
 .acesso__topo { display: flex; align-items: center; gap: 8px; font-size: .82rem; font-weight: 600; }
 .cadastro { display: grid; gap: 10px; }
 .cadastro label { font-weight: 600; }
+.cadastro label small { font-size: .78em; text-transform: none; letter-spacing: 0; }
+/* As abas Criar conta e Já tenho conta */
+.abas { display: flex; margin-bottom: 14px; border-bottom: 1px solid var(--borda); }
+.aba {
+  flex: 1; padding: 10px 8px; font: inherit; color: inherit; cursor: pointer;
+  background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px;
+}
 .prompt { display: flex; align-items: center; gap: 10px; }
 .prompt > span { font: 700 1.2rem var(--fonte-codigo); color: var(--destaque); }
 .retomar { display: grid; gap: 10px; }

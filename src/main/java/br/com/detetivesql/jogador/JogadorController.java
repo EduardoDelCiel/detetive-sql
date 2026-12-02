@@ -10,7 +10,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** POST /jogadores: recebe o nome e devolve o token do jogador. */
+/**
+ * POST /jogadores: cria a conta (nome de detetive e senha) e devolve o token da
+ * sessão deste aparelho. Sem senha, o jogador joga só neste aparelho, como
+ * antes das contas.
+ */
 @RestController
 class JogadorController {
 
@@ -26,15 +30,24 @@ class JogadorController {
     @PostMapping("/jogadores")
     @ResponseStatus(HttpStatus.CREATED)
     NovoJogador cadastrar(@RequestBody PedidoDeCadastro pedido) {
-        String nome = pedido.nome() == null ? "" : pedido.nome().strip().replaceAll("\\s+", " ");
+        String nome = normalizar(pedido.nome());
         if (!NOME_VALIDO.matcher(nome).matches()) {
             throw new PedidoRecusadoException("O nome precisa ter de 1 a 30 caracteres, só com letras, números, "
                     + "espaço, ponto, hífen ou apóstrofo.", HttpStatus.BAD_REQUEST);
         }
-        return new NovoJogador(jogadores.cadastrar(nome));
+        if (pedido.senha() != null && !Jogadores.senhaServe(pedido.senha())) {
+            throw new PedidoRecusadoException("A senha precisa ter pelo menos " + Jogadores.SENHA_MINIMA
+                    + " caracteres.", HttpStatus.BAD_REQUEST);
+        }
+        return new NovoJogador(jogadores.cadastrar(nome, pedido.senha()));
     }
 
-    record PedidoDeCadastro(String nome) {
+    /** Tira os espaços das pontas e junta os repetidos: "  Ana   Lima " vira "Ana Lima". */
+    static String normalizar(String nome) {
+        return nome == null ? "" : nome.strip().replaceAll("\\s+", " ");
+    }
+
+    record PedidoDeCadastro(String nome, String senha) {
     }
 
     record NovoJogador(String token) {

@@ -74,7 +74,9 @@ async function pedir(metodo, caminho, corpo) {
 }
 
 export const api = {
-  cadastrar: (nome) => pedir('POST', '/jogadores', { nome }),
+  cadastrar: (nome, senha) => pedir('POST', '/jogadores', { nome, senha }),
+  entrar: (nome, senha) => pedir('POST', '/sessoes', { nome, senha }),
+  sair: () => pedir('DELETE', '/sessoes'),
   faseAtual: () => pedir('GET', '/fases/atual'),
   consultar: (sql) => pedir('POST', '/consultas', { sql }),
   responder: (resposta) => pedir('POST', '/respostas', { resposta }),

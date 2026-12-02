@@ -30,10 +30,10 @@ const telaPequena = () => window.matchMedia('(max-width: 640px)').matches;
 
 // ------------------------------------------------------------- abertura
 
-/** Mostra a abertura: o cadastro, ou a opção de continuar a investigação salva. */
+/** Mostra a abertura: criar conta ou entrar, ou a opção de continuar com a conta deste aparelho. */
 function prepararAbertura(aviso = '') {
   const salva = sessao.ler();
-  $('#form-cadastro').hidden = Boolean(salva);
+  $('#acesso-contas').hidden = Boolean(salva);
   $('#retomar').hidden = !salva;
   if (salva) {
     $('#retomar-nome').textContent = salva.nome;
@@ -47,21 +47,48 @@ function prepararAbertura(aviso = '') {
   mostrarTela('abertura');
 }
 
-async function cadastrar(evento) {
-  evento.preventDefault();
-  const nome = $('#nome').value.trim();
-  const erro = $('#erro-cadastro');
+// As abas Criar conta e Já tenho conta: as setas trocam de aba, como em qualquer lista de abas
+const abas = [$('#aba-criar'), $('#aba-entrar')];
+
+function escolherAba(aba) {
+  for (const outra of abas) {
+    const escolhida = outra === aba;
+    outra.setAttribute('aria-selected', String(escolhida));
+    outra.tabIndex = escolhida ? 0 : -1;
+    $(`#${outra.getAttribute('aria-controls')}`).hidden = !escolhida;
+  }
+}
+
+/** Lê o nome e a senha de um formulário, avisando o que falta. Devolve null se faltar algo. */
+function lerConta(campoNome, campoSenha, erro, { senhaMinima = 1 } = {}) {
+  const nome = campoNome.value.trim();
+  const senha = campoSenha.value;
   if (!nome) {
     mostrarMensagem(erro, 'Digite seu nome de detetive.');
-    $('#nome').focus();
-    return;
+    campoNome.focus();
+    return null;
   }
+  if (senha.length < senhaMinima) {
+    mostrarMensagem(erro, senhaMinima > 1 ? `A senha precisa ter pelo menos ${senhaMinima} caracteres.` : 'Digite a senha.');
+    campoSenha.focus();
+    return null;
+  }
+  return { nome, senha };
+}
+
+/** Cria a conta e já começa: com a conta, dá para entrar de qualquer aparelho. */
+async function cadastrar(evento) {
+  evento.preventDefault();
+  const erro = $('#erro-cadastro');
+  const conta = lerConta($('#nome'), $('#senha'), erro, { senhaMinima: 6 });
+  if (!conta) return;
   const botao = evento.submitter ?? evento.target.querySelector('button');
   botao.disabled = true;
   mostrarMensagem(erro, '');
   try {
-    const { token } = await api.cadastrar(nome);
-    sessao.salvar({ token, nome });
+    const { token } = await api.cadastrar(conta.nome, conta.senha);
+    sessao.salvar({ token, nome: conta.nome });
+    $('#senha').value = '';
     await api.abrirCaso(1);
     await abrirInvestigacao();
   } catch (falha) {
@@ -71,10 +98,34 @@ async function cadastrar(evento) {
   }
 }
 
-function recomecar() {
+/** Entra na conta, de qualquer aparelho, e continua de onde parou. */
+async function entrarNaConta(evento) {
+  evento.preventDefault();
+  const erro = $('#erro-entrar');
+  const conta = lerConta($('#nome-entrar'), $('#senha-entrar'), erro);
+  if (!conta) return;
+  const botao = evento.submitter ?? evento.target.querySelector('button');
+  botao.disabled = true;
+  mostrarMensagem(erro, '');
+  try {
+    const { token, nome } = await api.entrar(conta.nome, conta.senha);
+    sessao.salvar({ token, nome });
+    $('#senha-entrar').value = '';
+    await abrirInvestigacao();
+  } catch (falha) {
+    mostrarMensagem(erro, falha.message);
+    $('#senha-entrar').select();
+  } finally {
+    botao.disabled = false;
+  }
+}
+
+/** Sai da conta só neste aparelho: o token deixa de valer no servidor e some do navegador. */
+async function sairDaConta() {
+  await api.sair().catch(() => {});
   sessao.esquecer();
   prepararAbertura();
-  $('#nome').focus();
+  $('#nome-entrar').focus();
 }
 
 // ---------------------------------------------------------- investigação
@@ -413,8 +464,18 @@ function mostrarConexao(online) {
 // ---------------------------------------------------------------- início
 
 $('#form-cadastro').addEventListener('submit', cadastrar);
+$('#form-entrar').addEventListener('submit', entrarNaConta);
+for (const aba of abas) {
+  aba.addEventListener('click', () => escolherAba(aba));
+  aba.addEventListener('keydown', (evento) => {
+    if (evento.key !== 'ArrowRight' && evento.key !== 'ArrowLeft') return;
+    const outra = abas[(abas.indexOf(aba) + 1) % abas.length];
+    escolherAba(outra);
+    outra.focus();
+  });
+}
 $('#botao-continuar').addEventListener('click', abrirInvestigacao);
-$('#botao-recomecar').addEventListener('click', recomecar);
+$('#botao-recomecar').addEventListener('click', sairDaConta);
 function voltarAoInicio() {
   pararRelogio();
   dicas.fechar();

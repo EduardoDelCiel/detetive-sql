@@ -381,6 +381,11 @@ input:focus-visible { outline: none; border-color: var(--destaque); box-shadow: 
 .acesso { padding: 20px 22px; }
 .acesso__topo { font-family: var(--fonte-hud); font-weight: 400; letter-spacing: .12em; text-transform: uppercase; color: var(--texto-fraco); }
 .cadastro label { font-family: var(--fonte-hud); font-weight: 400; font-size: .9rem; letter-spacing: .1em; text-transform: uppercase; color: var(--secundaria); }
+.cadastro label small { font-family: var(--fonte-codigo); color: var(--texto-fraco); }
+.aba { font-family: var(--fonte-hud); font-size: .95rem; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-fraco); }
+.aba:hover { color: var(--secundaria); }
+.aba[aria-selected="true"] { color: var(--destaque); border-bottom-color: var(--destaque); }
+.aba:focus-visible { outline: 2px solid var(--secundaria); outline-offset: -2px; }
 .prompt > span { text-shadow: var(--luz-verde); }
 .retomar strong { font-family: var(--fonte-codigo); font-size: 1.1rem; color: var(--destaque); }
 .retomar .dica { color: var(--texto-fraco); }
