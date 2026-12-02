@@ -45,7 +45,8 @@ Com a aplicação rodando, abra <http://localhost:8080>. A tela é feita só com
    3. Veja o resultado. Tocar numa célula anota o valor na resposta.
    4. Envie a resposta.
 3. **Dicas:** a lâmpada no canto de baixo, à direita, tem 4 dicas por fase, que abrem uma de cada vez, da mais leve até a resposta. O SQL de uma dica vai para o terminal com um toque.
-4. **Caso encerrado:** depois da quarta fase aparecem o epílogo, com a solução do caso, e o seu placar, com o tempo, as consultas e as dicas usadas.
+4. **Caso encerrado:** depois da quarta fase aparecem o epílogo, com a solução do caso, o seu placar, com o tempo, as consultas e as dicas usadas, e o ranking, com a sua posição.
+5. **Ranking:** o botão "Ver ranking", na abertura, mostra as 10 primeiras colocações a qualquer hora, mesmo para quem ainda não jogou.
 
 A investigação fica guardada no navegador. Se você fechar a página ou apertar Sair, dá para continuar depois de onde parou, mas o relógio do caso não para. A tela tem modo claro e modo escuro: ela começa como o seu sistema e o botão com o sol ou a lua troca. Também funciona no celular.
 
@@ -60,6 +61,7 @@ Com a aplicação rodando, dá para jogar pelo Postman, pelo Insomnia ou pelo te
 | `POST /consultas` | o token e `{"sql": "..."}` | `{"colunas": [...], "linhas": [[...]], "cortado": false}` |
 | `POST /respostas` | o token e `{"resposta": "..."}` | `{"acertou": true, "terminou": false}` |
 | `POST /dicas` | o token e `{"numero": 1}` | `{"numero": 1, "texto": "...", "consulta": "SELECT ..."}`, uma dica da fase atual |
+| `GET /ranking` | nada; o token é opcional | as 10 primeiras colocações (`posicao`, `nome`, `segundos` no ranking, `segundosReais`, `consultas`, `dicas` e `erros`), o `total` de pessoas que resolveram o caso e as `regras` do tempo. Com o token de quem já terminou, vem também `voce`, a colocação dessa pessoa |
 
 O token vai no cabeçalho `Authorization: Bearer SEU_TOKEN`. Os erros sempre vêm como `{"erro": "..."}`, com o status 400 (pedido inválido), 401 (sem token válido), 409 (caso já resolvido) ou 503 (servidor ocupado).
 
@@ -92,6 +94,16 @@ curl -X POST localhost:8080/respostas -H 'Authorization: Bearer SEU_TOKEN' -H 'C
 ```
 
 As dicas abrem em ordem, de 1 a 4, sem pular: a 4 é a resposta da fase. Pedir de novo uma dica já aberta devolve a mesma dica, e cada dica aberta fica registrada no banco do sistema.
+
+## Como o ranking funciona
+
+Todo mundo que se cadastra fica guardado no banco do sistema, mas só entra no ranking quem resolveu o caso. Fica na frente quem tem o menor tempo no ranking, que é o tempo real de investigação mais:
+
+- 1 minuto por dica aberta (as dicas 1 a 3 de cada fase);
+- 5 minutos pela dica 4 de uma fase, que mostra a resposta;
+- 1 minuto por resposta errada.
+
+No empate, fica na frente quem executou menos consultas (cada vez que a pessoa clicou em Executar, com ou sem erro), e depois quem terminou primeiro. Os valores ficam em `detetive.ranking`, no `application.yml`.
 
 Cada consulta traz no máximo 200 linhas, e o campo `cortado` diz se havia mais. Consultas que passam de 5 segundos são interrompidas, e resultados com mais de 2 MB são recusados; os limites ficam em `detetive.consultas`, no `application.yml`. Toda consulta e toda resposta ficam registradas no banco do sistema, ligadas ao jogador.
 
