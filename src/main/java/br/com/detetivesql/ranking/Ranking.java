@@ -28,14 +28,16 @@ public class Ranking {
     /**
      * O placar das tentativas que passam no filtro (o %s). Os parâmetros são as
      * regras do tempo, em segundos. A dica que mostra a resposta é a última de
-     * cada fase.
+     * cada fase. Só contam as consultas feitas durante a investigação: as feitas
+     * depois de resolver o caso ficam sem fase e não mudam o placar.
      */
     private static final String PLACAR = """
             WITH placar AS (
                 SELECT t.jogador_id, j.nome, t.numero AS tentativa, t.terminou_em,
                        floor(extract(epoch FROM coalesce(t.terminou_em, now()) - t.comecou_em))::bigint AS segundos_reais,
                        (SELECT count(*) FROM consultas c
-                        WHERE c.jogador_id = t.jogador_id AND c.tentativa = t.numero) AS consultas,
+                        WHERE c.jogador_id = t.jogador_id AND c.tentativa = t.numero
+                          AND c.fase IS NOT NULL) AS consultas,
                        (SELECT count(*) FROM dicas_abertas d
                         WHERE d.jogador_id = t.jogador_id AND d.tentativa = t.numero) AS dicas,
                        (SELECT count(*) FROM dicas_abertas d

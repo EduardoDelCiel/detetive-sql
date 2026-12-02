@@ -80,6 +80,15 @@ class TentativaControllerTests extends TesteComBancoDeDados {
     }
 
     @Test
+    void consultasFeitasDepoisDeResolverNaoContam() {
+        String token = cadastrar("Curioso");
+        consultar(token, "SELECT 1");
+        resolverOCaso(token);
+        assertThat(consultar(token, "SELECT 2")).hasStatusOk();  // dá para explorar depois do fim
+        assertThat(faseAtual(token)).bodyJson().extractingPath("$.investigacao.consultas").isEqualTo(1);
+    }
+
+    @Test
     void semTokenNaoHaNovaTentativa() {
         assertThat(mvc.post().uri("/tentativas")).hasStatus(HttpStatus.UNAUTHORIZED);
     }
