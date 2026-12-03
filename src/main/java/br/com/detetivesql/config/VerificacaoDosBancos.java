@@ -52,6 +52,20 @@ public class VerificacaoDosBancos implements ApplicationRunner {
             log.info("Conexão do {} pronta: banco {} com o usuário {} (PostgreSQL {})",
                     conexao.nome(), conexao.banco(), conexao.usuario(), conexao.versao());
         }
+        avisarSeAsMensagensNaoForemEmIngles();
+    }
+
+    /**
+     * O TradutorDeErros reconhece as mensagens do banco em inglês. No Docker,
+     * o 01-criar-bancos.sh garante isso; num banco sem superusuário, como o
+     * Neon, vale o que o servidor usa, e aqui fica registrado se não for inglês.
+     */
+    private void avisarSeAsMensagensNaoForemEmIngles() {
+        String idioma = jogador.sql("SELECT current_setting('lc_messages')").query(String.class).single();
+        if (!idioma.isEmpty() && !idioma.matches("(?i)(C|POSIX|en)([._].*)?")) {
+            log.warn("O banco escreve as mensagens de erro em {} (lc_messages), e não em inglês: algumas "
+                    + "explicações de erro para o jogador podem sair sem tradução.", idioma);
+        }
     }
 
     /**

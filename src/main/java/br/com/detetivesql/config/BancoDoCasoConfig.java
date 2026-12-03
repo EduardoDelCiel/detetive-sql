@@ -6,6 +6,7 @@ import com.zaxxer.hikari.HikariDataSource;
 import org.flywaydb.core.Flyway;
 
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceProperties;
 import org.springframework.context.annotation.Bean;
@@ -22,8 +23,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  *
  * <ul>
  * <li>{@code @Qualifier("caso")}: o dono do banco, usado pelo Flyway.</li>
- * <li>{@code @Qualifier("jogador")}: o usuário somente leitura, usado só para
- * rodar o SQL do jogador.</li>
+ * <li>{@code @Qualifier("jogador")}: o usuário somente leitura (ou os usuários,
+ * um por conexão), usado só para rodar o SQL do jogador.</li>
  * </ul>
  */
 @Configuration(proxyBeanMethods = false)
@@ -56,11 +57,24 @@ public class BancoDoCasoConfig {
         return new DataSourceProperties();
     }
 
+    /**
+     * Com detetive.jogador.usuarios = 1, todas as conexões entram como
+     * detetive_jogador. Com mais, cada conexão entra com um usuário só dela
+     * (veja {@link UmUsuarioPorConexao}). As regras do pool, como o tamanho e
+     * o tempo de espera, são as mesmas nos dois casos.
+     */
     @Bean(defaultCandidate = false)
     @Qualifier("jogador")
     @ConfigurationProperties("detetive.jogador.datasource.hikari")
-    HikariDataSource jogadorDataSource(@Qualifier("jogador") DataSourceProperties properties) {
-        return properties.initializeDataSourceBuilder().type(HikariDataSource.class).build();
+    HikariDataSource jogadorDataSource(@Qualifier("jogador") DataSourceProperties properties,
+            @Value("${detetive.jogador.usuarios:1}") int usuarios) {
+        if (usuarios <= 1) {
+            return properties.initializeDataSourceBuilder().type(HikariDataSource.class).build();
+        }
+        HikariDataSource pool = new HikariDataSource();
+        pool.setDataSource(new UmUsuarioPorConexao(properties.determineUrl(), properties.determineUsername(),
+                properties.determinePassword(), usuarios, pool::getDataSourceProperties));
+        return pool;
     }
 
     /**

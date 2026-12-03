@@ -2,13 +2,11 @@ package br.com.detetivesql;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
-import static org.assertj.core.api.Assertions.tuple;
 
 import java.sql.DriverManager;
 import java.sql.SQLException;
 
 import br.com.detetivesql.config.VerificacaoDosBancos;
-import br.com.detetivesql.config.VerificacaoDosBancos.Conexao;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -72,11 +70,12 @@ class DetetiveSqlApplicationTests extends TesteComBancoDeDados {
     @Test
     void aplicacaoSobeEConsultaOsBancos() {
         assertThat(verificacao.verificar())
-                .extracting(Conexao::banco, Conexao::usuario)
-                .containsExactly(
-                        tuple("detetive_sistema", "detetive_sistema"),
-                        tuple("detetive_caso", "detetive_caso"),
-                        tuple("detetive_caso", "detetive_jogador"));
+                .extracting(conexao -> conexao.banco() + " com " + conexao.usuario())
+                .satisfiesExactly(
+                        sistema -> assertThat(sistema).isEqualTo("detetive_sistema com detetive_sistema"),
+                        caso -> assertThat(caso).isEqualTo("detetive_caso com detetive_caso"),
+                        // um dos usuários de uma conexão só (JOGADOR_DB_USUARIOS nos testes)
+                        jogador -> assertThat(jogador).matches("detetive_caso com detetive_jogador_[1-8]"));
     }
 
     @Test

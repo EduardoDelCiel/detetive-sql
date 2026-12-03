@@ -1,0 +1,29 @@
+# Publicação do jogo no Render, no plano gratuito (passo a passo em docs/PUBLICAR.md).
+# No Render: New > Blueprint > escolher este repositório. O Render lê este
+# arquivo, cria o serviço e pede só o DATABASE_URL, copiado do Neon.
+services:
+  - type: web
+    name: detetive-sql
+    runtime: docker
+    plan: free
+    # Na Virgínia (EUA), perto do banco do Neon na região AWS US East 1 (N. Virginia):
+    # o jogo conversa com o banco muitas vezes a cada clique
+    region: virginia
+    branch: dev
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    envVars:
+      # O endereço do banco do Neon, com o usuário administrador. Na primeira
+      # subida, o jogo cria com ele os seus usuários e os seus bancos.
+      - key: DATABASE_URL
+        sync: false
+      # As senhas dos usuários do jogo no banco: o Render sorteia uma vez e guarda
+      - key: SISTEMA_DB_PASSWORD
+        generateValue: true
+      - key: CASO_DB_PASSWORD
+        generateValue: true
+      - key: JOGADOR_DB_PASSWORD
+        generateValue: true
+      # Um usuário do banco para cada conexão do SQL do jogador (5 no pool, mais 3 de folga)
+      - key: JOGADOR_DB_USUARIOS
+        value: "8"

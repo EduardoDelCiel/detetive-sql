@@ -57,6 +57,12 @@ Com a aplicação rodando, abra <http://localhost:8080>. A tela é feita só com
 
 A conta fica guardada no navegador: se você fechar a página, o botão "Abrir o mapa dos casos" leva de volta ao mapa, de onde você parou, mas o relógio de um caso aberto não para. Numa nova tentativa, o HUD mostra o número dela em cima do relógio. A tela tem modo claro e modo escuro: ela começa como o seu sistema e o botão com o sol ou a lua troca. No modo claro o mapa é de dia, e no escuro, de noite. Também funciona no celular, onde o mapa rola de lado.
 
+## Publicar na internet
+
+O jogo pode ficar num link que qualquer pessoa abre no navegador, sem baixar o projeto. A publicação é de graça: o site fica no [Render](https://render.com) e o banco no [Neon](https://neon.com). O passo a passo, feito todo pelo navegador, está em [docs/PUBLICAR.md](docs/PUBLICAR.md).
+
+O Render monta o jogo a partir de dois arquivos da raiz do projeto: o `render.yaml`, que descreve o serviço e as variáveis, e o `Dockerfile`, a receita da imagem do jogo. Na primeira subida, com o endereço do Neon na variável `DATABASE_URL`, o jogo cria sozinho os seus bancos e os seus usuários (classe `BancoNaNuvem`). No computador, nada muda: sem `DATABASE_URL`, o jogo usa o Docker Compose e o `.env`, como antes.
+
 ## Testar a API
 
 Com a aplicação rodando, dá para jogar pelo Postman, pelo Insomnia ou pelo terminal:
@@ -137,11 +143,11 @@ Cada consulta traz no máximo 200 linhas, e o campo `cortado` diz se havia mais.
 O jogador digita SQL de verdade, e bloquear palavras como `DELETE` não basta. Por isso, a proteção tem várias camadas:
 
 1. **Validador:** antes de ir ao banco, o `ValidadorDeSql` aceita um comando por vez, e só de leitura (`SELECT`, `WITH`, `TABLE` ou `VALUES`). Ele existe para dar uma mensagem clara; as camadas seguintes são as que garantem a segurança.
-2. **Usuário do banco:** o SQL roda com o `detetive_jogador`. Ele só lê as tabelas dos casos, toda transação dele é somente leitura, e ele não vê o banco do sistema nem a consulta de outros jogadores.
+2. **Usuário do banco:** o SQL roda com o `detetive_jogador`. Ele só lê as tabelas dos casos, toda transação dele é somente leitura, e ele não vê o banco do sistema nem a consulta de outros jogadores. Na internet, onde o banco não tem superusuário, cada conexão entra com um usuário só dela, de `detetive_jogador_1` a `detetive_jogador_8`, com as mesmas permissões (veja [docs/PUBLICAR.md](docs/PUBLICAR.md)).
 3. **Transação desfeita:** cada consulta roda numa transação que sempre termina em `rollback`. Antes de a conexão voltar ao pool, as travas de sessão também são soltas.
 4. **Tempo:** cada consulta tem 5 segundos, controlados pelo banco (`statement_timeout`) e pelo Java (`setQueryTimeout`).
 5. **Tamanho:** cada resultado tem no máximo 200 linhas (`setMaxRows`) e 2 MB.
-6. **Recursos do banco:** o usuário do jogador tem no máximo 10 conexões e 50 MB de arquivos temporários.
+6. **Recursos do banco:** no computador, o usuário do jogador tem no máximo 10 conexões e 50 MB de arquivos temporários. Na internet, cada usuário do jogador tem no máximo 2 conexões, e o limite de arquivos temporários, que precisa de superusuário, fica de fora: lá, quem segura as consultas pesadas são os 5 segundos.
 
 Os testes de `AtaquesTests` tentam furar essas camadas: escrever no banco, travar o servidor, puxar dados demais e atrapalhar outros jogadores.
 
@@ -157,6 +163,8 @@ Um único PostgreSQL guarda os dois bancos do jogo, cada um com o seu usuário:
 Um usuário não consegue se conectar ao banco do outro. Para abrir os bancos no DBeaver, use `localhost`, a porta do `.env` (5432, se você não mudou) e o usuário e a senha de cada banco.
 
 No banco do caso existe ainda o usuário `detetive_jogador`. É com ele que o SQL do jogador roda, e ele só consegue ler as tabelas dos casos: não altera nada, não vê o banco do sistema e não interfere nas consultas de outros jogadores.
+
+Junto com ele existem os usuários `detetive_jogador_1` a `detetive_jogador_8`, que herdam as mesmas permissões. Com a variável `JOGADOR_DB_USUARIOS` acima de 1, como na internet, cada conexão do SQL do jogador entra com um deles. No computador, o padrão é 1, e tudo roda com o `detetive_jogador`. Num banco criado antes desses usuários existirem, eles só aparecem depois de recriar o banco do zero.
 
 ## O banco do caso
 
