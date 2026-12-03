@@ -201,6 +201,28 @@
       <path fill="none" stroke="#7c5009" stroke-width="1" stroke-linecap="round" d="M35.2 51.2q1.8-2.4 3.6 0"/>
       <rect fill="#ffd75e" stroke="#9c6a14" x="34.6" y="51.2" width="4.8" height="6" rx="1"/>
     </symbol>
+    <!-- Caso 4: o relógio de bolso do Augusto, com o vidro trincado e parado às 10h12, e o chocolate quente -->
+    <symbol id="icone-caso-4" viewBox="0 0 64 64">
+      <circle fill="none" stroke="#c99227" stroke-width="2.2" cx="26" cy="5.6" r="3.6"/>
+      <rect fill="url(#sprite-ouro)" stroke="#9c6a14" stroke-width=".8" x="23.5" y="8" width="5" height="4.4" rx="1"/>
+      <circle fill="url(#sprite-ouro)" stroke="#9c6a14" stroke-width="1.2" cx="26" cy="29" r="18"/>
+      <circle fill="#fffbe8" stroke="#7c5009" cx="26" cy="29" r="14"/>
+      <path fill="none" stroke="#3a2605" stroke-width="1.4" stroke-linecap="round"
+            d="M26 16.6v2.6M26 38.8v2.6M13.6 29h2.6M35.8 29h2.6"/>
+      <path fill="none" stroke="#3a2605" stroke-width="2.2" stroke-linecap="round" d="M26 29 20.3 24.9"/>
+      <path fill="none" stroke="#3a2605" stroke-width="1.4" stroke-linecap="round" d="M26 29 36 25.8"/>
+      <circle fill="#3a2605" cx="26" cy="29" r="1.5"/>
+      <path fill="none" stroke="#8a93b8" stroke-width=".9" stroke-linejoin="round" d="m31.5 16.2-2.2 4.6 3.6 2.2-2.6 4.4M29.3 20.8l-3.2 1"/>
+      <path fill="none" stroke="#fffbe8" stroke-width="1.4" stroke-linecap="round" opacity=".8" d="M14.6 22.4a12.5 12.5 0 0 1 6-6.2"/>
+      <path fill="none" stroke="#b39a7e" stroke-width="1.3" stroke-linecap="round" opacity=".85"
+            d="M45.5 41.5q-2-2.6 0-5.2M50.5 41.5q-2-2.6 0-5.2"/>
+      <ellipse fill="#e6e8f2" stroke="#8a93b8" cx="49" cy="59.6" rx="12" ry="2.6"/>
+      <path fill="none" stroke="#8a93b8" stroke-width="1.8" stroke-linecap="round" d="M57.5 48.2a3.6 3.6 0 0 1 0 7.2"/>
+      <path fill="#f7f8ff" stroke="#8a93b8" stroke-width="1.2" stroke-linejoin="round"
+            d="M40.5 45.5h17v7.5a6.5 6.5 0 0 1-6.5 6.5h-4a6.5 6.5 0 0 1-6.5-6.5Z"/>
+      <path fill="none" stroke="#d6453d" stroke-width="1.6" d="M40.8 50.4h16.4"/>
+      <ellipse fill="#6b3a1a" cx="49" cy="45.6" rx="8.4" ry="1.9"/>
+    </symbol>
   </svg>
 
   <!-- Abertura: a capa do caso, a história e o nome do detetive -->
@@ -479,8 +501,10 @@
                 <use href="#icone-caso-3" x="548" y="462" width="46" height="46"/>
               </g>
 
-              <!-- caso 4: a estação e o Expresso Aurora -->
+              <!-- caso 4: a estação e o Expresso Aurora, com o relógio parado do Augusto num poste da plataforma -->
               <g class="m-cena" data-caso="4">
+                <rect class="m-poste" x="1002.5" y="650" width="5" height="56"/>
+                <use href="#icone-caso-4" x="982" y="606" width="46" height="46"/>
                 <rect class="m-plataforma" x="1026" y="694" width="330" height="12" rx="2"/>
                 <path class="m-trilho-reto" d="M1020 712h340M1020 722h340"/>
                 <rect class="m-estacao" x="1048" y="612" width="152" height="82" rx="3"/>
@@ -899,11 +923,47 @@ FROM turmas t
 LEFT JOIN professores p ON p.id = t.professor_id
 WHERE p.id IS NULL;</pre>
       </section>
+      <section class="colinha__item" data-conceitos="mesma">
+        <h3>A mesma tabela, dois JOINs <small>uma tabela com dois papéis</small></h3>
+        <p>Quando duas colunas apontam para a mesma tabela, junte essa tabela duas vezes, cada uma com um apelido.
+          Aqui, cada turma tem um professor titular e um substituto.</p>
+        <pre>SELECT t.nome, titular.nome AS titular, substituto.nome AS substituto
+FROM turmas t
+JOIN professores titular ON titular.id = t.titular_id
+JOIN professores substituto ON substituto.id = t.substituto_id;</pre>
+        <p>Cada apelido é uma cópia separada da tabela: <code>titular.nome</code> e <code>substituto.nome</code> são
+          pessoas diferentes.</p>
+      </section>
+      <section class="colinha__item" data-conceitos="self">
+        <h3>Self join <small>a tabela junto com ela mesma</small></h3>
+        <p>Uma tabela também se junta com ela mesma, com dois apelidos. Aqui, os colegas de turma da Ana: os alunos da
+          mesma turma que ela. O <code>&lt;&gt;</code> (diferente) tira a própria Ana da lista.</p>
+        <pre>SELECT colega.nome
+FROM alunos a
+JOIN alunos colega ON colega.turma_id = a.turma_id
+                  AND colega.id &lt;&gt; a.id
+WHERE a.nome = 'Ana Souza';</pre>
+      </section>
       <section class="colinha__item" data-conceitos="subconsultas">
         <h3>Subconsulta com IN <small>uma consulta dentro da outra</small></h3>
         <p>A consulta de dentro devolve uma lista, e a de fora usa essa lista no filtro.</p>
         <pre>SELECT nome FROM alunos
 WHERE turma_id IN (SELECT id FROM turmas WHERE turno = 'noite');</pre>
+      </section>
+      <section class="colinha__item" data-conceitos="exists">
+        <h3>EXISTS e NOT EXISTS <small>tem ou não tem par</small></h3>
+        <p>A consulta de dentro olha cada linha da de fora: repare no <code>a.id</code> lá dentro. O
+          <code>EXISTS</code> fica com as linhas para as quais ela acha alguma coisa; o <code>NOT EXISTS</code>, com as
+          que ela não acha nada. Aqui, os alunos que não foram a nenhuma aula em março.</p>
+        <pre>SELECT a.nome
+FROM alunos a
+WHERE NOT EXISTS (
+  SELECT 1 FROM presencas p
+  WHERE p.aluno_id = a.id
+    AND p.data_hora BETWEEN '2026-03-01' AND '2026-03-31 23:59'
+);</pre>
+        <p>Cuidado com o <code>NOT IN</code>: se a lista de dentro tiver um <code>NULL</code>, ele não acha ninguém. O
+          <code>NOT EXISTS</code> não tem esse problema.</p>
       </section>
       <section class="colinha__item" data-conceitos="union">
         <h3>UNION <small>uma lista embaixo da outra</small></h3>

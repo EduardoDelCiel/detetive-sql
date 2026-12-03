@@ -36,7 +36,10 @@ class CasoControllerTests extends TesteComBancoDeDados {
                                 "historia": null},
                                {"numero": 3, "titulo": "O Fantasma do Museu", "lugar": "Museu Monteverde", "liberado": false,
                                 "resolvido": false, "emAndamento": false, "estrelas": null, "segundos": null,
-                                "historia": null}]}
+                                "historia": null},
+                               {"numero": 4, "titulo": "Morte no Expresso Aurora", "lugar": "Expresso Aurora",
+                                "liberado": false, "resolvido": false, "emAndamento": false, "estrelas": null,
+                                "segundos": null, "historia": null}]}
                     """);
             assertThat(json).extractingPath("$.casos[0].historia").asString().startsWith("Sexta-feira, 13 de novembro");
             assertThat(json).extractingPath("$.casos[0].fases[*].conceito").asArray()
@@ -46,6 +49,8 @@ class CasoControllerTests extends TesteComBancoDeDados {
                     .containsExactly("ILIKE, ORDER BY e LIMIT", "JOIN com horários", "UNION", "COUNT(DISTINCT) e HAVING");
             assertThat(json).extractingPath("$.casos[2].fases[*].conceito").asArray()
                     .containsExactly("EXCEPT", "IS NULL", "LEFT JOIN", "INTERSECT");
+            assertThat(json).extractingPath("$.casos[3].fases[*].conceito").asArray()
+                    .containsExactly("Mesma tabela, dois JOINs", "NOT EXISTS", "EXISTS", "Self join");
         });
     }
 
@@ -55,7 +60,8 @@ class CasoControllerTests extends TesteComBancoDeDados {
                 .isLenientlyEqualTo("""
                         [{"numero": 1, "titulo": "O sumiço do troféu", "lugar": "Bug Zero"},
                          {"numero": 2, "titulo": "Cadê o Pipoca?", "lugar": "Parque Girassol"},
-                         {"numero": 3, "titulo": "O Fantasma do Museu", "lugar": "Museu Monteverde"}]
+                         {"numero": 3, "titulo": "O Fantasma do Museu", "lugar": "Museu Monteverde"},
+                         {"numero": 4, "titulo": "Morte no Expresso Aurora", "lugar": "Expresso Aurora"}]
                         """);
     }
 
@@ -82,7 +88,7 @@ class CasoControllerTests extends TesteComBancoDeDados {
         assertThat(mapa(token)).bodyJson().satisfies(json -> {
             assertThat(json).isLenientlyEqualTo("""
                     {"casoAtual": 1, "casos": [{"numero": 1, "emAndamento": true}, {"numero": 2, "emAndamento": false},
-                                               {"numero": 3, "emAndamento": false}]}
+                                               {"numero": 3, "emAndamento": false}, {"numero": 4, "emAndamento": false}]}
                     """);
             assertThat(json).extractingPath("$.casos[0].fases[*].atual").asArray().containsExactly(true, false, false, false);
             assertThat(json).extractingPath("$.casos[0].fases[*].liberada").asArray().containsExactly(true, false, false, false);
@@ -155,7 +161,8 @@ class CasoControllerTests extends TesteComBancoDeDados {
                 {"casos": [{"numero": 1, "resolvido": true, "emAndamento": false, "estrelas": 3,
                             "fases": [{"concluida": true}, {"concluida": true}, {"concluida": true}, {"concluida": true}]},
                            {"numero": 2, "liberado": true, "resolvido": false, "emAndamento": false},
-                           {"numero": 3, "liberado": false, "resolvido": false, "emAndamento": false}]}
+                           {"numero": 3, "liberado": false, "resolvido": false, "emAndamento": false},
+                           {"numero": 4, "liberado": false, "resolvido": false, "emAndamento": false}]}
                 """);
     }
 

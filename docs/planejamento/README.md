@@ -19,6 +19,7 @@ O jogo virou uma campanha de casos em sequência, cada um com 4 fases cada vez m
 | 1. O sumiço do troféu | Bug Zero | `WHERE`, `JOIN`, subconsultas, `GROUP BY` | 01 a 04 |
 | 2. Cadê o Pipoca? | Parque Girassol | `ILIKE`/`ORDER BY`/`LIMIT`, `JOIN` com horários, `UNION`, `COUNT(DISTINCT)`/`HAVING` | [05-caso-2-cade-o-pipoca.md](05-caso-2-cade-o-pipoca.md) |
 | 3. O Fantasma do Museu | Museu Monteverde | `EXCEPT`, `IS NULL`, `LEFT JOIN`, `INTERSECT` | [06-caso-3-o-fantasma-do-museu.md](06-caso-3-o-fantasma-do-museu.md) |
+| 4. Morte no Expresso Aurora | Expresso Aurora | a mesma tabela em dois `JOIN`s, `NOT EXISTS`, `EXISTS`, self join | [07-caso-4-morte-no-expresso-aurora.md](07-caso-4-morte-no-expresso-aurora.md) |
 
 ## O caso em 30 segundos
 

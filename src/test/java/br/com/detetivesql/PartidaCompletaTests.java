@@ -237,6 +237,97 @@ class PartidaCompletaTests extends TesteComBancoDeDados {
                 .isEqualTo("9,10,11,12");
     }
 
+    @Test
+    void oCaso4SoAbreDepoisDoCaso3EVaiAteQuemEnvenenouOChocolate() {
+        String token = cadastrar("Agatha Trilhos");
+        for (String resposta : List.of("BZ-0001, BZ-0256, BZ-0315, BZ-0777", "Otávio Prates",
+                "Diego Fontes, Murilo Tavares, Renata Kobayashi", "Murilo Tavares")) {
+            assertThat(responder(token, resposta)).bodyJson().extractingPath("$.acertou").isEqualTo(true);
+        }
+        assertThat(abrirCaso(token, 2)).hasStatusOk();
+        for (String resposta : List.of("Cíntia Moraes", "Juca Pereira",
+                "Carla Dutra, Henrique Sá, Osvaldo Brito, Regina Albuquerque", "Regina Albuquerque")) {
+            assertThat(responder(token, resposta)).bodyJson().extractingPath("$.acertou").isEqualTo(true);
+        }
+
+        // Resolver o caso 2 abre o caso 3, mas ainda não o 4
+        assertThat(abrirCaso(token, 4)).hasStatus(HttpStatus.CONFLICT);
+        assertThat(abrirCaso(token, 3)).hasStatusOk();
+        for (String resposta : List.of("azul ftalocianina", "Iolanda Sarmento, Lúcio Vilela, Norma Valim", "Ateliê",
+                "Lúcio Vilela")) {
+            assertThat(responder(token, resposta)).bodyJson().extractingPath("$.acertou").isEqualTo(true);
+        }
+        assertThat(abrirCaso(token, 4)).hasStatusOk();
+
+        // Fase 1 (mesma tabela, dois JOINs): quais convidados estavam a bordo às 22h12?
+        assertThat(faseAtual(token)).bodyJson().extractingPath("$.titulo").isEqualTo("A bordo do Expresso");
+        List<String> aBordo = primeiraColuna(consultar(token, """
+                SELECT p.nome FROM bilhetes b
+                JOIN pessoas p ON p.id = b.pessoa_id
+                JOIN paradas embarque ON embarque.estacao = b.origem
+                JOIN paradas desembarque ON desembarque.estacao = b.destino
+                WHERE p.papel = 'convidado'
+                  AND embarque.partida <= '2026-12-05 22:12' AND desembarque.chegada >= '2026-12-05 22:12'
+                """));
+        assertThat(aBordo).hasSize(5);
+        assertThat(responder(token, String.join(", ", aBordo)))
+                .bodyJson().isLenientlyEqualTo("{\"acertou\": true, \"terminou\": false}");
+
+        // Fase 2 (NOT EXISTS): quem não pagou nada no vagão-restaurante entre a entrega do chocolate e a morte?
+        assertThat(faseAtual(token)).bodyJson().extractingPath("$.titulo").isEqualTo("Quem não tem álibi");
+        String nomes = aBordo.stream().map(nome -> "'" + nome + "'").reduce((a, b) -> a + ", " + b).orElseThrow();
+        // O NOT IN não acha ninguém: quem pagou em dinheiro deixa um NULL na lista
+        assertThat(primeiraColuna(consultar(token, """
+                SELECT nome FROM pessoas
+                WHERE nome IN (%s)
+                  AND id NOT IN (SELECT pessoa_id FROM consumos
+                                 WHERE data_hora BETWEEN '2026-12-05 21:51:40' AND '2026-12-05 22:12')
+                """.formatted(nomes)))).isEmpty();
+        List<String> semAlibi = primeiraColuna(consultar(token, """
+                SELECT p.nome FROM pessoas p
+                WHERE p.nome IN (%s)
+                  AND NOT EXISTS (SELECT 1 FROM consumos c WHERE c.pessoa_id = p.id
+                                  AND c.data_hora BETWEEN '2026-12-05 21:51:40' AND '2026-12-05 22:12')
+                """.formatted(nomes)));
+        assertThat(semAlibi).hasSize(3);
+        assertThat(responder(token, String.join(", ", semAlibi))).bodyJson().extractingPath("$.acertou").isEqualTo(true);
+
+        // Fase 3 (EXISTS): quais convidados abriram uma cabine diferente da do bilhete?
+        assertThat(faseAtual(token)).bodyJson().extractingPath("$.titulo").isEqualTo("Os cartões trocados");
+        List<String> trocaram = primeiraColuna(consultar(token, """
+                SELECT p.nome FROM pessoas p
+                JOIN bilhetes b ON b.pessoa_id = p.id
+                WHERE p.papel = 'convidado'
+                  AND EXISTS (SELECT 1 FROM fechaduras f WHERE f.pessoa_id = p.id AND f.cabine <> b.cabine)
+                """));
+        // Só o Rodrigo não basta: a lista precisa estar inteira
+        assertThat(responder(token, "Rodrigo Pimenta")).bodyJson().extractingPath("$.acertou").isEqualTo(false);
+        assertThat(responder(token, String.join(", ", trocaram))).bodyJson().extractingPath("$.acertou").isEqualTo(true);
+
+        // Fase 4 (self join): quem foi a última pessoa a entrar na cabine vizinha da 7 antes da morte?
+        assertThat(faseAtual(token)).bodyJson().extractingPath("$.titulo").isEqualTo("A porta entre as cabines");
+        List<String> culpada = primeiraColuna(consultar(token, """
+                SELECT p.nome FROM cabines c
+                JOIN cabines vizinha ON vizinha.porta_interna = c.porta_interna AND vizinha.numero <> c.numero
+                JOIN fechaduras f ON f.cabine = vizinha.numero
+                JOIN pessoas p ON p.id = f.pessoa_id
+                WHERE c.numero = 7 AND f.data_hora < '2026-12-05 22:12'
+                ORDER BY f.data_hora DESC LIMIT 1
+                """));
+        assertThat(culpada).containsExactly("Celeste Andrade");
+        assertThat(responder(token, culpada.getFirst()))
+                .bodyJson().isLenientlyEqualTo("{\"acertou\": true, \"terminou\": true}");
+
+        // Caso 4 resolvido: o epílogo conta quem envenenou o chocolate, e as consultas ficaram nas fases 13 a 16
+        assertThat(faseAtual(token)).bodyJson().extractingPath("$.epilogo").asString()
+                .startsWith("Caso encerrado! Quem matou o Rei do Chocolate foi Celeste Andrade");
+        assertThat(registro(token, """
+                SELECT string_agg(c.fase::text, ',' ORDER BY c.id) FROM consultas c
+                JOIN jogadores j ON j.id = c.jogador_id WHERE j.token_hash = ?
+                """))
+                .isEqualTo("13,14,14,15,16");
+    }
+
     private List<String> primeiraColuna(MvcTestResult consulta) {
         assertThat(consulta).hasStatusOk();
         return JsonPath.read(corpo(consulta), "$.linhas[*][0]");

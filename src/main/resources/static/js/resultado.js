@@ -25,11 +25,14 @@ function codigo(texto) {
 
 /** Uma comparação com NULL feita com sinal, como "devolucao = NULL": nunca acha nada. */
 const COMPARACAO_COM_NULL = /(<>|!=|=)\s*NULL\b/i;
+/** Um NOT IN com uma consulta dentro: se ela devolve algum NULL, o NOT IN não acha ninguém. */
+const NOT_IN_COM_CONSULTA = /\bNOT\s+IN\s*\(\s*SELECT\b/i;
 
 /**
  * Quando nada volta, quase sempre é um texto escrito diferente do banco: sem
  * acento, com outra maiúscula ou com um espaço a mais. A dica diz como conferir.
- * Se a consulta compara com NULL usando um sinal, a dica explica o IS NULL.
+ * Se a consulta compara com NULL usando um sinal, a dica explica o IS NULL; se
+ * usa NOT IN com uma consulta dentro, explica o NULL na lista e o NOT EXISTS.
  */
 function dicaDoResultadoVazio(sql) {
   const dica = document.createElement('p');
@@ -40,6 +43,12 @@ function dicaDoResultadoVazio(sql) {
     dica.append('Nada é igual a ', codigo('NULL'), ', nem diferente dele: ', codigo('NULL'),
       ' é o valor que não se sabe, e o ', codigo(`${sinal} NULL`), ' nunca acha nada. Use ',
       codigo(sinal === '=' ? 'coluna IS NULL' : 'coluna IS NOT NULL'), '.');
+    return dica;
+  }
+  if (NOT_IN_COM_CONSULTA.test(sql ?? '')) {
+    dica.append('Se a consulta de dentro do ', codigo('NOT IN'), ' devolve algum ', codigo('NULL'),
+      ', ele não acha ninguém: ', codigo('NULL'), ' é o valor que não se sabe, e ninguém pode garantir que é diferente dele. Use ',
+      codigo('NOT EXISTS'), ', ou tire o vazio da lista com ', codigo('WHERE coluna IS NOT NULL'), '.');
     return dica;
   }
   dica.append('Confira se os textos estão escritos igual ao banco, com acento e maiúsculas: ',

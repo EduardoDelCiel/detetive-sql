@@ -52,12 +52,16 @@ class DetetiveSqlApplicationTests extends TesteComBancoDeDados {
                         "9 - O azul que não existia (EXCEPT)",
                         "10 - Uma luz no escuro (IS NULL)",
                         "11 - Os passos do fantasma (LEFT JOIN)",
-                        "12 - Três pistas, um fantasma (INTERSECT)");
+                        "12 - Três pistas, um fantasma (INTERSECT)",
+                        "13 - A bordo do Expresso (Mesma tabela, dois JOINs)",
+                        "14 - Quem não tem álibi (NOT EXISTS)",
+                        "15 - Os cartões trocados (EXISTS)",
+                        "16 - A porta entre as cabines (Self join)");
         assertThat(sistema.sql("SELECT numero || ' - ' || titulo || ' (' || esquema || ')' FROM casos ORDER BY numero")
                 .query(String.class)
                 .list())
                 .containsExactly("1 - O sumiço do troféu (public)", "2 - Cadê o Pipoca? (parque)",
-                        "3 - O Fantasma do Museu (museu)");
+                        "3 - O Fantasma do Museu (museu)", "4 - Morte no Expresso Aurora (trem)");
     }
 
     @Test
@@ -98,6 +102,10 @@ class DetetiveSqlApplicationTests extends TesteComBancoDeDados {
                 .query(String.class)
                 .list())
                 .containsExactlyInAnyOrder("pessoas", "amostras", "lanternas", "sensores", "rondas", "vendas", "copistas");
+        assertThat(caso.sql("SELECT table_name FROM information_schema.tables WHERE table_schema = 'trem'")
+                .query(String.class)
+                .list())
+                .containsExactlyInAnyOrder("pessoas", "paradas", "cabines", "bilhetes", "consumos", "pedidos", "fechaduras");
     }
 
     @Test
@@ -121,6 +129,14 @@ class DetetiveSqlApplicationTests extends TesteComBancoDeDados {
         assertThat(contar("museu.rondas")).isBetween(220, 235);
         assertThat(contar("museu.vendas")).isBetween(300, 400);
         assertThat(contar("museu.copistas")).isEqualTo(10);
+        // Caso 4, no schema trem
+        assertThat(contar("trem.pessoas")).isBetween(80, 90);
+        assertThat(contar("trem.paradas")).isEqualTo(5);
+        assertThat(contar("trem.cabines")).isEqualTo(24);
+        assertThat(contar("trem.bilhetes")).isBetween(75, 85);
+        assertThat(contar("trem.consumos")).isBetween(100, 130);
+        assertThat(contar("trem.pedidos")).isEqualTo(15);
+        assertThat(contar("trem.fechaduras")).isBetween(110, 130);
     }
 
     private int contar(String tabela) {
