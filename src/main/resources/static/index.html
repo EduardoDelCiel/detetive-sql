@@ -223,6 +223,22 @@
       <path fill="none" stroke="#d6453d" stroke-width="1.6" d="M40.8 50.4h16.4"/>
       <ellipse fill="#6b3a1a" cx="49" cy="45.6" rx="8.4" ry="1.9"/>
     </symbol>
+    <!-- Caso 5: o cachecol vermelho do Bento largado na neve, as pegadas que só vão e um floco de neve -->
+    <symbol id="icone-caso-5" viewBox="0 0 64 64">
+      <path fill="none" stroke="#5f9bd6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"
+            d="M50 22V4M42.2 17.5l15.6-9M42.2 8.5l15.6 9M52.3 5.9 50 8.4l-2.3-2.5M45 7.5l1 3.2-3.3.7M42.7 14.6l3.3.7-1 3.2M47.7 20.1l2.3-2.5 2.3 2.5M55 18.5l-1-3.2 3.3-.7M57.3 11.4l-3.3-.7 1-3.2"/>
+      <path fill="#f4f8ff" stroke="#9fb3d1" stroke-width="1.2" stroke-linejoin="round"
+            d="M2 62C4.5 50 12 45.5 20.5 47.5 26.5 40.5 39 40.5 45 45.5 53 43.5 60 50.5 62 62Z"/>
+      <ellipse fill="#b9c9e2" cx="9.5" cy="57.5" rx="1.7" ry="2.8" transform="rotate(-28 9.5 57.5)"/>
+      <ellipse fill="#b9c9e2" cx="14.5" cy="53" rx="1.7" ry="2.8" transform="rotate(-28 14.5 53)"/>
+      <ellipse fill="#b9c9e2" cx="54" cy="56.5" rx="1.7" ry="2.8" transform="rotate(28 54 56.5)"/>
+      <path fill="#d6453d" stroke="#8f1f1a" stroke-width="1.2" stroke-linejoin="round"
+            d="M6 37C14 29.5 23.5 30.5 31.5 34.5S47.5 38.5 55.5 31.5L58.5 37.5C50 45 39.5 43.5 30.5 39.5S14.5 36.5 9 43Z"/>
+      <path fill="none" stroke="#fffbe8" stroke-width="2.2" d="M17.4 31.8 18.8 38.6M41.6 37.4l.4 6.4"/>
+      <path fill="#d6453d" stroke="#8f1f1a" stroke-width="1.2" stroke-linejoin="round" d="M27.5 38.5 24.5 53.5H33l1.6-13Z"/>
+      <path fill="none" stroke="#fffbe8" stroke-width="2.2" d="M25.6 47.6h8.2"/>
+      <path fill="none" stroke="#8f1f1a" stroke-width="1.4" stroke-linecap="round" d="M25.6 53.5v4.2M28.8 53.5v4.2M32 53.5v4.2"/>
+    </symbol>
   </svg>
 
   <!-- Abertura: a capa do caso, a história e o nome do detetive -->
@@ -536,6 +552,7 @@
                 <path class="m-pinheiro" d="M1160 330 1180 280 1200 330Z"/><path class="m-pinheiro" d="M1168 300 1180 262 1192 300Z"/>
                 <path class="m-pinheiro" d="M1336 320 1358 266 1380 320Z"/><path class="m-pinheiro" d="M1150 400 1170 350 1190 400Z"/>
                 <path class="m-pinheiro" d="M1520 330 1542 276 1564 330Z"/><path class="m-pinheiro" d="M1550 400 1570 350 1590 400Z"/>
+                <use href="#icone-caso-5" x="1206" y="314" width="46" height="46"/>
               </g>
 
               <!-- árvores pelo caminho -->
@@ -852,8 +869,8 @@
   <dialog id="colinha" class="dialogo dialogo--colinha" aria-labelledby="titulo-colinha">
     <h2 id="titulo-colinha" class="dialogo__titulo" tabindex="-1" autofocus>Colinha de SQL</h2>
     <p class="colinha__intro">Os comandos que resolvem os casos. Os exemplos usam uma escola de mentira, com as
-      tabelas <code>alunos</code>, <code>professores</code>, <code>turmas</code> e <code>presencas</code>: troque pelos
-      nomes das tabelas do caso.
+      tabelas <code>alunos</code>, <code>professores</code>, <code>turmas</code>, <code>presencas</code> e
+      <code>notas</code>: troque pelos nomes das tabelas do caso.
       A colinha não soma tempo no ranking.</p>
     <div class="colinha">
       <section class="colinha__item" data-conceitos="select">
@@ -1008,6 +1025,84 @@ ORDER BY total DESC;</pre>
 FROM presencas
 GROUP BY aluno_id
 HAVING count(DISTINCT sala) > 1;</pre>
+      </section>
+      <section class="colinha__item" data-conceitos="with">
+        <h3>WITH <small>uma consulta com nome</small></h3>
+        <p>O <code>WITH</code> dá um nome a uma consulta, e a consulta principal usa esse nome como se fosse uma
+          tabela. O nome só vale dentro da mesma consulta: escreva o <code>WITH</code> sempre junto. Aqui, a primeira
+          presença da Ana e quem chegou até meia hora depois dela.</p>
+        <pre>WITH chegada_da_ana AS (
+  SELECT MIN(p.data_hora) AS hora
+  FROM presencas p
+  JOIN alunos a ON a.id = p.aluno_id
+  WHERE a.nome = 'Ana Souza'
+)
+SELECT a.nome, p.data_hora
+FROM presencas p
+JOIN alunos a ON a.id = p.aluno_id
+JOIN chegada_da_ana c ON p.data_hora > c.hora
+                     AND p.data_hora &lt;= c.hora + INTERVAL '30 minutes';</pre>
+        <p>O <code>INTERVAL</code> soma tempo a uma data. O tempo vai entre aspas e em inglês:
+          <code>'30 minutes'</code>, <code>'2 hours'</code>, <code>'1 day'</code>.</p>
+      </section>
+      <section class="colinha__item" data-conceitos="row_number">
+        <h3>ROW_NUMBER <small>numerar as linhas</small></h3>
+        <p>O <code>ROW_NUMBER() OVER (...)</code> numera as linhas: 1, 2, 3... O <code>PARTITION BY</code> recomeça a
+          conta em cada grupo, e o <code>ORDER BY</code> diz quem é o número 1. Aqui, as presenças de cada aluno, da
+          mais recente para a mais antiga.</p>
+        <pre>SELECT aluno_id, data_hora,
+       ROW_NUMBER() OVER (PARTITION BY aluno_id
+                          ORDER BY data_hora DESC) AS posicao
+FROM presencas;</pre>
+        <p>O <code>WHERE</code> não enxerga a <code>posicao</code>: ele roda antes do <code>ROW_NUMBER</code>. Para
+          ficar só com a última presença de cada aluno, numere num <code>WITH</code> e filtre na consulta principal.</p>
+        <pre>WITH numeradas AS (
+  SELECT aluno_id, data_hora,
+         ROW_NUMBER() OVER (PARTITION BY aluno_id
+                            ORDER BY data_hora DESC) AS posicao
+  FROM presencas
+)
+SELECT * FROM numeradas WHERE posicao = 1;</pre>
+      </section>
+      <section class="colinha__item" data-conceitos="lag">
+        <h3>LAG <small>o valor da linha anterior</small></h3>
+        <p>O <code>LAG(coluna) OVER (ORDER BY ...)</code> traz o valor da linha anterior, na ordem do
+          <code>OVER</code>. A primeira linha não tem anterior, e fica com <code>NULL</code>. Aqui, cada nota do aluno 7
+          ao lado da nota anterior, e quanto ela subiu.</p>
+        <pre>SELECT data, nota,
+       LAG(nota) OVER (ORDER BY data) AS nota_anterior,
+       nota - LAG(nota) OVER (ORDER BY data) AS subiu
+FROM notas
+WHERE aluno_id = 7;</pre>
+        <p>Com <code>PARTITION BY aluno_id</code> dentro do <code>OVER</code>, cada aluno é comparado só com ele
+          mesmo. E, como o <code>ROW_NUMBER</code>, o <code>LAG</code> não pode ficar no <code>WHERE</code>: calcule
+          num <code>WITH</code> e filtre depois.</p>
+      </section>
+      <section class="colinha__item" data-conceitos="etapas">
+        <h3>Várias etapas com WITH <small>um problema grande em partes</small></h3>
+        <p>Um <code>WITH</code> pode ter várias consultas, separadas por vírgula, e cada uma usa as de antes. Resolva
+          um pedaço por vez. Aqui, a primeira prova em que a nota da Ana subiu, e as aulas a que ela foi na semana
+          antes dessa prova.</p>
+        <pre>WITH notas_da_ana AS (
+  SELECT n.data, n.nota,
+         LAG(n.nota) OVER (ORDER BY n.data) AS antes
+  FROM notas n
+  JOIN alunos a ON a.id = n.aluno_id
+  WHERE a.nome = 'Ana Souza'
+),
+subiu AS (
+  SELECT data FROM notas_da_ana
+  WHERE nota > antes
+  ORDER BY data
+  LIMIT 1
+)
+SELECT p.data_hora, p.sala
+FROM presencas p
+JOIN alunos a ON a.id = p.aluno_id
+JOIN subiu s ON p.data_hora BETWEEN s.data - INTERVAL '7 days' AND s.data
+WHERE a.nome = 'Ana Souza';</pre>
+        <p>Antes de juntar tudo, confira cada etapa sozinha, como <code>SELECT * FROM notas_da_ana</code>, com o
+          <code>WITH</code> em cima.</p>
       </section>
     </div>
     <form method="dialog">

@@ -6,7 +6,7 @@ const PALAVRAS = new Set(`
   SELECT FROM WHERE AND OR NOT IN IS NULL JOIN INNER LEFT RIGHT FULL OUTER CROSS ON USING AS
   GROUP BY ORDER HAVING LIMIT OFFSET DISTINCT BETWEEN LIKE ILIKE CASE WHEN THEN ELSE END WITH
   UNION ALL EXCEPT INTERSECT EXISTS ASC DESC CAST TRUE FALSE INTERVAL DATE TIME TIMESTAMP VALUES
-  TABLE COUNT SUM AVG MIN MAX EXTRACT COALESCE`.trim().split(/\s+/));
+  TABLE COUNT SUM AVG MIN MAX EXTRACT COALESCE OVER PARTITION ROW_NUMBER LAG`.trim().split(/\s+/));
 
 // Comentário, texto entre aspas simples, nome entre aspas duplas, número, palavra ou qualquer outro caractere
 const PEDACOS = /(--[^\n]*)|('(?:[^']|'')*'?)|("(?:[^"]|"")*"?)|(\b\d+(?:\.\d+)?\b)|([\p{L}_][\p{L}\p{N}_]*)|([\s\S])/gu;

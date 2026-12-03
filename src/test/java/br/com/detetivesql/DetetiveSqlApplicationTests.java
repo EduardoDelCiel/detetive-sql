@@ -56,12 +56,17 @@ class DetetiveSqlApplicationTests extends TesteComBancoDeDados {
                         "13 - A bordo do Expresso (Mesma tabela, dois JOINs)",
                         "14 - Quem não tem álibi (NOT EXISTS)",
                         "15 - Os cartões trocados (EXISTS)",
-                        "16 - A porta entre as cabines (Self join)");
+                        "16 - A porta entre as cabines (Self join)",
+                        "17 - Quem seguiu o Bento (WITH)",
+                        "18 - A sala que esquentou (ROW_NUMBER)",
+                        "19 - A neve não mente (LAG)",
+                        "20 - O aquecedor do Observatório (Várias etapas com WITH)");
         assertThat(sistema.sql("SELECT numero || ' - ' || titulo || ' (' || esquema || ')' FROM casos ORDER BY numero")
                 .query(String.class)
                 .list())
                 .containsExactly("1 - O sumiço do troféu (public)", "2 - Cadê o Pipoca? (parque)",
-                        "3 - O Fantasma do Museu (museu)", "4 - Morte no Expresso Aurora (trem)");
+                        "3 - O Fantasma do Museu (museu)", "4 - Morte no Expresso Aurora (trem)",
+                        "5 - Nevasca no Hotel Pico Gelado (hotel)");
     }
 
     @Test
@@ -106,6 +111,11 @@ class DetetiveSqlApplicationTests extends TesteComBancoDeDados {
                 .query(String.class)
                 .list())
                 .containsExactlyInAnyOrder("pessoas", "paradas", "cabines", "bilhetes", "consumos", "pedidos", "fechaduras");
+        assertThat(caso.sql("SELECT table_name FROM information_schema.tables WHERE table_schema = 'hotel'")
+                .query(String.class)
+                .list())
+                .containsExactlyInAnyOrder("pessoas", "passagens", "salas", "temperaturas", "neve", "aparelhos",
+                        "conexoes");
     }
 
     @Test
@@ -137,6 +147,14 @@ class DetetiveSqlApplicationTests extends TesteComBancoDeDados {
         assertThat(contar("trem.consumos")).isBetween(100, 130);
         assertThat(contar("trem.pedidos")).isEqualTo(15);
         assertThat(contar("trem.fechaduras")).isBetween(110, 130);
+        // Caso 5, no schema hotel
+        assertThat(contar("hotel.pessoas")).isEqualTo(45);
+        assertThat(contar("hotel.passagens")).isBetween(70, 90);
+        assertThat(contar("hotel.salas")).isEqualTo(12);
+        assertThat(contar("hotel.temperaturas")).isBetween(180, 230);
+        assertThat(contar("hotel.neve")).isEqualTo(85);
+        assertThat(contar("hotel.aparelhos")).isBetween(65, 80);
+        assertThat(contar("hotel.conexoes")).isBetween(800, 950);
     }
 
     private int contar(String tabela) {

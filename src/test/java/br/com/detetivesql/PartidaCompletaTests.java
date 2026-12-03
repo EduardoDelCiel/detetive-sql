@@ -328,6 +328,124 @@ class PartidaCompletaTests extends TesteComBancoDeDados {
                 .isEqualTo("13,14,14,15,16");
     }
 
+    @Test
+    void oCaso5SoAbreDepoisDoCaso4EVaiAteOEscritorEscondido() {
+        String token = cadastrar("Neve Fresca");
+        for (String resposta : List.of("BZ-0001, BZ-0256, BZ-0315, BZ-0777", "Otávio Prates",
+                "Diego Fontes, Murilo Tavares, Renata Kobayashi", "Murilo Tavares")) {
+            assertThat(responder(token, resposta)).bodyJson().extractingPath("$.acertou").isEqualTo(true);
+        }
+        assertThat(abrirCaso(token, 2)).hasStatusOk();
+        for (String resposta : List.of("Cíntia Moraes", "Juca Pereira",
+                "Carla Dutra, Henrique Sá, Osvaldo Brito, Regina Albuquerque", "Regina Albuquerque")) {
+            assertThat(responder(token, resposta)).bodyJson().extractingPath("$.acertou").isEqualTo(true);
+        }
+        assertThat(abrirCaso(token, 3)).hasStatusOk();
+        for (String resposta : List.of("azul ftalocianina", "Iolanda Sarmento, Lúcio Vilela, Norma Valim", "Ateliê",
+                "Lúcio Vilela")) {
+            assertThat(responder(token, resposta)).bodyJson().extractingPath("$.acertou").isEqualTo(true);
+        }
+
+        // Resolver o caso 3 abre o caso 4, mas ainda não o 5
+        assertThat(abrirCaso(token, 5)).hasStatus(HttpStatus.CONFLICT);
+        assertThat(abrirCaso(token, 4)).hasStatusOk();
+        for (String resposta : List.of("Bruno Kessler, Celeste Andrade, Lívia Prado, Rodrigo Pimenta, Vera Matos",
+                "Celeste Andrade, Lívia Prado, Rodrigo Pimenta", "Celeste Andrade, Rodrigo Pimenta", "Celeste Andrade")) {
+            assertThat(responder(token, resposta)).bodyJson().extractingPath("$.acertou").isEqualTo(true);
+        }
+        assertThat(abrirCaso(token, 5)).hasStatusOk();
+
+        // Fase 1 (WITH): quem saiu para a neve até meia hora depois do Bento?
+        assertThat(faseAtual(token)).bodyJson().extractingPath("$.titulo").isEqualTo("Quem seguiu o Bento");
+        List<String> seguiram = primeiraColuna(consultar(token, """
+                WITH saida_do_bento AS (
+                    SELECT pa.data_hora AS hora FROM passagens pa JOIN pessoas p ON p.id = pa.pessoa_id
+                    WHERE p.nome = 'Bento Valadares' AND pa.sentido = 'saída'
+                )
+                SELECT p.nome FROM passagens pa
+                JOIN pessoas p ON p.id = pa.pessoa_id
+                JOIN saida_do_bento s ON pa.data_hora > s.hora AND pa.data_hora <= s.hora + INTERVAL '30 minutes'
+                WHERE pa.sentido = 'saída'
+                """));
+        assertThat(seguiram).hasSize(3);
+        assertThat(responder(token, String.join(", ", seguiram)))
+                .bodyJson().isLenientlyEqualTo("{\"acertou\": true, \"terminou\": false}");
+
+        // Fase 2 (ROW_NUMBER): o WHERE não enxerga o apelido, e a mensagem de erro ensina o caminho do WITH
+        assertThat(faseAtual(token)).bodyJson().extractingPath("$.titulo").isEqualTo("A sala que esquentou");
+        assertThat(consultar(token, """
+                SELECT sala, ROW_NUMBER() OVER (PARTITION BY sala ORDER BY data_hora DESC) AS posicao
+                FROM temperaturas WHERE posicao = 1
+                """)).hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson().extractingPath("$.erro").asString().startsWith("A coluna \"posicao\" é um apelido");
+        List<String> quente = primeiraColuna(consultar(token, """
+                WITH numeradas AS (
+                    SELECT sala, graus, ROW_NUMBER() OVER (PARTITION BY sala ORDER BY data_hora DESC) AS posicao
+                    FROM temperaturas WHERE data_hora <= '2026-12-19 07:00'
+                )
+                SELECT n.sala FROM numeradas n JOIN salas s ON s.nome = n.sala
+                WHERE n.posicao = 1 AND s.situacao = 'fechada no inverno' AND n.graus > 15
+                """));
+        assertThat(quente).containsExactly("Observatório");
+        // Sem acento e em minúsculas também vale
+        assertThat(responder(token, "observatorio")).bodyJson().extractingPath("$.acertou").isEqualTo(true);
+
+        // Fase 3 (LAG): quem saiu depois que a neve parou de vez e antes das 7h?
+        assertThat(faseAtual(token)).bodyJson().extractingPath("$.titulo").isEqualTo("A neve não mente");
+        List<String> pegadas = primeiraColuna(consultar(token, """
+                WITH medidas AS (
+                    SELECT data_hora, altura_cm - LAG(altura_cm) OVER (ORDER BY data_hora) AS nevou FROM neve
+                ),
+                parou AS (SELECT MAX(data_hora) AS hora FROM medidas WHERE nevou > 0)
+                SELECT p.nome FROM passagens pa
+                JOIN pessoas p ON p.id = pa.pessoa_id
+                JOIN parou ON pa.data_hora > parou.hora
+                WHERE pa.sentido = 'saída' AND pa.data_hora < '2026-12-19 07:00'
+                """));
+        assertThat(pegadas).containsExactly("Anselmo Rocha");
+        assertThat(responder(token, pegadas.getFirst())).bodyJson().extractingPath("$.acertou").isEqualTo(true);
+
+        // Fase 4 (várias etapas com WITH): de quem é o aparelho que estava no Observatório quando ele esquentou?
+        assertThat(faseAtual(token)).bodyJson().extractingPath("$.titulo").isEqualTo("O aquecedor do Observatório");
+        List<String> dono = primeiraColuna(consultar(token, """
+                WITH leituras AS (
+                    SELECT data_hora, graus,
+                           LAG(graus) OVER (ORDER BY data_hora) AS graus_antes,
+                           LAG(data_hora) OVER (ORDER BY data_hora) AS hora_antes
+                    FROM temperaturas WHERE sala = 'Observatório'
+                ),
+                esquentou AS (
+                    SELECT hora_antes, data_hora FROM leituras WHERE graus > graus_antes ORDER BY data_hora LIMIT 1
+                )
+                SELECT p.nome FROM conexoes c
+                JOIN aparelhos a ON a.codigo = c.aparelho
+                JOIN pessoas p ON p.id = a.pessoa_id
+                JOIN esquentou e ON c.data_hora > e.hora_antes AND c.data_hora < e.data_hora
+                WHERE c.sala = 'Observatório'
+                """));
+        assertThat(dono).containsExactly("Bento Valadares");
+        // O código do celular não é a resposta: a fase pede o nome do dono, e o formato errado não conta como erro
+        assertThat(responder(token, "CEL-7316")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(responder(token, dono.getFirst()))
+                .bodyJson().isLenientlyEqualTo("{\"acertou\": true, \"terminou\": true}");
+
+        // Caso 5 resolvido: o epílogo conta que o Bento está vivo, e a campanha inteira vai para o ranking geral
+        assertThat(faseAtual(token)).bodyJson().extractingPath("$.epilogo").asString()
+                .startsWith("Caso encerrado! O Bento Valadares está vivo.");
+        assertThat(registro(token, """
+                SELECT string_agg(c.fase::text, ',' ORDER BY c.id) FROM consultas c
+                JOIN jogadores j ON j.id = c.jogador_id WHERE j.token_hash = ?
+                """))
+                .isEqualTo("17,18,18,19,20");
+        assertThat(registro(token, """
+                SELECT count(*)::text FROM respostas r
+                JOIN jogadores j ON j.id = r.jogador_id WHERE j.token_hash = ? AND r.fase BETWEEN 17 AND 20
+                """))
+                .isEqualTo("4");
+        assertThat(mvc.get().uri("/ranking/geral").header("Authorization", "Bearer " + token))
+                .bodyJson().isLenientlyEqualTo("{\"voce\": {\"nome\": \"Neve Fresca\", \"casos\": 5}}");
+    }
+
     private List<String> primeiraColuna(MvcTestResult consulta) {
         assertThat(consulta).hasStatusOk();
         return JsonPath.read(corpo(consulta), "$.linhas[*][0]");

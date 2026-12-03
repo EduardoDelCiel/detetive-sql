@@ -150,6 +150,52 @@ class ConsultaControllerTests extends TesteComBancoDeDados {
                         "A coluna \"id\" existe em mais de uma tabela. Diga de qual ela é, como p.id."),
                 Arguments.of("SELECT nome, count(*) FROM pessoas", "A coluna \"pessoas.nome\" precisa estar no "
                         + "GROUP BY ou dentro de uma função como COUNT ou MAX."),
+                Arguments.of("SELECT nome FROM pessoas WHERE MAX(id) > 1", "COUNT, MAX e as outras funções que "
+                        + "resumem várias linhas não podem ficar no WHERE: ele olha uma linha por vez. Para filtrar "
+                        + "grupos, use o HAVING depois do GROUP BY. Para comparar com um MAX, calcule o MAX antes, "
+                        + "num WITH ou numa subconsulta."),
+                Arguments.of("SELECT MAX(LAG(id) OVER (ORDER BY id)) FROM pessoas", "Uma função como MAX ou COUNT "
+                        + "não pode ter um LAG ou um ROW_NUMBER dentro. Calcule a função com OVER num WITH e use o "
+                        + "MAX ou o COUNT na consulta principal."),
+                Arguments.of("SELECT COUNT(MAX(id)) FROM pessoas", "Uma função como COUNT ou MAX não pode ficar "
+                        + "dentro de outra. Calcule a de dentro num WITH e use a de fora na consulta principal."),
+                Arguments.of("SELECT nome FROM pessoas WHERE ROW_NUMBER() OVER (ORDER BY nome) = 1",
+                        "ROW_NUMBER, LAG e as outras funções com OVER não podem ficar no WHERE: elas são calculadas "
+                        + "depois dele. Calcule a função num WITH, com um apelido (AS), e filtre por esse apelido "
+                        + "na consulta principal."),
+                Arguments.of("SELECT local FROM acessos GROUP BY local HAVING ROW_NUMBER() OVER () = 1",
+                        "ROW_NUMBER, LAG e as outras funções com OVER não podem ficar no HAVING: elas são calculadas "
+                        + "depois dele. Calcule a função num WITH, com um apelido (AS), e filtre por esse apelido "
+                        + "na consulta principal."),
+                Arguments.of("SELECT LAG(data_hora) FROM acessos", "O LAG precisa do OVER, que diz em que ordem ler "
+                        + "as linhas: LAG(coluna) OVER (ORDER BY data_hora)."),
+                Arguments.of("SELECT ROW_NUMBER() FROM pessoas", "O ROW_NUMBER precisa do OVER, que diz em que ordem "
+                        + "ler as linhas: ROW_NUMBER() OVER (ORDER BY data_hora)."),
+                Arguments.of("SELECT nome, ROW_NUMBER() OVER (ORDER BY nome) AS posicao FROM pessoas WHERE posicao = 1",
+                        "A coluna \"posicao\" é um apelido criado com AS. O WHERE não enxerga os apelidos do SELECT "
+                        + "da mesma consulta, porque roda antes dele. Ponha a consulta num WITH e use o apelido na "
+                        + "consulta principal, que lê o WITH no FROM."),
+                Arguments.of("SELECT local, count(*) AS total FROM acessos GROUP BY local HAVING total > 1",
+                        "A coluna \"total\" é um apelido criado com AS. O HAVING não enxerga os apelidos do SELECT "
+                        + "da mesma consulta, porque roda antes dele. Ponha a consulta num WITH e use o apelido na "
+                        + "consulta principal, que lê o WITH no FROM."),
+                Arguments.of("SELECT a.data_hora AS hora FROM acessos a JOIN compras c ON c.data_hora > hora",
+                        "A coluna \"hora\" é um apelido criado com AS. O ON do JOIN não enxerga os apelidos do SELECT "
+                        + "da mesma consulta, porque roda antes dele. Ponha a consulta num WITH e use o apelido na "
+                        + "consulta principal, que lê o WITH no FROM."),
+                Arguments.of("SELECT valor AS v, v * 2 FROM compras", "A coluna \"v\" é um apelido criado com AS, e "
+                        + "o apelido só existe no resultado do SELECT. Ponha a consulta num WITH e use o apelido na "
+                        + "consulta principal, que lê o WITH no FROM."),
+                // Uma coluna que não existe, com o mesmo nome do apelido criado depois dela, não é apelido
+                Arguments.of("SELECT nome AS nome FROM acessos",
+                        "A coluna \"nome\" não existe. Se era um texto, escreva entre aspas simples: 'nome'."),
+                Arguments.of("SELECT data_hora + INTERVAL 30 minutes FROM acessos", "Erro de sintaxe perto de \"30\" "
+                        + "(caractere 29). O tempo do INTERVAL vai entre aspas simples: INTERVAL '30 minutes'."),
+                Arguments.of("SELECT data_hora + INTERVAL '30 minutos' FROM acessos", "O valor \"30 minutos\" não "
+                        + "serve para o tipo interval. Escreva o tempo em inglês, como '30 minutes', '1 hour' ou "
+                        + "'2 days'."),
+                Arguments.of("SELECT * FROM acessos WHERE data_hora > '22:30'", "O valor \"22:30\" não serve para o "
+                        + "tipo timestamp. Escreva a data junto com a hora, como '2026-11-13 22:30'."),
                 Arguments.of("SELECT nome FROM pessoas WHERE id = (SELECT pessoa_id FROM compras)",
                         "A subconsulta devolveu mais de uma linha. Troque o = por IN."),
                 Arguments.of("SELECT * FROM pessoas WHERE id = 'abc'",
