@@ -57,6 +57,8 @@ abstract class TesteComBancoDeDados {
         registry.add("CASO_DB_PASSWORD", () -> SENHA_CASO);
         registry.add("JOGADOR_DB_URL", () -> url("detetive_caso"));
         registry.add("JOGADOR_DB_PASSWORD", () -> SENHA_JOGADOR);
+        // Como na publicação: cada conexão do SQL do jogador com um usuário só dela
+        registry.add("JOGADOR_DB_USUARIOS", () -> "8");
     }
 
     static String url(String banco) {

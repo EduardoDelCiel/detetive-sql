@@ -1,0 +1,6 @@
+# Só o que a imagem do jogo precisa entra nela (veja o Dockerfile): o pom.xml e
+# o código em src/main. Tudo o mais fica de fora, principalmente o .env, que
+# tem as senhas do seu computador.
+*
+!pom.xml
+!src/main/

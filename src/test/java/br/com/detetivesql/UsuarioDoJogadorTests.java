@@ -8,6 +8,7 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -54,6 +55,27 @@ class UsuarioDoJogadorTests extends TesteComBancoDeDados {
             assertThatExceptionOfType(SQLException.class).isThrownBy(() -> comando.execute(sql));
         }
         assertThat(caso.sql("SELECT count(*) FROM pessoas").query(Integer.class).single()).isEqualTo(74);
+        assertThat(caso.sql("SELECT count(*) FROM acessos").query(Integer.class).single()).isGreaterThan(2_000);
+    }
+
+    /** Os usuários de uma conexão só (detetive_jogador_1 a _8) herdam a leitura e as mesmas regras. */
+    @ParameterizedTest
+    @ValueSource(strings = {"detetive_jogador_1", "detetive_jogador_8"})
+    void osUsuariosDeUmaConexaoSoTemAsMesmasRegras(String usuario) throws SQLException {
+        try (Connection conexao = DriverManager.getConnection(url("detetive_caso"), usuario, SENHA_JOGADOR);
+                Statement comando = conexao.createStatement()) {
+            try (ResultSet resultado = comando.executeQuery("SELECT count(*) FROM pessoas")) {
+                assertThat(resultado.next()).isTrue();
+                assertThat(resultado.getInt(1)).isEqualTo(74);
+            }
+            for (String proibido : List.of("DELETE FROM acessos", "SELECT * FROM flyway_schema_history",
+                    "SELECT pg_terminate_backend(pg_backend_pid())")) {
+                assertThatExceptionOfType(SQLException.class).isThrownBy(() -> comando.execute(proibido));
+            }
+        }
+        assertThatExceptionOfType(SQLException.class)
+                .isThrownBy(() -> DriverManager.getConnection(url("detetive_sistema"), usuario, SENHA_JOGADOR))
+                .withMessageContaining("permission denied");
         assertThat(caso.sql("SELECT count(*) FROM acessos").query(Integer.class).single()).isGreaterThan(2_000);
     }
 

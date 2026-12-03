@@ -74,10 +74,10 @@ class AtaquesTests extends TesteComBancoDeDados {
     }
 
     @Test
-    void consultaRodaComOUsuarioDoJogador() {
+    void consultaRodaComUmDosUsuariosDoJogador() {
         assertThat(consultar("SELECT current_user"))
                 .hasStatusOk()
-                .bodyJson().extractingPath("$.linhas[0][0]").isEqualTo("detetive_jogador");
+                .bodyJson().extractingPath("$.linhas[0][0]").asString().matches("detetive_jogador_[1-8]");
     }
 
     // ---------------------------------------------------------------- demora

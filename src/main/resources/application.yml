@@ -37,8 +37,10 @@ spring:
     servlet:
       load-on-startup: 1
 
-# HTML, CSS, JavaScript, JSON e SVG vão comprimidos: a página pesa bem menos para baixar
 server:
+  # Na publicação, o Render diz em qual porta o jogo deve atender (variável PORT)
+  port: ${PORT:8080}
+  # HTML, CSS, JavaScript, JSON e SVG vão comprimidos: a página pesa bem menos para baixar
   compression:
     enabled: true
     mime-types: text/html,text/css,text/javascript,application/javascript,application/json,image/svg+xml
@@ -57,6 +59,12 @@ detetive:
   # Conexão com o banco do caso usada só para rodar o SQL do jogador, com o
   # usuário somente leitura detetive_jogador.
   jogador:
+    # Com 1, todas as conexões entram como detetive_jogador, e é o banco que
+    # impede um jogador de ver ou derrubar a consulta do outro (01-criar-bancos.sh).
+    # Com mais, cada conexão entra com um usuário só dela, de detetive_jogador_1
+    # até detetive_jogador_N, e a proteção funciona até num banco sem superusuário,
+    # como o Neon (veja docs/PUBLICAR.md). Precisa ser maior que o maximum-pool-size.
+    usuarios: ${JOGADOR_DB_USUARIOS:1}
     datasource:
       url: ${JOGADOR_DB_URL:jdbc:postgresql://localhost:${POSTGRES_PORTA:5432}/detetive_caso}
       username: ${JOGADOR_DB_USER:detetive_jogador}
