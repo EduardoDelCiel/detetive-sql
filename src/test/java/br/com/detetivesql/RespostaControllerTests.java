@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /** POST /respostas: acerto avança, erro mantém a fase e o fim grava o horário. */
 class RespostaControllerTests extends TesteComBancoDeDados {
@@ -101,6 +102,37 @@ class RespostaControllerTests extends TesteComBancoDeDados {
     }
 
     @Test
+    void crachaComEspacosAMaisValeComoNaConferencia() {
+        String token = cadastrar("Detetive dos Espaços");
+        assertThat(responder(token, "bz   0001,  BZ  0256 ; 0315, bz-0777")).hasStatusOk()
+                .bodyJson().isLenientlyEqualTo("{\"acertou\": true, \"terminou\": false}");
+    }
+
+    /** Uma aba antiga, ou um clique que chega atrasado: a resposta não conta contra a fase nova. */
+    @Test
+    void respostaDeOutraFaseVoltaCom409ENaoEhConferida() {
+        String token = cadastrar("Detetive de Duas Abas");
+        String crachas = "BZ-0001, BZ-0256, BZ-0315, BZ-0777";
+        assertThat(responderNaFase(token, crachas, 1, 1)).hasStatusOk()
+                .bodyJson().isLenientlyEqualTo("{\"acertou\": true, \"terminou\": false}");
+
+        assertThat(responderNaFase(token, crachas, 1, 1)).hasStatus(HttpStatus.CONFLICT)
+                .bodyJson().extractingPath("$.erro")
+                .isEqualTo("Você está na fase 2 do caso 1: essa resposta era de outra fase e não foi conferida.");
+        assertThat(responderNaFase(token, "Otávio Prates", 2, 2)).hasStatus(HttpStatus.CONFLICT);
+
+        assertThat(responderNaFase(token, "Otávio Prates", 1, 2)).hasStatusOk()
+                .bodyJson().isLenientlyEqualTo("{\"acertou\": true, \"terminou\": false}");
+        assertThat(faseAtual(token)).bodyJson().isLenientlyEqualTo("{\"numero\": 3, \"investigacao\": {\"erros\": 0}}");
+        assertThat(sistema.sql("""
+                        SELECT count(*) FROM respostas r JOIN jogadores j ON j.id = r.jogador_id WHERE j.token_hash = ?
+                        """)
+                .params(Sha256.hex(token))
+                .query(Long.class)
+                .single()).isEqualTo(2);
+    }
+
+    @Test
     void respostaVaziaOuSemTokenEhRecusada() {
         assertThat(responder(token(), "  "))
                 .hasStatus(HttpStatus.BAD_REQUEST)
@@ -108,6 +140,13 @@ class RespostaControllerTests extends TesteComBancoDeDados {
         assertThat(mvc.post().uri("/respostas").contentType(MediaType.APPLICATION_JSON)
                 .content(json("resposta", "Murilo Tavares")))
                 .hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    private MvcTestResult responderNaFase(String token, String resposta, int caso, int fase) {
+        return mvc.post().uri("/respostas").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"resposta\": \"" + resposta + "\", \"caso\": " + caso + ", \"fase\": " + fase + "}")
+                .exchange();
     }
 
     private Optional<OffsetDateTime> terminouEm(String token) {

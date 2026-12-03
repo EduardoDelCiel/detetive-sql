@@ -7,8 +7,10 @@ import java.nio.charset.StandardCharsets;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
@@ -22,6 +24,9 @@ class CasoControllerTests extends TesteComBancoDeDados {
             "Otávio Prates",
             "Diego Fontes, Murilo Tavares, Renata Kobayashi",
             "Murilo Tavares" };
+
+    @Autowired
+    JdbcClient sistema;
 
     @Test
     void quemAcabouDeSeCadastrarVeOCaso1LiberadoNoMapa() {
@@ -114,6 +119,46 @@ class CasoControllerTests extends TesteComBancoDeDados {
                 """);
     }
 
+    /** Várias abas abrindo o caso pela primeira vez, juntas: todas entram na mesma investigação. */
+    @Test
+    void abrirOCasoEmVariasAbasAoMesmoTempoDaAMesmaInvestigacao() throws Exception {
+        String token = cadastrarSemAbrir("Muitas Abas");
+        assertThat(aoMesmoTempo(6, () -> abrirCaso(token, 1))).containsOnly(200);
+        assertThat(tentativas(token)).isEqualTo(1);
+        assertThat(faseAtual(token)).bodyJson().isLenientlyEqualTo("""
+                {"numero": 1, "investigacao": {"tentativa": 1, "treino": false}}
+                """);
+    }
+
+    /** Treinar a mesma fase em várias abas, juntas: todas entram no treino, sem erro. */
+    @Test
+    void treinarEmVariasAbasAoMesmoTempoNaoDaErro() throws Exception {
+        String token = cadastrar("Treino em Dobro");
+        responder(token, RESPOSTAS[0]);
+        assertThat(aoMesmoTempo(4, () -> treinar(token, 1, 1))).containsOnly(201);
+        assertThat(faseAtual(token)).bodyJson().isLenientlyEqualTo("""
+                {"terminou": false, "numero": 1, "investigacao": {"treino": true}}
+                """);
+        abrirCaso(token, 1);
+        assertThat(faseAtual(token)).bodyJson().isLenientlyEqualTo("""
+                {"numero": 2, "investigacao": {"treino": false, "tentativa": 1}}
+                """);
+    }
+
+    @Test
+    void valorQueNaoEhNumeroNoEnderecoDa400ComAExplicacao() {
+        assertThat(mvc.get().uri("/ranking?caso=abc")).hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson().isLenientlyEqualTo("{\"erro\": \"O valor de caso precisa ser um número inteiro.\"}");
+        assertThat(mvc.get().uri("/ranking/geral?depois-de=x")).hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson().isLenientlyEqualTo("{\"erro\": \"O valor de depois-de precisa ser um número inteiro.\"}");
+        String token = cadastrarSemAbrir("Digitou Errado");
+        assertThat(mvc.post().uri("/casos/um/abrir").header("Authorization", "Bearer " + token))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson().isLenientlyEqualTo("{\"erro\": \"O valor de caso precisa ser um número inteiro.\"}");
+        assertThat(treinar(token, 1, 99999999999L)).hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson().isLenientlyEqualTo("{\"erro\": \"O valor de ordem precisa ser um número inteiro.\"}");
+    }
+
     @Test
     void casoQueNaoExisteDa404() {
         String token = cadastrarSemAbrir("Perdido");
@@ -178,7 +223,16 @@ class CasoControllerTests extends TesteComBancoDeDados {
         return mvc.get().uri("/mapa").header("Authorization", "Bearer " + token).exchange();
     }
 
-    private MvcTestResult treinar(String token, int caso, int ordem) {
+    private long tentativas(String token) {
+        return sistema.sql("""
+                        SELECT count(*) FROM tentativas t JOIN jogadores j ON j.id = t.jogador_id WHERE j.token_hash = ?
+                        """)
+                .params(Sha256.hex(token))
+                .query(Long.class)
+                .single();
+    }
+
+    private MvcTestResult treinar(String token, int caso, long ordem) {
         return mvc.post().uri("/casos/" + caso + "/fases/" + ordem + "/treino").header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON).exchange();
     }

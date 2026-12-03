@@ -2,6 +2,8 @@ package br.com.detetivesql;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 import org.springframework.http.HttpStatus;
@@ -91,6 +93,18 @@ class TentativaControllerTests extends TesteComBancoDeDados {
     @Test
     void semTokenNaoHaNovaTentativa() {
         assertThat(mvc.post().uri("/tentativas")).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    /** Várias abas pedindo uma nova tentativa ao mesmo tempo: só uma começa, e as outras ouvem que já começou. */
+    @Test
+    void tentarDeNovoEmVariasAbasAoMesmoTempoComecaUmaTentativaSo() throws Exception {
+        String token = cadastrar("Pressa");
+        resolverOCaso(token);
+        List<Integer> status = aoMesmoTempo(4, () -> tentarDeNovo(token));
+        assertThat(status).containsOnly(201, 409);
+        assertThat(status).filteredOn(codigo -> codigo == 201).hasSize(1);
+        assertThat(faseAtual(token)).bodyJson()
+                .isLenientlyEqualTo("{\"terminou\": false, \"numero\": 1, \"investigacao\": {\"tentativa\": 2}}");
     }
 
     private void resolverOCaso(String token) {

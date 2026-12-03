@@ -189,6 +189,7 @@ let consultasFeitas = 0;
 let relogio = null;
 let conceitoAtual = '';          // o conceito de SQL da fase, para a colinha destacar
 let casoAtual = null;            // o caso em investigação: número, título e lugar
+let faseNaTela = null;           // a fase mostrada (de 1 a 4): a resposta diz de qual fase é
 let treinoAtual = false;         // se a tentativa é um treino de fase (não vale no ranking)
 let casoDoTerminal = null;       // o caso das consultas que estão no terminal
 let investigacaoEncerrada = null; // o placar da tentativa que terminou, para compartilhar
@@ -211,6 +212,7 @@ async function carregarFase() {
   const dados = await api.faseAtual();
   const { investigacao } = dados;
   casoAtual = dados.caso ?? null;
+  faseNaTela = dados.numero ?? null;
   treinoAtual = Boolean(investigacao.treino);
   if (dados.terminou && treinoAtual) {
     await abrirMapa({ vindoDe: 'treino' });
@@ -316,7 +318,7 @@ async function enviarResposta(evento) {
   const botao = evento.submitter ?? evento.target.querySelector('button');
   botao.disabled = true;
   try {
-    const { acertou, terminou } = await api.responder(resposta);
+    const { acertou, terminou } = await api.responder(resposta, casoAtual?.numero, faseNaTela);
     if (!acertou) {
       retorno.textContent = 'Resposta incorreta. Continue investigando.';
       await mostrarAviso('erro', 'Acesso negado', 'Essa não é a resposta. Os dados ainda escondem alguma coisa.');
@@ -339,8 +341,11 @@ async function enviarResposta(evento) {
     }
   } catch (falha) {
     if (falha.status === 401) perderSessao();
-    else if (falha.status === 409) await carregarFase();
-    else retorno.textContent = falha.message;
+    else if (falha.status === 409) {
+      // a fase mudou (resolvida em outra aba, por exemplo): a resposta não foi conferida, e a tela vai para a fase atual
+      campo.value = '';
+      await carregarFase();
+    } else retorno.textContent = falha.message;
   } finally {
     botao.disabled = false;
   }

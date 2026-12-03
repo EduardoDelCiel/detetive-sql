@@ -39,6 +39,7 @@ export function criarDicas({ aoUsarConsulta, aoPerderSessao, aoRecarregar }) {
   const lista = $('#lista-dicas');
   const erro = $('#erro-dicas');
   let fase = null;
+  let caso = null;
   let total = 0;
   let abertas = [];
   let abrindo = false;
@@ -102,7 +103,7 @@ export function criarDicas({ aoUsarConsulta, aoPerderSessao, aoRecarregar }) {
     origem.disabled = true;
     erro.hidden = true;
     try {
-      const dica = await api.abrirDica(numero);
+      const dica = await api.abrirDica(numero, caso, fase);
       if (!abertas.some((aberta) => aberta.numero === dica.numero)) {
         abertas = [...abertas, dica].sort((a, b) => a.numero - b.numero);
       }
@@ -155,6 +156,7 @@ export function criarDicas({ aoUsarConsulta, aoPerderSessao, aoRecarregar }) {
     mostrar(dados) {
       if (dados.numero !== fase) fechar();
       fase = dados.numero;
+      caso = dados.caso?.numero ?? null;
       total = dados.totalDeDicas ?? 0;
       abertas = dados.dicas ?? [];
       $('#fase-das-dicas').textContent = fase;

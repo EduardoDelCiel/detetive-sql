@@ -1,6 +1,14 @@
 package br.com.detetivesql;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 import com.jayway.jsonpath.JsonPath;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -107,6 +115,33 @@ abstract class TesteComBancoDeDados {
     MvcTestResult responder(String token, String resposta) {
         return mvc.post().uri("/respostas").header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON).content(json("resposta", resposta)).exchange();
+    }
+
+    /**
+     * Manda o mesmo pedido de várias abas ao mesmo tempo, como duas abas abertas
+     * ou um clique duplo, e devolve o status de cada resposta.
+     */
+    List<Integer> aoMesmoTempo(int abas, Supplier<MvcTestResult> pedido) throws Exception {
+        ExecutorService executor = Executors.newFixedThreadPool(abas);
+        CountDownLatch largada = new CountDownLatch(1);
+        try {
+            List<Future<Integer>> pedidos = new ArrayList<>();
+            for (int aba = 0; aba < abas; aba++) {
+                pedidos.add(executor.submit(() -> {
+                    largada.await();
+                    return pedido.get().getResponse().getStatus();
+                }));
+            }
+            largada.countDown();
+            List<Integer> status = new ArrayList<>();
+            for (Future<Integer> resposta : pedidos) {
+                status.add(resposta.get(30, TimeUnit.SECONDS));
+            }
+            return status;
+        }
+        finally {
+            executor.shutdownNow();
+        }
     }
 
     static String json(String campo, String valor) {

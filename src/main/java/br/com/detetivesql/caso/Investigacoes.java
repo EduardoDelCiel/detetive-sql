@@ -19,6 +19,10 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>Os casos abrem em sequência, como num mapa de videogame: o caso 2 só abre
  * para quem resolveu o 1, o 3 para quem resolveu o 2, e assim por diante.
+ *
+ * <p>Os pedidos da mesma pessoa que chegam juntos (duas abas, um clique duplo)
+ * passam aqui um de cada vez: cada ação trava a linha do jogador antes de olhar
+ * as tentativas, e o segundo pedido já vê o que o primeiro fez.
  */
 @Service
 public class Investigacoes {
@@ -40,6 +44,7 @@ public class Investigacoes {
     @Transactional
     public int abrir(Jogador jogador, int numero) {
         Caso caso = casos.exigir(numero);
+        umPedidoDeCadaVez(jogador.id());
         if (!liberado(jogador.id(), caso.numero())) {
             throw new PedidoRecusadoException("Esse caso ainda está trancado: resolva o caso " + (caso.numero() - 1)
                     + " para abrir este.", HttpStatus.CONFLICT);
@@ -63,6 +68,7 @@ public class Investigacoes {
     @Transactional
     public int tentarDeNovo(Jogador jogador) {
         jogador.exigirCasoAberto();
+        umPedidoDeCadaVez(jogador.id());
         boolean emAndamento = sistema.sql("""
                         SELECT EXISTS (SELECT 1 FROM tentativas
                                        WHERE jogador_id = ? AND caso = ? AND NOT treino AND terminou_em IS NULL)
@@ -86,6 +92,7 @@ public class Investigacoes {
     @Transactional
     public int treinar(Jogador jogador, int numero, int ordem) {
         Caso caso = casos.exigir(numero);
+        umPedidoDeCadaVez(jogador.id());
         int fase = sistema.sql("SELECT numero FROM fases WHERE caso = ? AND ordem = ?")
                 .params(caso.numero(), ordem)
                 .query(Integer.class)
@@ -145,6 +152,15 @@ public class Investigacoes {
                 .params(jogador, numero, fase)
                 .update();
         return numero;
+    }
+
+    /**
+     * Trava a linha do jogador até o fim da transação. FOR NO KEY UPDATE não
+     * barra as consultas, as dicas e as respostas, que só leem a linha (as
+     * chaves estrangeiras pedem FOR KEY SHARE); barra só outro pedido daqui.
+     */
+    private void umPedidoDeCadaVez(long jogador) {
+        sistema.sql("SELECT 1 FROM jogadores WHERE id = ? FOR NO KEY UPDATE").params(jogador).query(Integer.class).list();
     }
 
     private void fazerAtual(long jogador, int tentativa) {

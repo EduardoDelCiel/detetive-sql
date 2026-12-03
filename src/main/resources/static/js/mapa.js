@@ -735,6 +735,11 @@ export function criarMapa({ aoInvestigar, aoTreinar, aoTentarDeNovo, aoVerResult
     if (animado) for (let indice = visto.alcance; indice < alcance; indice += 1) novos.add(indice);
     const andar = animado && destino > visto.detetive && destino - visto.detetive <= 8;
     const casosNovos = new Set([...novos].filter((indice) => TRECHOS[indice].ligacao).map((indice) => TRECHOS[indice].caso));
+    // os casos que abriram desde a última visita, com ou sem animação: o aviso vale para todo mundo
+    const liberados = [];
+    for (let indice = visto.alcance; indice < alcance; indice += 1) {
+      if (TRECHOS[indice].ligacao) liberados.push(TRECHOS[indice].caso);
+    }
     // as fases onde os trechos novos chegam começam com o estado de antes, e as dos casos novos, escondidas
     const escondidas = new Set([...novos].map((indice) => indice + 1));
     for (const numero of casosNovos) escondidas.add(`caso-${numero}`);
@@ -770,7 +775,7 @@ export function criarMapa({ aoInvestigar, aoTreinar, aoTentarDeNovo, aoVerResult
       colocarDetetive(PARADAS[destino]);
       centrar(PARADAS[destino][0], true);
     }
-    depois(vindoDe, [...casosNovos].pop());
+    depois(vindoDe, liberados.pop());
   }
 
   /** Para a animação: a pessoa saiu do mapa antes de ela terminar. */

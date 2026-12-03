@@ -7,7 +7,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** POST /respostas: confere a resposta da fase atual e diz se acertou e se o caso terminou. */
+/**
+ * POST /respostas: confere a resposta da fase atual e diz se acertou e se o
+ * caso terminou. caso e fase, opcionais, dizem de qual fase é a resposta (o
+ * caso e o numero de GET /fases/atual).
+ */
 @RestController
 class RespostaController {
 
@@ -19,9 +23,9 @@ class RespostaController {
 
     @PostMapping("/respostas")
     Resultado responder(Jogador jogador, @RequestBody PedidoDeResposta pedido) {
-        return conferencia.conferir(jogador, pedido.resposta());
+        return conferencia.conferir(jogador, pedido.resposta(), pedido.caso(), pedido.fase());
     }
 
-    record PedidoDeResposta(String resposta) {
+    record PedidoDeResposta(String resposta, Integer caso, Integer fase) {
     }
 }

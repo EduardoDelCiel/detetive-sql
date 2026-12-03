@@ -13,7 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
  * Confere a resposta do jogador para a fase atual. Acerto conclui a fase e
  * libera a próxima (ou termina o caso); erro mantém a fase. Toda resposta fica
  * registrada, menos a que vem no formato errado (veja {@link FormatoDaResposta}):
- * essa volta com uma explicação e não conta como erro.
+ * essa volta com uma explicação e não conta como erro. A resposta que diz ser
+ * de outra fase (veja {@link Fase#exigirNaTela}) volta com 409 e também não é
+ * gravada.
  */
 @Service
 public class ConferenciaDeRespostas {
@@ -29,7 +31,7 @@ public class ConferenciaDeRespostas {
     }
 
     @Transactional
-    public Resultado conferir(Jogador jogador, String resposta) {
+    public Resultado conferir(Jogador jogador, String resposta, Integer casoNaTela, Integer faseNaTela) {
         jogador.exigirCasoAberto();
         if (resposta == null || resposta.isBlank()) {
             throw new PedidoRecusadoException("Escreva uma resposta.", HttpStatus.BAD_REQUEST);
@@ -39,6 +41,7 @@ public class ConferenciaDeRespostas {
         }
         Fase fase = fases.atualDo(jogador)
                 .orElseThrow(() -> new PedidoRecusadoException("Você já resolveu o caso.", HttpStatus.CONFLICT));
+        fase.exigirNaTela(casoNaTela, faseNaTela, "essa resposta era de outra fase e não foi conferida.");
         // formato errado não é erro: o jogador recebe a explicação, e nada é gravado nem soma tempo
         FormatoDaResposta.problema(resposta, fase).ifPresent(problema -> {
             throw new PedidoRecusadoException(problema, HttpStatus.BAD_REQUEST);

@@ -76,8 +76,10 @@ export const api = {
   sair: () => pedir('DELETE', '/sessoes'),
   faseAtual: () => pedir('GET', '/fases/atual'),
   consultar: (sql) => pedir('POST', '/consultas', { sql }),
-  responder: (resposta) => pedir('POST', '/respostas', { resposta }),
-  abrirDica: (numero) => pedir('POST', '/dicas', { numero }),
+  // caso e fase dizem de qual fase é o pedido: se a fase já mudou (em outra aba, por
+  // exemplo), o servidor responde 409 sem conferir nada, e a tela carrega a fase atual
+  responder: (resposta, caso, fase) => pedir('POST', '/respostas', { resposta, caso, fase }),
+  abrirDica: (numero, caso, fase) => pedir('POST', '/dicas', { numero, caso, fase }),
   tentarDeNovo: () => pedir('POST', '/tentativas'),
   casos: () => pedir('GET', '/casos'),
   mapa: () => pedir('GET', '/mapa'),

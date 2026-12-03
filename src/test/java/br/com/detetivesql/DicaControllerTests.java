@@ -62,6 +62,20 @@ class DicaControllerTests extends TesteComBancoDeDados {
                 .bodyJson().isLenientlyEqualTo("{\"erro\": \"Cada fase tem 4 dicas: escolha uma de 1 a 4.\"}");
     }
 
+    /** A dica pedida numa aba antiga não abre nem conta na fase nova. */
+    @Test
+    void dicaDeOutraFaseVoltaCom409ENaoAbre() {
+        String token = cadastrar("Detetive da Aba Antiga");
+        assertThat(abrirDicaNaFase(token, 1, 1, 2)).hasStatus(HttpStatus.CONFLICT)
+                .bodyJson().extractingPath("$.erro")
+                .isEqualTo("Você está na fase 1 do caso 1: essa dica era de outra fase e não foi aberta.");
+        assertThat(abrirDicaNaFase(token, 1, 2, 1)).hasStatus(HttpStatus.CONFLICT);
+        assertThat(faseAtual(token)).bodyJson()
+                .isLenientlyEqualTo("{\"dicas\": [], \"investigacao\": {\"dicas\": 0}}");
+
+        assertThat(abrirDicaNaFase(token, 1, 1, 1)).hasStatusOk().bodyJson().extractingPath("$.numero").isEqualTo(1);
+    }
+
     @Test
     void pedidoSemNumeroERecusado() {
         assertThat(mvc.post().uri("/dicas").header("Authorization", "Bearer " + token())
@@ -144,6 +158,12 @@ class DicaControllerTests extends TesteComBancoDeDados {
     private MvcTestResult abrirDica(String token, int numero) {
         return mvc.post().uri("/dicas").header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"numero\": " + numero + "}").exchange();
+    }
+
+    private MvcTestResult abrirDicaNaFase(String token, int numero, int caso, int fase) {
+        return mvc.post().uri("/dicas").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"numero\": " + numero + ", \"caso\": " + caso + ", \"fase\": " + fase + "}").exchange();
     }
 
     private static String corpo(MvcTestResult resultado) {

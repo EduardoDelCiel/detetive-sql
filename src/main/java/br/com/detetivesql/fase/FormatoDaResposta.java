@@ -28,7 +28,7 @@ final class FormatoDaResposta {
     /** O que está errado no formato da resposta, para mostrar ao jogador. Vazio se o formato serve. */
     static Optional<String> problema(String resposta, Fase fase) {
         List<String> itens = Arrays.stream(resposta.split("[,;\\n]"))
-                .map(item -> PONTAS.matcher(item).replaceAll(""))
+                .map(item -> PONTAS.matcher(item.replaceAll("\\s+", " ")).replaceAll(""))
                 .filter(item -> !item.isEmpty())
                 .toList();
         boolean crachas = fase.tipoResposta().equals("cracha");
