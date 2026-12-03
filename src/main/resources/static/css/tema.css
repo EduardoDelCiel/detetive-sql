@@ -1,0 +1,956 @@
+/* Tema do Detetive SQL: o HUD de um hacker na mesa de um detetive.
+
+   A regra do visual: o que é narrativa (a história, a pista, o epílogo, as
+   dicas) vem em papel, com clipe e carimbo; o que é dado e ação (HUD,
+   terminal, resultados) vem na tela, em verde e azul. Há dois modos, escuro
+   e claro, trocados pelo atributo data-tema do <html>. base.css cuida da
+   estrutura; aqui ficam as cores, as fontes e os efeitos. */
+
+/* Fontes: Share Tech Mono (SIL Open Font License 1.1), para o HUD e os
+   títulos, e Special Elite (Apache License 2.0), para o papel datilografado.
+   As licenças estão na pasta fontes. O código usa a fonte de código do
+   sistema, que é mais fácil de ler. */
+@font-face {
+  font-family: "Share Tech Mono";
+  src: url("../fontes/share-tech-mono.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Special Elite";
+  src: url("../fontes/special-elite.woff2") format("woff2");
+  font-display: swap;
+}
+
+/* ------------------------------------------------------- modo escuro */
+
+:root {
+  color-scheme: dark;
+  --fundo: #0d1620;
+  --fundo-grade: rgba(100, 220, 255, .05);
+  --fundo-luz-1: rgba(77, 255, 166, .09);
+  --fundo-luz-2: rgba(100, 220, 255, .07);
+  --painel: #142130;
+  --painel-forte: #1b2b3d;
+  --painel-reflexo: rgba(100, 220, 255, .07);
+  --borda: #2b4459;
+  --borda-forte: #3e6d89;
+  --texto: #eef6f3;
+  --texto-fraco: #a9bfcc;
+  --destaque: #4dffa6;
+  --destaque-claro: #86ffc4;
+  --destaque-texto: #03170c;
+  --secundaria: #66ddff;
+  --ouro: #ffcf5c;
+  --perigo: #ff6b78;
+  --sucesso: #4dffa6;
+  --verde-suave: rgba(77, 255, 166, .08);
+  --azul-suave: rgba(100, 220, 255, .08);
+  --campo: #0f1b27;
+  --campo-borda: #36607a;
+  --tabela-cabeca: #1a2c3e;
+  --linha-par: rgba(100, 220, 255, .035);
+  --linha-foco: rgba(100, 220, 255, .09);
+  --celula-foco: rgba(77, 255, 166, .18);
+  --hud-fundo: rgba(13, 22, 32, .9);
+  --cartola: #0b1621;
+  --selecao: rgba(77, 255, 166, .3);
+  --sombra-painel: 0 14px 34px rgba(0, 0, 0, .35);
+  --sombra-papel: 0 22px 44px rgba(0, 0, 0, .5), 0 3px 8px rgba(0, 0, 0, .4);
+  --sombra-titulo: 0 3px 0 rgba(0, 0, 0, .6);
+  --brilho-verde: 0 0 14px rgba(77, 255, 166, .4);
+  --brilho-azul: 0 0 14px rgba(100, 220, 255, .35);
+  --brilho-ouro: 0 0 16px rgba(255, 207, 92, .45);
+  --luz-verde: 0 0 12px rgba(77, 255, 166, .45);
+  --luz-azul: 0 0 10px rgba(100, 220, 255, .35);
+  --luz-ouro: 0 0 12px rgba(255, 207, 92, .45);
+  --luz-aviso: 0 0 16px currentColor;
+  --contorno-verde: rgba(77, 255, 166, .6);
+  --contorno-azul: rgba(100, 220, 255, .6);
+  --titulo-detetive: #f4ecd6;
+  --sql-normal: #e4f6ec;
+  --sql-palavra: #66ddff;
+  --sql-texto: #ffcf5c;
+  --sql-numero: #ffa070;
+  --sql-nome: #c9b6ff;
+  --sql-comentario: #8ea7b6;
+  --papel: #f1e7cf;
+  --papel-escuro: #e2d4b0;
+  --tinta: #2a2116;
+  --tinta-fraca: #6b5839;
+  --carimbo: #a81f26;
+  --nota: #fff4a8;
+  --nota-escura: #f3df78;
+  --nota-tinta: #3a3015;
+  --fonte-hud: "Share Tech Mono", ui-monospace, monospace;
+  --fonte-codigo: ui-monospace, "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+  --fonte-maquina: "Special Elite", "Courier New", Courier, monospace;
+  --fonte-titulo: var(--fonte-maquina);
+  --raio: 6px;
+}
+
+/* -------------------------------------------------------- modo claro */
+
+:root[data-tema="claro"] {
+  color-scheme: light;
+  --fundo: #e9eff3;
+  --fundo-grade: rgba(20, 90, 130, .07);
+  --fundo-luz-1: rgba(10, 122, 75, .07);
+  --fundo-luz-2: rgba(7, 94, 133, .06);
+  --painel: #ffffff;
+  --painel-forte: #f2f6f9;
+  --painel-reflexo: rgba(255, 255, 255, 0);
+  --borda: #c9d7e0;
+  --borda-forte: #8eb0c4;
+  --texto: #13212b;
+  --texto-fraco: #4a5e6d;
+  --destaque: #0a7a4b;
+  --destaque-claro: #0c8c56;
+  --destaque-texto: #ffffff;
+  --secundaria: #075e85;
+  --ouro: #8a5a00;
+  --perigo: #c0283a;
+  --sucesso: #0a7a4b;
+  --verde-suave: rgba(10, 122, 75, .07);
+  --azul-suave: rgba(7, 94, 133, .07);
+  --campo: #f7fafc;
+  --campo-borda: #9ebbcc;
+  --tabela-cabeca: #e6eff5;
+  --linha-par: rgba(7, 94, 133, .035);
+  --linha-foco: rgba(7, 94, 133, .07);
+  --celula-foco: rgba(10, 122, 75, .14);
+  --hud-fundo: rgba(255, 255, 255, .92);
+  --cartola: #1c2a36;
+  --selecao: rgba(10, 122, 75, .22);
+  --sombra-painel: 0 8px 24px rgba(20, 40, 60, .08), 0 1px 3px rgba(20, 40, 60, .08);
+  --sombra-papel: 0 14px 30px rgba(60, 45, 20, .18), 0 2px 6px rgba(60, 45, 20, .15);
+  --sombra-titulo: 0 0 0 transparent;
+  --brilho-verde: 0 0 0 transparent;
+  --brilho-azul: 0 0 0 transparent;
+  --brilho-ouro: 0 0 0 transparent;
+  --luz-verde: 0 0 0 transparent;
+  --luz-azul: 0 0 0 transparent;
+  --luz-ouro: 0 0 0 transparent;
+  --luz-aviso: 0 0 0 transparent;
+  --contorno-verde: rgba(10, 122, 75, .25);
+  --contorno-azul: rgba(7, 94, 133, .25);
+  --titulo-detetive: #1e170e;
+  --sql-normal: #13212b;
+  --sql-palavra: #0b5cab;
+  --sql-texto: #975100;
+  --sql-numero: #b23c0b;
+  --sql-nome: #6a3cc8;
+  --sql-comentario: #5c7181;
+}
+
+/* ------------------------------------------------------------ o fundo */
+
+body { background: var(--fundo); }
+/* As luzes e a grade ficam numa camada presa à tela, atrás de tudo: ao rolar
+   a página, o navegador só desliza o conteúdo, sem redesenhar o fundo. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 55% at 50% -8%, var(--fundo-luz-1), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 105% 105%, var(--fundo-luz-2), transparent 70%),
+    linear-gradient(var(--fundo-grade) 1px, transparent 1px) 0 0 / 30px 30px,
+    linear-gradient(90deg, var(--fundo-grade) 1px, transparent 1px) 0 0 / 30px 30px,
+    var(--fundo);
+}
+/* As linhas de monitor antigo ficam só no fundo, atrás dos painéis, e só no modo escuro */
+:root:not([data-tema="claro"]) body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, .14) 0 1px, transparent 1px 3px);
+}
+
+::selection { color: inherit; background: var(--selecao); }
+.papel ::selection { color: var(--tinta); background: rgba(168, 31, 38, .2); }
+html { scrollbar-color: var(--borda-forte) var(--fundo); }
+.area-resultado, .historico ol, .mesa__lado { scrollbar-width: thin; scrollbar-color: var(--borda-forte) transparent; }
+
+code { color: var(--destaque); }
+kbd { font-family: var(--fonte-hud); color: var(--secundaria); background: var(--azul-suave); border-color: var(--borda-forte); }
+.rotulo { font-family: var(--fonte-hud); font-weight: 400; font-size: .9rem; letter-spacing: .1em; color: var(--secundaria); }
+.dica { color: var(--texto-fraco); }
+.mensagem { font-family: var(--fonte-codigo); }
+.passo { font-family: var(--fonte-hud); color: var(--destaque-texto); background: var(--destaque); box-shadow: var(--brilho-verde); }
+.papel .passo { color: #fff; background: var(--carimbo); box-shadow: none; }
+
+/* ------------------------------------------- painéis com cantos de HUD */
+
+.painel {
+  background: var(--painel);
+  border-color: var(--borda);
+  box-shadow: var(--sombra-painel), inset 0 1px 0 var(--painel-reflexo);
+}
+.painel:not(.papel)::before,
+.painel:not(.papel)::after {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 0 solid var(--secundaria);
+  pointer-events: none;
+}
+.painel:not(.papel)::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; border-top-left-radius: var(--raio); }
+.painel:not(.papel)::after { right: -1px; bottom: -1px; border-width: 0 2px 2px 0; border-bottom-right-radius: var(--raio); }
+
+/* ------------------------------------------------- o papel datilografado */
+
+.papel {
+  position: relative;
+  color: var(--tinta);
+  font-family: var(--fonte-maquina);
+  background:
+    radial-gradient(130% 90% at 0% 0%, rgba(255, 255, 255, .45), transparent 55%),
+    radial-gradient(100% 80% at 100% 100%, rgba(140, 100, 35, .2), transparent 65%),
+    linear-gradient(180deg, var(--papel), var(--papel-escuro));
+  border: 1px solid #cbb98b;
+  border-radius: 3px;
+  box-shadow: inset 0 0 40px rgba(120, 90, 40, .14), var(--sombra-papel);
+}
+.papel .rotulo { color: var(--tinta-fraca); font-family: var(--fonte-maquina); letter-spacing: .08em; }
+.papel .dica { color: var(--tinta-fraca); }
+.clipe { color: #9aa6ae; transform: rotate(10deg); filter: drop-shadow(1px 2px 1px rgba(0, 0, 0, .35)); }
+.marca-digital { color: var(--tinta); transform: rotate(-14deg); }
+
+.carimbo {
+  display: inline-block;
+  padding: 3px 14px;
+  font: 1.05rem var(--fonte-maquina);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--carimbo);
+  border: 3px double currentColor;
+  border-radius: 5px;
+  transform: rotate(-6deg);
+  opacity: .85;
+  mix-blend-mode: multiply;
+}
+
+/* Datilografia da história (efeitos.js) */
+.por-digitar { color: transparent; }
+.cursor-digitacao {
+  display: inline-block;
+  width: .55em;
+  height: 1.05em;
+  margin-right: -.55em;
+  vertical-align: -.18em;
+  background: var(--tinta);
+  animation: piscar .9s steps(1) infinite;
+}
+
+/* ------------------------------------------------------------ botões */
+
+.botao {
+  font-family: var(--fonte-hud);
+  font-weight: 400;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--secundaria);
+  background: var(--azul-suave);
+  border-color: var(--borda-forte);
+  transition: background-color .15s, border-color .15s, box-shadow .15s, transform .1s;
+}
+.botao:hover { border-color: var(--secundaria); background: var(--linha-foco); box-shadow: var(--brilho-azul); }
+.botao:active { transform: translateY(1px); }
+.botao--principal {
+  color: var(--destaque-texto);
+  background: var(--destaque);
+  border-color: var(--destaque);
+  box-shadow: var(--brilho-verde);
+}
+.botao--principal:hover { background: var(--destaque-claro); border-color: var(--destaque-claro); box-shadow: var(--brilho-verde); }
+.botao--icone .icone { width: 1.25em; height: 1.25em; }
+.botao:focus-visible, summary:focus-visible, .inserir:focus-visible, .coluna:focus-visible, .pular:focus-visible { outline-color: var(--secundaria); }
+
+input {
+  font-family: var(--fonte-codigo);
+  font-size: 1.02rem;
+  color: var(--texto);
+  background: var(--campo);
+  border-color: var(--campo-borda);
+  caret-color: var(--destaque);
+}
+input::placeholder { color: var(--texto-fraco); opacity: .9; }
+input:focus-visible { outline: none; border-color: var(--destaque); box-shadow: 0 0 0 1px var(--destaque), var(--brilho-verde); }
+
+.ponto {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--destaque);
+  box-shadow: 0 0 8px var(--contorno-verde);
+  animation: pulsar-ponto 1.6s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------- abertura */
+
+.abertura__capa .rotulo { color: var(--texto-fraco); letter-spacing: .3em; }
+.titulo-jogo { font-weight: 400; letter-spacing: .02em; }
+.titulo-jogo__detetive { font-family: var(--fonte-maquina); color: var(--titulo-detetive); text-shadow: var(--sombra-titulo); }
+.titulo-jogo__sql { font-family: var(--fonte-hud); color: var(--destaque); text-shadow: var(--luz-verde); }
+.titulo-jogo__sql::after {
+  content: "";
+  display: inline-block;
+  width: .45em;
+  height: .8em;
+  margin-left: .1em;
+  vertical-align: -.04em;
+  background: currentColor;
+  animation: piscar 1.1s steps(1) infinite;
+}
+.subtitulo { font-family: var(--fonte-maquina); font-size: 1.45rem; color: var(--ouro); text-shadow: var(--luz-ouro); }
+.abertura__rodape { max-width: 36ch; font-family: var(--fonte-hud); line-height: 1.9; }
+.abertura__rodape code {
+  padding: 1px 7px;
+  white-space: nowrap;
+  background: var(--verde-suave);
+  border: 1px solid var(--borda-forte);
+  border-radius: 3px;
+}
+
+/* O emblema: a lupa de cartola procurando o pato. Os anéis giram como camadas
+   inteiras (cada um é um <svg> só dele), e a placa de vídeo gira a imagem pronta. */
+.emblema__camada { overflow: visible; }
+.emblema__aro { fill: none; stroke: var(--secundaria); stroke-opacity: .3; }
+.emblema__giro {
+  fill: none;
+  stroke: var(--secundaria);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 7;
+  opacity: .8;
+  animation: girar 40s linear infinite;
+  will-change: transform;
+}
+.emblema__giro--contra {
+  stroke: var(--destaque);
+  stroke-width: 3;
+  stroke-dasharray: 64 30 14 30;
+  opacity: .5;
+  animation-duration: 22s;
+  animation-direction: reverse;
+}
+.emblema__marcas { stroke: var(--secundaria); stroke-width: 2; opacity: .75; }
+.emblema__cabo { stroke: var(--destaque); stroke-width: 17; stroke-linecap: round; filter: drop-shadow(0 0 6px var(--contorno-verde)); }
+.emblema__cabo-miolo { stroke: var(--fundo); stroke-width: 11; stroke-linecap: round; }
+.emblema__lente { fill: none; stroke: var(--destaque); stroke-width: 5; filter: drop-shadow(0 0 8px var(--contorno-verde)); }
+.emblema__mira { stroke: var(--secundaria); stroke-width: 1.5; opacity: .75; }
+.emblema__pato { filter: drop-shadow(0 0 8px rgba(255, 194, 71, .55)); }
+/* A varredura desce pela lente numa camada própria, recortada no círculo da
+   lente (raio 36, centro em 92, 106 no desenho de 200 × 200). A barra tem 2,5
+   de altura, começa 2 acima do topo da lente e desce a lente inteira. */
+.emblema__lente-varredura {
+  position: absolute;
+  left: 28%;
+  top: 35%;
+  width: 36%;
+  height: 36%;
+  overflow: hidden;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.emblema__varredura {
+  position: absolute;
+  left: 0;
+  top: -2.78%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(var(--secundaria), var(--secundaria)) top / 100% 3.47% no-repeat;
+  opacity: .5;
+  animation: varrer 3.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+.emblema__cartola { filter: drop-shadow(0 0 6px var(--contorno-azul)); }
+.emblema__copa, .emblema__aba { fill: var(--cartola); stroke: var(--secundaria); stroke-width: 2.5; stroke-linejoin: round; }
+.emblema__fita { fill: #ffc247; }
+
+/* A ficha do caso e o terminal de acesso */
+.ficha__topo { padding-bottom: 10px; border-bottom: 1px solid rgba(42, 33, 22, .25); }
+.historia p { font-size: 1.04rem; line-height: 1.65; }
+.pular { font-family: var(--fonte-maquina); color: var(--tinta-fraca); }
+.pular:hover { color: var(--carimbo); }
+.acesso { padding: 20px 22px; }
+.acesso__topo { font-family: var(--fonte-hud); font-weight: 400; letter-spacing: .12em; text-transform: uppercase; color: var(--texto-fraco); }
+.cadastro label { font-family: var(--fonte-hud); font-weight: 400; font-size: .9rem; letter-spacing: .1em; text-transform: uppercase; color: var(--secundaria); }
+.cadastro label small { font-family: var(--fonte-codigo); color: var(--texto-fraco); }
+.aba { font-family: var(--fonte-hud); font-size: .95rem; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-fraco); }
+.aba:hover { color: var(--secundaria); }
+.aba[aria-selected="true"] { color: var(--destaque); border-bottom-color: var(--destaque); }
+.aba:focus-visible { outline: 2px solid var(--secundaria); outline-offset: -2px; }
+.prompt > span { text-shadow: var(--luz-verde); }
+.retomar strong { font-family: var(--fonte-codigo); font-size: 1.1rem; color: var(--destaque); }
+.retomar .dica { color: var(--texto-fraco); }
+
+/* --------------------------------------------------------------- HUD */
+
+.hud {
+  background: var(--hud-fundo);
+  border-bottom-color: var(--borda-forte);
+  box-shadow: var(--sombra-painel);
+}
+@supports (backdrop-filter: blur(8px)) {
+  .hud { backdrop-filter: blur(8px); }
+}
+/* um brilho que percorre a borda de baixo */
+.hud::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--secundaria), transparent) no-repeat;
+  background-size: 30% 100%;
+  animation: percorrer 7s linear infinite;
+  pointer-events: none;
+}
+/* Onde o navegador sabe recortar só na horizontal, o brilho anda como uma camada
+   própria, sem redesenhar o HUD a cada quadro. O caminho é o mesmo: um trecho
+   com 30% da largura, que vai de -35% a 105% da borda. */
+@supports (overflow-x: clip) {
+  .hud { overflow-x: clip; }
+  .hud::after {
+    right: auto;
+    width: 30%;
+    background-size: 100% 100%;
+    animation-name: percorrer-camada;
+    will-change: transform;
+  }
+}
+.icone--marca { color: var(--destaque); filter: drop-shadow(0 0 6px var(--contorno-verde)); }
+.hud__marca strong { font-family: var(--fonte-hud); font-weight: 400; font-size: 1.12rem; letter-spacing: .18em; color: var(--destaque); text-shadow: var(--luz-verde); }
+.hud__caso { font-family: var(--fonte-hud); letter-spacing: .06em; color: var(--texto-fraco); }
+.hud__status dt { font-family: var(--fonte-hud); }
+.hud__status dd { font-size: 1.08rem; color: var(--secundaria); text-shadow: var(--luz-azul); white-space: nowrap; }
+#hud-agente { max-width: 16ch; overflow: hidden; text-overflow: ellipsis; }
+#hud-tempo { color: var(--ouro); text-shadow: var(--luz-ouro); }
+#hud-sinal {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: .92rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--destaque);
+  text-shadow: var(--luz-verde);
+}
+#hud-sinal::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulsar-ponto 1.6s ease-in-out infinite;
+}
+#hud-sinal[data-estado="offline"] { color: var(--perigo); }
+
+/* A trilha das fases: concluída, em investigação e bloqueada */
+.trilha { gap: 12px; }
+.trilha li { position: relative; font-family: var(--fonte-hud); color: var(--texto-fraco); background: var(--campo); border-color: var(--borda); letter-spacing: .04em; }
+.trilha li + li::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -13px;
+  width: 12px;
+  border-top: 1px dashed var(--borda-forte);
+}
+.trilha li b { display: flex; align-items: center; gap: 6px; font-weight: 400; }
+.trilha li .icone { width: .9em; height: .9em; }
+.trilha li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trilha li[data-estado="concluida"] { color: var(--destaque); background: var(--verde-suave); border-color: var(--destaque); }
+.trilha li[data-estado="concluida"] + li::before { border-top-style: solid; border-top-color: var(--destaque); }
+.trilha li[data-estado="atual"] {
+  color: var(--secundaria);
+  background: var(--azul-suave);
+  border-color: var(--secundaria);
+}
+/* O brilho da fase atual fica pronto numa camada por cima, que só acende e apaga */
+.trilha li[data-estado="atual"]::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 3px var(--azul-suave), var(--brilho-azul);
+  opacity: 0;
+  animation: pulsar 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+.trilha li[data-estado="bloqueada"] { border-style: dashed; }
+
+/* ------------------------------------------------------------- dossiê */
+
+.dossie { padding: 24px 22px; }
+.titulo-fase { font-weight: 400; font-size: 1.65rem; color: #1e170e; }
+.pista p { font-size: 1.06rem; line-height: 1.65; }
+.papel .selo {
+  padding: 2px 10px;
+  font: .9rem var(--fonte-maquina);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--carimbo);
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  transform: rotate(-4deg);
+  mix-blend-mode: multiply;
+}
+/* no treino, um carimbo azul avisa que a fase não conta no ranking */
+.papel .selo--treino { color: #1d5d9b; transform: rotate(3deg); }
+/* a dica da fase é um bilhete colado no dossiê */
+.papel .pista__dica {
+  justify-self: start;
+  padding: 12px 14px;
+  font: .98rem/1.5 var(--fonte-texto);
+  color: var(--nota-tinta);
+  background: linear-gradient(180deg, var(--nota), var(--nota-escura));
+  border: 0;
+  border-radius: 2px;
+  box-shadow: 0 8px 14px rgba(0, 0, 0, .18), 0 1px 2px rgba(0, 0, 0, .25);
+  transform: rotate(-.7deg);
+}
+
+/* --------------------------------------------- os papéis de cada fase */
+
+/* O dossiê é desenhado no ::before, que pode ter a borda rasgada (clip-path)
+   ou furada (mask); a sombra (drop-shadow) acompanha o recorte, e o texto
+   fica por cima, inteiro. Cada fase tem um papel diferente, e o papel novo
+   cai na mesa quando a fase muda (dossie.js). */
+:root {
+  --grao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .24 0 0 0 0 .12 0 0 0 .6 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --sombra-recorte: drop-shadow(0 16px 16px rgba(0, 0, 0, .4)) drop-shadow(0 2px 3px rgba(0, 0, 0, .35));
+  --rasgo-fase1: polygon(0 0, 100% 0, 100% calc(100% - 6.5px), 98.3% calc(100% - 7.9px), 95.1% calc(100% - 7.2px), 93.2% calc(100% - 11.3px), 91.5% calc(100% - 10.2px), 88.2% calc(100% - 7px), 86.5% calc(100% - 5.7px), 84.3% calc(100% - 12.8px), 81.3% calc(100% - 1.5px), 79.4% calc(100% - 6.9px), 77.6% calc(100% - 7.3px), 74.9% calc(100% - 7.1px), 72.9% calc(100% - 5.5px), 70.5% calc(100% - 9.4px), 68.1% calc(100% - 3.1px), 65.6% calc(100% - 10.6px), 63.7% calc(100% - 1.4px), 61.8% calc(100% - 7.1px), 59.2% calc(100% - 11.6px), 57% calc(100% - 4.6px), 54.5% calc(100% - 11px), 52.5% calc(100% - 12.2px), 49.8% calc(100% - 9.7px), 48.2% calc(100% - 2.5px), 45.1% calc(100% - 12.9px), 43.2% calc(100% - 8.7px), 40.3% calc(100% - 11.1px), 38.6% calc(100% - 4.5px), 36% calc(100% - 3.6px), 34.1% calc(100% - 3.8px), 31.5% calc(100% - 6.3px), 29.5% calc(100% - 1.3px), 27.1% calc(100% - 3.6px), 25% calc(100% - 12.3px), 22.2% calc(100% - 1.3px), 21% calc(100% - 11.8px), 18.4% calc(100% - 3.7px), 15.3% calc(100% - 6.3px), 13.6% calc(100% - 10.1px), 10.8% calc(100% - 11px), 9.4% calc(100% - 2.1px), 6.8% calc(100% - 8.8px), 4.3% calc(100% - 6.9px), 2.7% calc(100% - 10.2px), 0% calc(100% - 2.6px));
+  --rasgo-fase2: polygon(8.6px 0, 100% 0, 100% 100%, 8.6px 100%, 1.5px 97.3%, 7.7px 96.2%, 6.4px 93.2%, 5.8px 91.5%, 5.6px 89%, 4.4px 87.4%, 6.8px 84.9%, 8.6px 82%, 4.6px 80.4%, 1.3px 78.5%, 4.7px 76.7%, 4px 74.1%, 5.2px 71.3%, 2.9px 69.5%, 3.6px 68%, 5.1px 65.7%, 6.4px 62.4%, 8.1px 61.3%, 6.9px 58.3%, 7.1px 56%, 3.8px 54%, 8.7px 51.6%, 7px 50.4%, 4.7px 47.6%, 4.9px 45.6%, 5px 43%, 3.8px 40.9%, 8.2px 38.7%, 5.5px 37%, 6.8px 34.3%, 2.8px 32.6%, 6.6px 30.6%, 8.3px 28.7%, 8.3px 26.4%, 8.7px 24.1%, 5px 21.5%, 6.2px 19.5%, 3.5px 17.3%, 5.1px 15.6%, 6px 12.5%, 7.6px 11.4%, 8.3px 8.4%, 7px 6.9%, 6.2px 4.9%, 2.8px 2.4%, 8px 0%);
+  --rasgo-fase4: polygon(0% 3.6px, 1.8% 5.4px, 4.1% 1.7px, 6.7% 11.1px, 9.5% 9.4px, 11% 6.9px, 13.4% 2.9px, 15.4% 3.4px, 18.7% 10.1px, 20.8% 9.8px, 22.4% 4.4px, 25.2% 9.1px, 27.7% 10.7px, 29% 7.7px, 32% 6.6px, 33.7% 6.2px, 35.9% 11.3px, 39.1% 7px, 40.7% 11px, 43.3% 10.7px, 45.9% 6.6px, 47.6% 7.6px, 49.9% 2.8px, 52% 9.9px, 54% 1.5px, 57% 4.1px, 59.1% 6.2px, 61.2% 12px, 63.3% 5.5px, 65.6% 8px, 67.9% 4.9px, 70.8% 4.5px, 72.8% 10.9px, 74.5% 1.7px, 76.9% 9.4px, 79.7% 3.6px, 81.6% 3px, 84% 1.5px, 86.6% 10.9px, 89.2% 9.1px, 91.5% 1.2px, 92.9% 11.6px, 95.8% 5.5px, 98.3% 7.8px, 100% 10px, 100% 100%, 0 100%);
+}
+:root[data-tema="claro"] {
+  --sombra-recorte: drop-shadow(0 10px 12px rgba(60, 45, 20, .22)) drop-shadow(0 1px 2px rgba(60, 45, 20, .25));
+}
+.papel.dossie {
+  isolation: isolate;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  filter: var(--sombra-recorte);
+}
+.papel.dossie::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 3px;
+  background:
+    var(--grao),
+    radial-gradient(ellipse at center, transparent 55%, rgba(120, 80, 30, .22) 100%),
+    linear-gradient(180deg, var(--papel), var(--papel-escuro));
+}
+.dossie--nova { animation: chegar-papel .5s cubic-bezier(.2, .8, .3, 1); }
+.dossie[data-fase] .painel__topo { padding-left: 0; }
+.dossie[data-fase] .clipe { display: none; }
+
+/* Fase 1: o relatório da portaria, amarelado, dobrado, com mancha de café e rasgado embaixo */
+.dossie[data-fase="1"] { padding-bottom: 38px; }
+.dossie[data-fase="1"] .clipe { display: block; }
+.dossie[data-fase="1"] .painel__topo { padding-left: 30px; }
+.dossie[data-fase="1"]::before {
+  clip-path: var(--rasgo-fase1);
+  background:
+    var(--grao),
+    radial-gradient(circle at 88% 58%, transparent 0 30px, rgba(110, 70, 25, .18) 31px 34px, rgba(110, 70, 25, .06) 35px 38px, transparent 39px),
+    linear-gradient(180deg, transparent 49%, rgba(255, 255, 255, .45) 49.6%, rgba(110, 80, 35, .16) 50.4%, transparent 51%),
+    radial-gradient(ellipse at center, transparent 50%, rgba(120, 80, 30, .32) 100%),
+    linear-gradient(180deg, #f0e3c4, #e2cf9f);
+}
+
+/* Fase 2: a folha arrancada do caderno, com pauta azul, margem vermelha e furos */
+.dossie[data-fase="2"] { --margem: 54px; padding-left: calc(var(--margem) + 16px); }
+.dossie[data-fase="2"]::before {
+  clip-path: var(--rasgo-fase2);
+  -webkit-mask: radial-gradient(circle 6px at 27px 50%, transparent 97%, #000) 0 0 / 100% 30px repeat-y;
+  mask: radial-gradient(circle 6px at 27px 50%, transparent 97%, #000) 0 0 / 100% 30px repeat-y;
+  background:
+    var(--grao),
+    linear-gradient(90deg, transparent var(--margem), rgba(214, 69, 69, .55) var(--margem) calc(var(--margem) + 2px), transparent 0),
+    repeating-linear-gradient(180deg, transparent 0 29px, rgba(64, 115, 196, .28) 29px 30px) 0 64px / 100% calc(100% - 64px) no-repeat,
+    linear-gradient(180deg, #fdfcf6, #f0ede1);
+}
+
+/* Fase 3: o cupom fiscal da loja, serrilhado em cima e embaixo, preso com fita */
+.dossie[data-fase="3"] { width: 94%; justify-self: center; padding: 36px 26px 38px; }
+.dossie[data-fase="3"] .painel__topo { padding-bottom: 10px; border-bottom: 2px dashed rgba(40, 40, 40, .3); }
+.dossie[data-fase="3"]::before {
+  border-radius: 0;
+  -webkit-mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 51% repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 16px 51% repeat-x;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 51% repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 16px 51% repeat-x;
+  background:
+    var(--grao),
+    linear-gradient(90deg, rgba(0, 0, 0, .05), transparent 12%, transparent 88%, rgba(0, 0, 0, .05)),
+    #f7f6f1;
+}
+.dossie[data-fase="3"]::after {
+  content: "";
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  width: 124px;
+  height: 30px;
+  transform: translateX(-50%) rotate(-2.5deg);
+  background: linear-gradient(90deg, rgba(255, 255, 255, .45), rgba(255, 251, 228, .7), rgba(255, 255, 255, .45));
+  border-inline: 2px dotted rgba(0, 0, 0, .08);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
+}
+.dossie[data-fase="3"] .titulo-fase { font: 700 1.3rem/1.25 var(--fonte-codigo); letter-spacing: .04em; text-transform: uppercase; color: #262626; }
+.dossie[data-fase="3"] .pista p { font-family: var(--fonte-codigo); font-size: 1rem; color: #2b2b2b; }
+
+/* Fase 4: a planilha de rondas em papel quadriculado, rasgada em cima e presa com alfinete */
+.dossie[data-fase="4"] { padding-top: 40px; }
+.dossie[data-fase="4"]::before {
+  clip-path: var(--rasgo-fase4);
+  background:
+    var(--grao),
+    radial-gradient(circle at 12% 86%, transparent 0 24px, rgba(110, 70, 25, .15) 25px 28px, transparent 29px),
+    linear-gradient(rgba(52, 132, 190, .3) 1px, transparent 1px) 0 0 / 100% 100px,
+    linear-gradient(90deg, rgba(52, 132, 190, .3) 1px, transparent 1px) 0 0 / 100px 100%,
+    linear-gradient(rgba(52, 132, 190, .15) 1px, transparent 1px) 0 0 / 100% 20px,
+    linear-gradient(90deg, rgba(52, 132, 190, .15) 1px, transparent 1px) 0 0 / 20px 100%,
+    linear-gradient(180deg, #f6f8f1, #e8ecdf);
+}
+.dossie[data-fase="4"]::after {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #ff9c9c 0 12%, #d43a3a 45%, #8e1717 100%);
+  box-shadow: 2px 5px 5px rgba(0, 0, 0, .35);
+}
+
+/* ---------------------------------------------------- tabelas do caso */
+
+.arquivos > summary::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+  border: solid var(--secundaria);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-3px) rotate(45deg);
+  transition: transform .2s;
+}
+.arquivos:not([open]) > summary::after { transform: rotate(-45deg); }
+.contagem { color: var(--texto-fraco); }
+.tabela-esquema { background: var(--campo); border-color: var(--borda); }
+.tabela-esquema__descricao { color: var(--texto-fraco); }
+.inserir { font-family: var(--fonte-codigo); }
+.inserir:hover { text-decoration: underline; text-underline-offset: 3px; }
+.inserir--tabela { display: inline-flex; align-items: center; gap: 7px; font-size: 1.05rem; color: var(--secundaria); }
+.coluna { color: var(--destaque); background: var(--painel); border-color: var(--borda-forte); transition: background-color .15s, border-color .15s; }
+.coluna:hover { background: var(--verde-suave); border-color: var(--destaque); }
+.coluna small { color: var(--texto-fraco); }
+
+/* ------------------------------------------------------ terminal SQL */
+
+.terminal__conexao b { font-weight: 400; color: var(--destaque); }
+.terminal__conexao::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  vertical-align: 1px;
+  border-radius: 50%;
+  background: var(--destaque);
+}
+.editor {
+  background: var(--campo);
+  border-color: var(--campo-borda);
+  transition: border-color .2s, box-shadow .2s;
+}
+.editor:focus-within { border-color: var(--destaque); box-shadow: 0 0 0 1px var(--destaque), var(--brilho-verde); }
+.editor__realce { color: var(--sql-normal); }
+.editor__texto::selection { color: transparent; background: var(--selecao); }
+.sql-palavra { color: var(--sql-palavra); }
+
+/* a colinha segue a tela, no modo claro ou escuro; os exemplos têm as cores do terminal */
+.colinha__item h3 { font-family: var(--fonte-hud); font-weight: 400; letter-spacing: .04em; color: var(--secundaria); }
+.colinha__item h3 small { font-family: var(--fonte-codigo); letter-spacing: 0; }
+.colinha__item pre { color: var(--sql-normal); background: var(--campo); border: 1px solid var(--campo-borda); }
+.colinha__item--fase { border-color: var(--destaque); background: var(--verde-suave); }
+.colinha__item--fase::before { font-family: var(--fonte-hud); color: var(--destaque-texto); background: var(--destaque); }
+.sql-texto { color: var(--sql-texto); }
+.sql-numero { color: var(--sql-numero); }
+.sql-nome { color: var(--sql-nome); }
+.sql-comentario { color: var(--sql-comentario); font-style: italic; }
+.sugestoes { background: var(--painel); border-color: var(--borda-forte); box-shadow: 0 14px 30px rgba(0, 0, 0, .35); }
+.sugestao { color: var(--texto); }
+.sugestao:hover { background: var(--linha-foco); }
+.sugestao[aria-selected="true"] { background: var(--azul-suave); box-shadow: inset 0 0 0 1px var(--secundaria); }
+.sugestao[aria-selected="true"] .sugestao__texto { color: var(--secundaria); }
+.sugestao__detalhe { color: var(--texto-fraco); }
+.historico summary { font-family: var(--fonte-hud); }
+.historico button:hover { color: var(--destaque); }
+
+/* ---------------------------------------------------------- resultado */
+
+.resumo { color: var(--secundaria); }
+.area-resultado { background: var(--campo); border-color: var(--campo-borda); transition: opacity .2s; }
+.area-resultado[aria-busy="true"] { opacity: .5; }
+.tabela th { font-weight: 600; color: var(--destaque); background: var(--tabela-cabeca); border-bottom: 1px solid var(--borda-forte); }
+.tabela td { color: var(--texto); border-bottom-color: var(--borda); }
+.tabela tbody tr:nth-child(even) td { background: var(--linha-par); }
+.tabela tbody tr:hover td { background: var(--linha-foco); }
+.tabela tbody tr td:hover { background: var(--celula-foco); }
+.tabela td.anotada { animation: anotar .8s ease-out; }
+.corte { font-family: var(--fonte-codigo); color: var(--ouro); }
+.alerta {
+  font-family: var(--fonte-codigo);
+  background: repeating-linear-gradient(-45deg, rgba(255, 77, 94, .09) 0 12px, rgba(255, 77, 94, .03) 12px 24px);
+  box-shadow: 0 0 18px rgba(255, 77, 94, .18);
+}
+.alerta strong { letter-spacing: .14em; }
+
+/* ---------------------------------------------------------- resposta */
+
+.conclusao .rotulo .icone { color: var(--ouro); }
+#retorno-resposta { color: var(--secundaria); }
+
+/* ------------------------------------------- avisos por cima da tela */
+
+.aviso { background: rgba(3, 8, 12, .72); }
+@supports (backdrop-filter: blur(3px)) {
+  .aviso { backdrop-filter: blur(3px); }
+}
+.aviso__caixa {
+  position: relative;
+  overflow: hidden;
+  gap: 12px;
+  padding: 30px 28px 24px;
+  color: var(--destaque);
+  background: var(--painel);
+  border: 2px solid currentColor;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .35), 0 0 36px -8px currentColor;
+  animation: surgir .22s ease-out;
+}
+.aviso .aviso__titulo {
+  font-family: var(--fonte-hud);
+  font-weight: 400;
+  font-size: clamp(1.7rem, 7vw, 2.5rem);
+  letter-spacing: .12em;
+  color: inherit;
+  text-shadow: var(--luz-aviso);
+}
+.aviso__texto { font-family: var(--fonte-codigo); color: var(--texto); }
+.aviso__barra { margin-top: 6px; transform-origin: left center; animation: encher var(--duracao, 1800ms) linear both; }
+.aviso--erro .aviso__caixa { color: var(--perigo); animation: surgir .2s ease-out, tremer .45s .1s; }
+.aviso--erro .aviso__titulo { animation: falhar 1.2s linear infinite; }
+.aviso--fim .aviso__caixa { color: var(--ouro); }
+
+/* ------------------------------------------------- a lâmpada de dicas */
+
+.lampada {
+  font-family: var(--fonte-hud);
+  font-weight: 400;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ouro);
+  background: var(--painel);
+  border: 2px solid var(--ouro);
+  box-shadow: var(--sombra-painel), var(--brilho-ouro);
+  transition: background-color .15s, color .15s, transform .1s;
+}
+.lampada:hover, .lampada[aria-expanded="true"] { color: #2a1d00; background: #ffcf5c; border-color: #ffcf5c; }
+.lampada:active { transform: translateY(1px); }
+.lampada:focus-visible { outline: 2px solid var(--ouro); outline-offset: 3px; }
+.lampada__contador { color: inherit; background: rgba(255, 207, 92, .14); border: 1px solid currentColor; font-size: .85rem; }
+
+/* as dicas vêm num bloco de notas amarelo, como o bilhete do dossiê */
+.painel-dicas {
+  color: var(--nota-tinta);
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 27px, rgba(58, 48, 21, .08) 27px 28px),
+    linear-gradient(180deg, var(--nota), var(--nota-escura));
+  border: 1px solid rgba(58, 48, 21, .25);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .35), 0 2px 6px rgba(0, 0, 0, .25);
+  animation: surgir .18s ease-out;
+}
+.painel-dicas__titulo { font-family: var(--fonte-maquina); font-weight: 400; }
+.painel-dicas__explica { color: #5b4c1e; }
+.dica-item { background: rgba(255, 255, 255, .6); border: 1px solid rgba(58, 48, 21, .15); }
+.dica-item__titulo { font-family: var(--fonte-maquina); font-weight: 400; color: var(--carimbo); }
+.dica-item__texto code { padding: 0 4px; font-size: .9em; color: #0b4f75; background: rgba(255, 255, 255, .75); border-radius: 3px; }
+.dica-item__consulta { color: #e4f6ec; background: #13212b; }
+.dica-item[data-estado="proxima"] { padding: 0; background: none; border: 0; }
+.dica-item[data-estado="fechada"] { color: #6b5c2e; background: none; border: 1px dashed rgba(58, 48, 21, .35); }
+.painel-dicas .botao { color: #1d2a33; background: rgba(255, 255, 255, .65); border-color: rgba(58, 48, 21, .35); box-shadow: none; }
+.painel-dicas .botao:hover { background: #fff; border-color: #1d2a33; }
+.painel-dicas .botao--principal { color: #fff7c2; background: #1d2a33; border-color: #1d2a33; }
+.painel-dicas .botao--principal:hover { color: #fff; background: #0f1a22; }
+.painel-dicas .mensagem--erro { color: var(--carimbo); }
+
+/* --------------------------------------------------------- como jogar */
+
+.dialogo { border-color: var(--borda-forte); box-shadow: 0 24px 60px rgba(0, 0, 0, .4); }
+.dialogo__titulo { font-family: var(--fonte-hud); font-weight: 400; letter-spacing: .08em; color: var(--destaque); }
+.passos p { line-height: 1.5; }
+.passos strong { color: var(--secundaria); }
+
+/* ------------------------------------------------------- encerramento */
+
+/* o carimbo cai grande e encolhe: o que passar das bordas não cria rolagem lateral */
+.encerramento { overflow-x: hidden; overflow-x: clip; }
+.encerramento__painel { padding: 40px 36px 32px; }
+.encerramento .carimbo {
+  position: absolute;
+  top: 24px;
+  right: 22px;
+  font-size: 1.3rem;
+  border-width: 4px;
+  animation: carimbar .6s cubic-bezier(.2, .9, .3, 1.25) .45s both;
+}
+.pato-dourado { width: 150px; height: 150px; filter: drop-shadow(0 0 22px rgba(255, 194, 71, .5)); animation: flutuar 4s ease-in-out infinite; }
+.titulo-encerramento { font-weight: 400; color: #1e170e; }
+.papel .encerramento__caso { margin-top: -8px; font-size: 1.15rem; color: var(--tinta-fraca); text-shadow: none; }
+.epilogo p { font-size: 1.06rem; line-height: 1.7; }
+.papel .placar { padding: 16px 0; border-top: 2px dashed rgba(42, 33, 22, .3); border-bottom: 2px dashed rgba(42, 33, 22, .3); }
+.papel .placar dt { font-family: var(--fonte-maquina); color: var(--tinta-fraca); }
+.papel .placar dd { font-family: var(--fonte-maquina); font-size: 1.6rem; color: var(--tinta); }
+.placar__ranking { font-family: var(--fonte-maquina); color: var(--tinta-fraca); }
+/* no papel, os botões que não são o principal ficam com cor de tinta, para ler bem nos dois modos */
+.papel .botao:not(.botao--principal) {
+  color: var(--tinta);
+  background: rgba(42, 33, 22, .06);
+  border-color: rgba(42, 33, 22, .5);
+  box-shadow: none;
+}
+.papel .botao:not(.botao--principal):hover { color: var(--tinta); background: rgba(42, 33, 22, .13); border-color: var(--tinta); box-shadow: none; }
+.papel .botao:not(.botao--principal):focus-visible { outline-color: var(--tinta); }
+.papel .botao:disabled { opacity: .6; }
+.papel .relatorio .ranking__titulo { margin-top: 4px; }
+
+/* As estrelas: de ouro as ganhas, só o contorno as que faltaram. As ganhas caem
+   uma de cada vez, depois do carimbo. */
+.estrela { fill: rgba(42, 33, 22, .06); stroke: rgba(42, 33, 22, .38); stroke-width: 1.3; }
+.estrela--ganha {
+  fill: url(#sprite-estrela);
+  stroke: #a96a05;
+  filter: drop-shadow(0 2px 3px rgba(150, 95, 0, .35));
+  animation: estrela-cair .55s cubic-bezier(.2, .9, .3, 1.35) both;
+  animation-delay: calc(.7s + var(--ordem, 0) * .22s);
+}
+.estrelas__tentativa { font-family: var(--fonte-maquina); color: var(--carimbo); }
+.estrelas__frase { font-family: var(--fonte-maquina); color: var(--tinta); }
+.motivo { font-family: var(--fonte-maquina); color: var(--tinta); }
+.motivo--ganhou .icone { color: #1d7a3e; }
+.motivo--faltou { color: var(--tinta-fraca); }
+.motivo--faltou .icone { color: var(--carimbo); }
+.papel .ranking__proximo { font-family: var(--fonte-maquina); color: var(--tinta); }
+.papel .ranking__proximo strong { background: linear-gradient(transparent 12%, rgba(255, 224, 64, .72) 12% 88%, transparent 88%); }
+.dialogo .ranking__proximo strong { color: var(--destaque); }
+
+/* ------------------------------------------------------------- ranking */
+
+/* as medalhas dos três primeiros */
+.ranking__medalha--1 { color: #3b2a00; background: linear-gradient(180deg, #ffe38f, #dfa22a); }
+.ranking__medalha--2 { color: #22272c; background: linear-gradient(180deg, #f3f6f8, #a9b4bd); }
+.ranking__medalha--3 { color: #2e1a0c; background: linear-gradient(180deg, #f4caa2, #b8763a); }
+
+/* no relatório do fim do caso, o ranking é datilografado no papel e a sua linha leva marca-texto */
+.papel .ranking__titulo { font-family: var(--fonte-maquina); font-weight: 400; color: #1e170e; }
+.papel .ranking__tabela { font-family: var(--fonte-maquina); color: var(--tinta); }
+.papel .ranking__tabela th { font-family: var(--fonte-maquina); font-weight: 400; color: var(--tinta-fraca); border-bottom: 2px solid rgba(42, 33, 22, .45); }
+.papel .ranking__tabela td { border-bottom: 1px dashed rgba(42, 33, 22, .25); }
+.papel .ranking__voce td { background: linear-gradient(transparent 12%, rgba(255, 224, 64, .72) 12% 88%, transparent 88%); }
+.papel .ranking__medalha--4 { color: var(--tinta); border: 1px solid rgba(42, 33, 22, .35); }
+.papel .ranking__somado, .papel .ranking__tentativa, .papel .ranking__marca, .papel .ranking__detalhes, .papel .ranking__regras, .papel .ranking__vazio { color: var(--tinta-fraca); }
+
+/* na janela da abertura, o ranking segue a tela, no modo claro ou escuro */
+.dialogo .ranking__tabela { font-family: var(--fonte-codigo); }
+.dialogo .ranking__tabela th { font-family: var(--fonte-hud); font-weight: 400; color: var(--secundaria); border-bottom: 1px solid var(--borda-forte); }
+.dialogo .ranking__tabela td { border-bottom: 1px solid var(--borda); }
+.dialogo .ranking__voce td { background: var(--verde-suave); }
+.dialogo .ranking__voce .ranking__nome { color: var(--destaque); }
+.dialogo .ranking__medalha--4 { color: var(--texto); border: 1px solid var(--borda-forte); }
+.dialogo .ranking__somado, .dialogo .ranking__tentativa, .dialogo .ranking__marca, .dialogo .ranking__detalhes, .dialogo .ranking__regras, .dialogo .ranking__vazio { color: var(--texto-fraco); }
+.dialogo .ranking__frase strong { color: var(--destaque); }
+.dialogo .ranking__sobre { color: var(--texto-fraco); }
+
+/* ----------------------------------------------------------- animações */
+
+@keyframes girar { to { transform: rotate(360deg); } }
+@keyframes piscar { 50% { opacity: 0; } }
+@keyframes pulsar-ponto { 50% { opacity: .35; } }
+@keyframes pulsar { 50% { opacity: 1; } }
+@keyframes percorrer { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+@keyframes percorrer-camada { from { transform: translateX(-116.667%); } to { transform: translateX(350%); } }
+@keyframes varrer {
+  0% { transform: translateY(0); opacity: 0; }
+  15%, 85% { opacity: .55; }
+  100% { transform: translateY(100%); opacity: 0; }
+}
+@keyframes anotar { from { color: var(--destaque-texto); background: var(--destaque); } }
+@keyframes surgir { from { opacity: 0; transform: scale(.92); } }
+@keyframes encher { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes tremer {
+  20% { transform: translateX(-10px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(3px); }
+}
+@keyframes falhar {
+  0%, 18%, 23%, 61%, 66%, 100% { transform: none; clip-path: none; }
+  19% { transform: translate(-4px, 1px) skewX(-8deg); clip-path: inset(15% 0 50% 0); text-shadow: 3px 0 var(--secundaria), -3px 0 currentColor; }
+  21% { transform: translate(3px, -1px); clip-path: inset(55% 0 10% 0); }
+  62% { transform: translate(4px, 0); clip-path: inset(40% 0 30% 0); text-shadow: -3px 0 var(--secundaria), 3px 0 currentColor; }
+  64% { transform: translate(-2px, 1px); }
+}
+@keyframes carimbar {
+  from { opacity: 0; transform: scale(2.8) rotate(-22deg); }
+  70% { opacity: .95; transform: scale(.94) rotate(-6deg); }
+  to { opacity: .85; transform: scale(1) rotate(-8deg); }
+}
+@keyframes flutuar { 50% { transform: translateY(-7px); } }
+@keyframes estrela-cair { from { opacity: 0; transform: scale(.2) rotate(-35deg); } }
+@keyframes chegar-papel { from { opacity: 0; transform: translateY(-16px) rotate(-1.5deg); } }
+
+/* Quem pede menos movimento no sistema fica sem as animações */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* ------------------------------------------------------ telas pequenas */
+
+@media (max-width: 640px) {
+  .subtitulo { font-size: 1.25rem; }
+  .acesso { padding: 16px 14px; }
+  .dossie { padding: 22px 14px 18px; }
+  .dossie[data-fase="2"] { --margem: 44px; }
+  .dossie[data-fase="3"] { width: 100%; padding: 34px 16px 36px; }
+  .titulo-fase { font-size: 1.4rem; }
+  .hud__marca strong { font-size: .95rem; letter-spacing: .14em; }
+  .terminal .painel__topo .dica { display: none; }
+  .trilha { gap: 8px; }
+  .trilha li + li::before { left: -9px; width: 8px; }
+  .encerramento__painel { padding: 28px 16px 24px; }
+  .encerramento .carimbo { position: static; justify-self: center; }
+  .pato-dourado { width: 120px; height: 120px; }
+}

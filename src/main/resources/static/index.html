@@ -1,0 +1,1145 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Detetive SQL · Cinco casos para resolver com SQL</title>
+  <meta name="description" content="Jogo de investigação: resolva cinco casos escrevendo consultas SQL de verdade, caso a caso, num mapa que vai se abrindo.">
+  <meta name="theme-color" content="#0d1620">
+  <meta name="color-scheme" content="dark light">
+  <script>
+    // Modo claro ou escuro, aplicado antes de desenhar a página para ela não piscar.
+    // Vale a escolha guardada no navegador; sem escolha, a do sistema (js/tema.js troca).
+    (function () {
+      var tema;
+      try { tema = localStorage.getItem('detetive-sql:tema'); } catch (e) { tema = null; }
+      if (tema !== 'claro' && tema !== 'escuro') {
+        tema = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'escuro';
+      }
+      document.documentElement.dataset.tema = tema;
+    })();
+  </script>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fontes/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fontes/special-elite.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/tema.css">
+  <link rel="stylesheet" href="css/mapa.css">
+  <!-- Os módulos do jogo são pedidos todos de uma vez, em vez de um esperar o outro -->
+  <link rel="modulepreload" href="js/jogo.js">
+  <link rel="modulepreload" href="js/api.js">
+  <link rel="modulepreload" href="js/terminal.js">
+  <link rel="modulepreload" href="js/autocompletar.js">
+  <link rel="modulepreload" href="js/resultado.js">
+  <link rel="modulepreload" href="js/dossie.js">
+  <link rel="modulepreload" href="js/efeitos.js">
+  <link rel="modulepreload" href="js/tema.js">
+  <link rel="modulepreload" href="js/dicas.js">
+  <link rel="modulepreload" href="js/ranking.js">
+  <link rel="modulepreload" href="js/mapa.js">
+  <script type="module" src="js/jogo.js"></script>
+</head>
+<body>
+
+  <!-- Ícones do jogo: desenhados uma vez aqui e usados com <use href="#..."> -->
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="sprite-ouro" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="38">
+        <stop offset="0" stop-color="#fff2b8"/>
+        <stop offset=".45" stop-color="#ffc247"/>
+        <stop offset="1" stop-color="#c27c08"/>
+      </linearGradient>
+      <linearGradient id="sprite-estrela" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff2b8"/>
+        <stop offset=".5" stop-color="#ffc247"/>
+        <stop offset="1" stop-color="#d48a0c"/>
+      </linearGradient>
+      <linearGradient id="sprite-bronze" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#7c5009"/>
+        <stop offset=".5" stop-color="#e3a93b"/>
+        <stop offset="1" stop-color="#7c5009"/>
+      </linearGradient>
+    </defs>
+    <symbol id="icone-lupa" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round">
+      <circle cx="10.5" cy="10.5" r="6.5"/>
+      <path d="M15.4 15.4 21 21"/>
+      <path d="M7.6 9.2a3.3 3.3 0 0 1 2.3-2.4" stroke-width="1.4"/>
+    </symbol>
+    <symbol id="icone-cartola" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 17.6V5.8c0-.5.4-.8.8-.8h8.4c.4 0 .8.3.8.8v11.8"/>
+      <path d="M7 13.6h10"/>
+      <path d="M2.6 17.6c2.4 1.9 16.4 1.9 18.8 0"/>
+    </symbol>
+    <symbol id="icone-pasta" viewBox="0 0 24 24" stroke-width="1.8" stroke-linejoin="round">
+      <path d="M3 6.5C3 5.7 3.7 5 4.5 5H9l2 2.5h8.5c.8 0 1.5.7 1.5 1.5v9c0 .8-.7 1.5-1.5 1.5h-15C3.7 19.5 3 18.8 3 18Z"/>
+      <path d="M3 10.5h18"/>
+    </symbol>
+    <symbol id="icone-tabela" viewBox="0 0 24 24" stroke-width="1.8" stroke-linejoin="round">
+      <rect x="3" y="4" width="18" height="16" rx="1.5"/>
+      <path d="M3 9.5h18M3 14.8h18M9.5 9.5V20"/>
+    </symbol>
+    <symbol id="icone-terminal" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2.5" y="4" width="19" height="16" rx="2"/>
+      <path d="m6.5 9.5 3 2.5-3 2.5M12 15h5"/>
+    </symbol>
+    <symbol id="icone-executar" viewBox="0 0 24 24" stroke-width="1.8" stroke-linejoin="round">
+      <path d="M7.5 5.2v13.6L18.5 12Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="icone-digital" viewBox="0 0 24 24" stroke-width="1.5" stroke-linecap="round">
+      <path d="M5.6 6.6a8.6 8.6 0 0 1 12.8 0"/>
+      <path d="M3.7 11.4a8.5 8.5 0 0 1 .7-2.6M20.2 10c.3 1.3.3 2.8.2 4.3"/>
+      <path d="M6.8 18.8a14 14 0 0 1-.9-5.4 6.1 6.1 0 0 1 12.2 0v.7M17.8 17.3c.2-.7.3-1.5.3-2.3"/>
+      <path d="M9.6 20.6a16 16 0 0 1-1-6.6 3.4 3.4 0 0 1 6.8 0c0 2.4-.3 4.6-1 6.5"/>
+      <path d="M12 14v.9c0 2-.3 4-.9 5.9"/>
+    </symbol>
+    <symbol id="icone-cadeado" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="5" y="10.5" width="14" height="10" rx="2"/>
+      <path d="M8 10.5v-3a4 4 0 0 1 8 0v3M12 14.5v2.2"/>
+    </symbol>
+    <symbol id="icone-check" viewBox="0 0 24 24" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m5 12.5 4.5 4.5L19 7.5"/>
+    </symbol>
+    <symbol id="icone-x" viewBox="0 0 24 24" stroke-width="2.6" stroke-linecap="round">
+      <path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5"/>
+    </symbol>
+    <symbol id="icone-estrela" viewBox="0 0 24 24" stroke-linejoin="round">
+      <path d="M12 2.4 14.9 8.4 21.5 9.3 16.7 13.9 17.9 20.4 12 17.3 6.1 20.4 7.3 13.9 2.5 9.3 9.1 8.4Z"/>
+    </symbol>
+    <symbol id="icone-de-novo" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M19.6 13.2A7.8 7.8 0 1 1 17.4 6.4"/>
+      <path d="M19.6 3.8v4.8h-4.8"/>
+    </symbol>
+    <symbol id="icone-livro" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 6.5C10 5 7.5 4.5 4 4.5v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-14c-3.5 0-6 .5-8 2Z"/>
+      <path d="M12 6.5v14"/>
+    </symbol>
+    <symbol id="icone-compartilhar" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round">
+      <circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/>
+      <path d="M8.2 10.8 15.8 6.7M8.2 13.2l7.6 4.1"/>
+    </symbol>
+    <symbol id="icone-sair" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9.5 16.5 5 12l4.5-4.5M5 12h10.5"/>
+    </symbol>
+    <symbol id="icone-lampada" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9.2 17.6h5.6M10 20.6h4"/>
+      <path d="M12 2.8a6.2 6.2 0 0 0-3.7 11.2c.8.6 1.1 1.4 1.1 2.2v.4h5.2v-.4c0-.8.4-1.6 1.1-2.2A6.2 6.2 0 0 0 12 2.8Z"/>
+      <path d="M12 6.4a2.8 2.8 0 0 0-2.6 1.9" stroke-width="1.4"/>
+    </symbol>
+    <symbol id="icone-sol" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round">
+      <circle cx="12" cy="12" r="4.2"/>
+      <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>
+    </symbol>
+    <symbol id="icone-lua" viewBox="0 0 24 24" stroke-width="1.8" stroke-linejoin="round">
+      <path d="M20 14.6A8.2 8.2 0 1 1 9.4 4a6.6 6.6 0 0 0 10.6 10.6Z"/>
+    </symbol>
+    <symbol id="icone-ajuda" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17.2h.01"/>
+    </symbol>
+    <symbol id="icone-mapa" viewBox="0 0 24 24" stroke-width="1.8" stroke-linejoin="round">
+      <path d="M3 6.2 9 3.8l6 2.4 6-2.4v14L15 20.2l-6-2.4-6 2.4Z"/>
+      <path d="M9 3.8v14M15 6.2v14"/>
+    </symbol>
+    <symbol id="icone-clipe" viewBox="0 0 24 24" stroke-width="1.7" stroke-linecap="round">
+      <path d="M10 8v8.5a2 2 0 0 0 4 0v-11a3.5 3.5 0 0 0-7 0V17a5 5 0 0 0 10 0V8"/>
+    </symbol>
+    <!-- O Pato de Ouro no pedestal -->
+    <symbol id="icone-pato" viewBox="0 0 64 64">
+      <g transform="translate(8 3)">
+        <path fill="url(#sprite-ouro)" d="M8 26C8 33 15 38 26 38C37 38 45 33 46 24L47 14C43 19 38 21 32 21L22 21C14 21 8 21 8 26Z"/>
+        <circle fill="url(#sprite-ouro)" cx="17" cy="13" r="9"/>
+        <path fill="#ff9d2e" d="M9 11.5 1 14.5Q0 16.5 2 17.5H10Z"/>
+        <circle fill="#3a2605" cx="15" cy="11" r="1.7"/>
+        <path fill="#d38f17" d="M24 25.5C26 32 35 33 42 23.5C36 26.5 30 27 24 25.5Z"/>
+        <path fill="none" stroke="#fffbe8" stroke-width="1.6" stroke-linecap="round" opacity=".85" d="M12 8.6a6 6 0 0 1 5-3"/>
+      </g>
+      <rect x="15" y="43" width="34" height="4" rx="1" fill="#e0a530"/>
+      <path fill="url(#sprite-bronze)" d="M19 47h26l3 11H16Z"/>
+      <rect x="24" y="50" width="16" height="4.5" rx=".8" fill="#f8e3a6" opacity=".9"/>
+      <rect x="12" y="58" width="40" height="4" rx="1.5" fill="#9c6a14"/>
+    </symbol>
+    <!-- Os emblemas dos casos seguintes, no fim do caso e no mapa. Caso 2: o Pipoca cochilando,
+         com o bigode torto e a medalha de Gato Mais Fofo do Ano -->
+    <symbol id="icone-caso-2" viewBox="0 0 64 64">
+      <path fill="#e9862a" stroke="#8a4510" stroke-width="1.4" stroke-linejoin="round" d="M13 25 11 5 27 14Z"/>
+      <path fill="#e9862a" stroke="#8a4510" stroke-width="1.4" stroke-linejoin="round" d="M51 25 53 5 37 14Z"/>
+      <path fill="#ffc4a6" d="M15.5 20 14.5 10 23 14.8Z"/>
+      <path fill="#ffc4a6" d="M48.5 20 49.5 10 41 14.8Z"/>
+      <ellipse fill="#f39a3d" stroke="#8a4510" stroke-width="1.4" cx="32" cy="29" rx="21" ry="17.5"/>
+      <path fill="none" stroke="#c4600f" stroke-width="2.6" stroke-linecap="round" d="M32 12.5v6M25.5 13.5l1.8 4.6M38.5 13.5l-1.8 4.6"/>
+      <ellipse fill="#fff1df" cx="32" cy="36.5" rx="9.5" ry="6.5"/>
+      <path fill="none" stroke="#3a1e05" stroke-width="2" stroke-linecap="round" d="M19.5 28q4 3.2 8 0M36.5 28q4 3.2 8 0"/>
+      <path fill="#ff8a9c" d="M29.6 33.2h4.8L32 36Z"/>
+      <path fill="none" stroke="#3a1e05" stroke-width="1.5" stroke-linecap="round" d="M32 36v1.8q-2 2-4 .2M32 37.8q2 2 4 .2"/>
+      <path fill="none" stroke="#fffaf2" stroke-width="1.3" stroke-linecap="round" d="M23 34 8 31.5M23 37 8 38.5M41 34 56 31.5M41 37q9 .5 12 6.5"/>
+      <path fill="#d6453d" d="M25 44.5 21.5 56l5-2 2.5 4.5 3-11.5Z"/>
+      <path fill="#3f71a8" d="M39 44.5 42.5 56l-5-2-2.5 4.5-3-11.5Z"/>
+      <circle fill="url(#sprite-ouro)" stroke="#9c6a14" stroke-width="1.2" cx="32" cy="53.5" r="7.5"/>
+      <path fill="#fffbe8" opacity=".9" d="m32 49 1.3 2.8 3 .3-2.3 2 .7 3-2.7-1.6-2.7 1.6.7-3-2.3-2 3-.3Z"/>
+    </symbol>
+    <!-- Caso 3: A Dama de Azul na moldura dourada, e o fantasma da lanterna espiando do lado -->
+    <symbol id="icone-caso-3" viewBox="0 0 64 64">
+      <rect fill="url(#sprite-ouro)" stroke="#9c6a14" stroke-width="1.2" x="4" y="4" width="38" height="48" rx="2.5"/>
+      <rect fill="#3a2e22" stroke="#7c5009" x="8.5" y="8.5" width="29" height="39"/>
+      <path fill="#2c5aa0" d="M13 47.5Q14 36 18.5 33h9q4.5 3 5.5 14.5Z"/>
+      <path fill="#4a82cf" d="M19.5 33.5h7l-2 6.5h-3Z"/>
+      <rect fill="#efc29c" x="21.6" y="28.5" width="2.8" height="5"/>
+      <circle fill="#f3cfae" cx="23" cy="24" r="5"/>
+      <circle fill="#4a2a12" cx="23" cy="16.8" r="2.4"/>
+      <path fill="#4a2a12" d="M17.6 24.5Q17 17.5 23 17.3t5.4 7.2Q27.5 20.5 23 20.6t-5.4 3.9Z"/>
+      <path fill="#2c5aa0" d="m26 18.6 3.2-1.8v3.6Z"/>
+      <circle fill="#3a2605" cx="21.2" cy="24.3" r=".65"/>
+      <circle fill="#3a2605" cx="24.8" cy="24.3" r=".65"/>
+      <path fill="none" stroke="#fffbe8" stroke-width=".9" stroke-linecap="round" d="M21 31q2 1.6 4 0"/>
+      <circle fill="#ffe58a" opacity=".35" cx="37" cy="54" r="6.5"/>
+      <path fill="#f7f8ff" stroke="#8a93b8" stroke-width="1.3" stroke-linejoin="round"
+            d="M41 60V44a10 10 0 0 1 20 0v16l-3.3-2.6-3.4 2.6-3.3-2.6-3.4 2.6-3.3-2.6Z"/>
+      <ellipse fill="#2a2f45" cx="47.5" cy="44" rx="1.6" ry="2.2"/>
+      <ellipse fill="#2a2f45" cx="54.5" cy="44" rx="1.6" ry="2.2"/>
+      <ellipse fill="#2a2f45" cx="51" cy="49.6" rx="1.3" ry="1.6"/>
+      <path fill="none" stroke="#8a93b8" stroke-width="1.3" stroke-linecap="round" d="M41.3 49.5q-2.6.6-3.6 2.4"/>
+      <path fill="none" stroke="#7c5009" stroke-width="1" stroke-linecap="round" d="M35.2 51.2q1.8-2.4 3.6 0"/>
+      <rect fill="#ffd75e" stroke="#9c6a14" x="34.6" y="51.2" width="4.8" height="6" rx="1"/>
+    </symbol>
+    <!-- Caso 4: o relógio de bolso do Augusto, com o vidro trincado e parado às 10h12, e o chocolate quente -->
+    <symbol id="icone-caso-4" viewBox="0 0 64 64">
+      <circle fill="none" stroke="#c99227" stroke-width="2.2" cx="26" cy="5.6" r="3.6"/>
+      <rect fill="url(#sprite-ouro)" stroke="#9c6a14" stroke-width=".8" x="23.5" y="8" width="5" height="4.4" rx="1"/>
+      <circle fill="url(#sprite-ouro)" stroke="#9c6a14" stroke-width="1.2" cx="26" cy="29" r="18"/>
+      <circle fill="#fffbe8" stroke="#7c5009" cx="26" cy="29" r="14"/>
+      <path fill="none" stroke="#3a2605" stroke-width="1.4" stroke-linecap="round"
+            d="M26 16.6v2.6M26 38.8v2.6M13.6 29h2.6M35.8 29h2.6"/>
+      <path fill="none" stroke="#3a2605" stroke-width="2.2" stroke-linecap="round" d="M26 29 20.3 24.9"/>
+      <path fill="none" stroke="#3a2605" stroke-width="1.4" stroke-linecap="round" d="M26 29 36 25.8"/>
+      <circle fill="#3a2605" cx="26" cy="29" r="1.5"/>
+      <path fill="none" stroke="#8a93b8" stroke-width=".9" stroke-linejoin="round" d="m31.5 16.2-2.2 4.6 3.6 2.2-2.6 4.4M29.3 20.8l-3.2 1"/>
+      <path fill="none" stroke="#fffbe8" stroke-width="1.4" stroke-linecap="round" opacity=".8" d="M14.6 22.4a12.5 12.5 0 0 1 6-6.2"/>
+      <path fill="none" stroke="#b39a7e" stroke-width="1.3" stroke-linecap="round" opacity=".85"
+            d="M45.5 41.5q-2-2.6 0-5.2M50.5 41.5q-2-2.6 0-5.2"/>
+      <ellipse fill="#e6e8f2" stroke="#8a93b8" cx="49" cy="59.6" rx="12" ry="2.6"/>
+      <path fill="none" stroke="#8a93b8" stroke-width="1.8" stroke-linecap="round" d="M57.5 48.2a3.6 3.6 0 0 1 0 7.2"/>
+      <path fill="#f7f8ff" stroke="#8a93b8" stroke-width="1.2" stroke-linejoin="round"
+            d="M40.5 45.5h17v7.5a6.5 6.5 0 0 1-6.5 6.5h-4a6.5 6.5 0 0 1-6.5-6.5Z"/>
+      <path fill="none" stroke="#d6453d" stroke-width="1.6" d="M40.8 50.4h16.4"/>
+      <ellipse fill="#6b3a1a" cx="49" cy="45.6" rx="8.4" ry="1.9"/>
+    </symbol>
+    <!-- Caso 5: o cachecol vermelho do Bento largado na neve, as pegadas que só vão e um floco de neve -->
+    <symbol id="icone-caso-5" viewBox="0 0 64 64">
+      <path fill="none" stroke="#5f9bd6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"
+            d="M50 22V4M42.2 17.5l15.6-9M42.2 8.5l15.6 9M52.3 5.9 50 8.4l-2.3-2.5M45 7.5l1 3.2-3.3.7M42.7 14.6l3.3.7-1 3.2M47.7 20.1l2.3-2.5 2.3 2.5M55 18.5l-1-3.2 3.3-.7M57.3 11.4l-3.3-.7 1-3.2"/>
+      <path fill="#f4f8ff" stroke="#9fb3d1" stroke-width="1.2" stroke-linejoin="round"
+            d="M2 62C4.5 50 12 45.5 20.5 47.5 26.5 40.5 39 40.5 45 45.5 53 43.5 60 50.5 62 62Z"/>
+      <ellipse fill="#b9c9e2" cx="9.5" cy="57.5" rx="1.7" ry="2.8" transform="rotate(-28 9.5 57.5)"/>
+      <ellipse fill="#b9c9e2" cx="14.5" cy="53" rx="1.7" ry="2.8" transform="rotate(-28 14.5 53)"/>
+      <ellipse fill="#b9c9e2" cx="54" cy="56.5" rx="1.7" ry="2.8" transform="rotate(28 54 56.5)"/>
+      <path fill="#d6453d" stroke="#8f1f1a" stroke-width="1.2" stroke-linejoin="round"
+            d="M6 37C14 29.5 23.5 30.5 31.5 34.5S47.5 38.5 55.5 31.5L58.5 37.5C50 45 39.5 43.5 30.5 39.5S14.5 36.5 9 43Z"/>
+      <path fill="none" stroke="#fffbe8" stroke-width="2.2" d="M17.4 31.8 18.8 38.6M41.6 37.4l.4 6.4"/>
+      <path fill="#d6453d" stroke="#8f1f1a" stroke-width="1.2" stroke-linejoin="round" d="M27.5 38.5 24.5 53.5H33l1.6-13Z"/>
+      <path fill="none" stroke="#fffbe8" stroke-width="2.2" d="M25.6 47.6h8.2"/>
+      <path fill="none" stroke="#8f1f1a" stroke-width="1.4" stroke-linecap="round" d="M25.6 53.5v4.2M28.8 53.5v4.2M32 53.5v4.2"/>
+    </symbol>
+  </svg>
+
+  <!-- Abertura: a capa do caso, a história e o nome do detetive -->
+  <main id="abertura" class="tela abertura">
+    <button type="button" class="botao botao--discreto alternar-tema canto-da-tela" data-alternar-tema>
+      <svg class="icone icone-tema--sol" aria-hidden="true"><use href="#icone-sol"/></svg>
+      <svg class="icone icone-tema--lua" aria-hidden="true"><use href="#icone-lua"/></svg>
+      <span class="alternar-tema__texto">Modo claro</span>
+    </button>
+    <div class="abertura__capa">
+      <!-- O emblema tem camadas: os dois anéis que giram, o desenho parado e a
+           varredura da lente. Cada parte que se mexe fica numa camada própria, que a
+           placa de vídeo move sem precisar redesenhar a página a cada quadro. -->
+      <div class="emblema" aria-hidden="true">
+      <svg class="emblema__camada emblema__giro" viewBox="0 0 200 200" focusable="false"><circle cx="100" cy="100" r="89"/></svg>
+      <svg class="emblema__camada emblema__giro emblema__giro--contra" viewBox="0 0 200 200" focusable="false"><circle cx="100" cy="100" r="81"/></svg>
+      <svg class="emblema__camada" viewBox="0 0 200 200" focusable="false">
+        <defs>
+          <radialGradient id="emblema-vidro" cx=".38" cy=".32" r=".75">
+            <stop offset="0" stop-color="#3fd7ff" stop-opacity=".3"/>
+            <stop offset=".55" stop-color="#3fd7ff" stop-opacity=".06"/>
+            <stop offset="1" stop-color="#3dff9a" stop-opacity=".2"/>
+          </radialGradient>
+          <clipPath id="emblema-lente"><circle cx="92" cy="106" r="36"/></clipPath>
+        </defs>
+        <circle class="emblema__aro" cx="100" cy="100" r="97"/>
+        <path class="emblema__marcas" d="M100 1v9M100 190v9M1 100h9M190 100h9"/>
+        <line class="emblema__cabo" x1="121" y1="135" x2="151" y2="165"/>
+        <line class="emblema__cabo-miolo" x1="121" y1="135" x2="151" y2="165"/>
+        <circle cx="92" cy="106" r="37" fill="url(#emblema-vidro)"/>
+        <g clip-path="url(#emblema-lente)">
+          <g class="emblema__pato" transform="translate(68 88)">
+            <path fill="url(#sprite-ouro)" d="M8 26C8 33 15 38 26 38C37 38 45 33 46 24L47 14C43 19 38 21 32 21L22 21C14 21 8 21 8 26Z"/>
+            <circle fill="url(#sprite-ouro)" cx="17" cy="13" r="9"/>
+            <path fill="#ff9d2e" d="M9 11.5 1 14.5Q0 16.5 2 17.5H10Z"/>
+            <circle fill="#3a2605" cx="15" cy="11" r="1.7"/>
+            <path fill="#d38f17" d="M24 25.5C26 32 35 33 42 23.5C36 26.5 30 27 24 25.5Z"/>
+          </g>
+        </g>
+        <path class="emblema__mira" d="M92 71v8M92 133v8M57 106h8M119 106h8"/>
+        <circle class="emblema__lente" cx="92" cy="106" r="38"/>
+        <g class="emblema__cartola" transform="rotate(-14 92 66)">
+          <path class="emblema__copa" d="M73 63V33a3 3 0 0 1 3-3h32a3 3 0 0 1 3 3v30Z"/>
+          <rect class="emblema__fita" x="73" y="53" width="38" height="7"/>
+          <rect class="emblema__aba" x="60" y="62" width="64" height="7" rx="3.5"/>
+        </g>
+      </svg>
+      <span class="emblema__lente-varredura"><span class="emblema__varredura"></span></span>
+      </div>
+      <p class="rotulo">Delegacia de Crimes Digitais</p>
+      <h1 id="titulo-jogo" class="titulo-jogo">
+        <span class="titulo-jogo__detetive">Detetive</span> <span class="titulo-jogo__sql">SQL</span>
+      </h1>
+      <p class="subtitulo">Cinco casos para resolver com SQL</p>
+      <p class="abertura__rodape">
+        Escreva SQL de verdade para encontrar os culpados, caso a caso:
+        <code>WHERE</code> <code>JOIN</code> <code>GROUP BY</code> <code>UNION</code> <code>LEFT JOIN</code>
+        <code>EXISTS</code> <code>WITH</code> <code>LAG</code>
+      </p>
+      <button type="button" id="botao-ranking" class="botao botao--discreto">
+        <svg class="icone-trofeu" aria-hidden="true"><use href="#icone-pato"/></svg>
+        Ver ranking
+      </button>
+    </div>
+
+    <div class="abertura__arquivo">
+      <section class="papel ficha" aria-labelledby="titulo-ficha">
+        <svg class="clipe" aria-hidden="true"><use href="#icone-clipe"/></svg>
+        <header class="ficha__topo">
+          <h2 id="titulo-ficha" class="rotulo">Ordem de serviço · Novo agente</h2>
+          <p class="carimbo" aria-hidden="true">Confidencial</p>
+        </header>
+        <div id="historia" class="historia">
+          <p>Bem-vindo à Delegacia de Crimes Digitais, detetive. Aqui ninguém procura impressão digital: os culpados deixam rastros em bancos de dados.</p>
+          <p>Cinco casos esperam na sua mesa: um troféu que sumiu numa maratona de programação, um gato que desapareceu num parque de diversões, um fantasma que assombra um museu, uma morte a bordo de um trem noturno e um mistério num hotel isolado pela neve.</p>
+          <p>Cada caso tem 4 fases, da mais fácil à mais difícil. No mapa, o caminho até o próximo caso só se abre quando você resolve o anterior.</p>
+          <p>Para investigar, você escreve SQL de verdade. Crie sua conta e comece pelo primeiro caso.</p>
+        </div>
+        <button type="button" id="botao-pular" class="pular" hidden>Pular »</button>
+        <svg class="marca-digital" aria-hidden="true"><use href="#icone-digital"/></svg>
+      </section>
+
+      <section class="painel acesso" aria-labelledby="titulo-acesso">
+        <h2 id="titulo-acesso" class="acesso__topo">
+          <span class="ponto" aria-hidden="true"></span>
+          Terminal da investigação · aguardando identificação
+        </h2>
+        <!-- Criar conta ou entrar: com a conta, a pessoa continua de onde parou em qualquer aparelho -->
+        <div id="acesso-contas">
+          <div class="abas" role="tablist" aria-label="Acesso">
+            <button type="button" role="tab" id="aba-criar" class="aba" aria-selected="true" aria-controls="form-cadastro">Criar conta</button>
+            <button type="button" role="tab" id="aba-entrar" class="aba" aria-selected="false" aria-controls="form-entrar" tabindex="-1">Já tenho conta</button>
+          </div>
+          <form id="form-cadastro" class="cadastro" role="tabpanel" aria-labelledby="aba-criar" novalidate>
+            <label for="nome">Nome de detetive</label>
+            <div class="prompt">
+              <span aria-hidden="true">&gt;</span>
+              <input id="nome" name="nome" maxlength="30" autocomplete="username" placeholder="Como você quer aparecer no ranking" required>
+            </div>
+            <label for="senha">Senha <small>(pelo menos 6 caracteres)</small></label>
+            <div class="prompt">
+              <span aria-hidden="true">&gt;</span>
+              <input id="senha" name="senha" type="password" minlength="6" maxlength="72" autocomplete="new-password" placeholder="Para entrar de qualquer aparelho" required>
+            </div>
+            <button type="submit" class="botao botao--principal">
+              <svg class="icone" aria-hidden="true"><use href="#icone-lupa"/></svg>
+              Criar conta e começar
+            </button>
+            <p id="erro-cadastro" class="mensagem mensagem--erro" role="alert" hidden></p>
+          </form>
+          <form id="form-entrar" class="cadastro" role="tabpanel" aria-labelledby="aba-entrar" novalidate hidden>
+            <label for="nome-entrar">Nome de detetive</label>
+            <div class="prompt">
+              <span aria-hidden="true">&gt;</span>
+              <input id="nome-entrar" name="nome" maxlength="30" autocomplete="username" required>
+            </div>
+            <label for="senha-entrar">Senha</label>
+            <div class="prompt">
+              <span aria-hidden="true">&gt;</span>
+              <input id="senha-entrar" name="senha" type="password" maxlength="72" autocomplete="current-password" required>
+            </div>
+            <button type="submit" class="botao botao--principal">
+              <svg class="icone" aria-hidden="true"><use href="#icone-lupa"/></svg>
+              Entrar
+            </button>
+            <p id="erro-entrar" class="mensagem mensagem--erro" role="alert" hidden></p>
+          </form>
+        </div>
+
+        <div id="retomar" class="retomar" hidden>
+          <p>Conta neste aparelho: agente <strong id="retomar-nome"></strong></p>
+          <p class="dica">No mapa dos casos, você continua de onde parou. O relógio de um caso aberto não para enquanto você está fora.</p>
+          <button type="button" id="botao-continuar" class="botao botao--principal">
+            <svg class="icone" aria-hidden="true"><use href="#icone-mapa"/></svg>
+            Abrir o mapa dos casos
+          </button>
+          <button type="button" id="botao-recomecar" class="botao">Sair da conta</button>
+          <p id="erro-retomar" class="mensagem mensagem--erro" role="alert" hidden></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- O mapa dos casos: os 5 lugares em sequência, ligados por caminhos que se
+       desenham conforme as fases são resolvidas, como num mapa de videogame. O
+       desenho não muda; os caminhos, as fases, as placas, a neblina e o detetive
+       vêm de js/mapa.js. -->
+  <div id="mapa" class="tela mapa" hidden>
+    <header class="mapa__topo">
+      <div class="hud__marca">
+        <svg class="icone icone--marca" aria-hidden="true"><use href="#icone-cartola"/></svg>
+        <strong>Detetive SQL</strong>
+      </div>
+      <p class="mapa__agente">Agente <strong id="mapa-agente">-</strong></p>
+      <p class="mapa__estrelas" title="Estrelas da melhor tentativa de cada caso resolvido">
+        <svg class="icone" aria-hidden="true"><use href="#icone-estrela"/></svg>
+        <span><span id="mapa-estrelas">0</span> de <span id="mapa-estrelas-total">15</span> estrelas</span>
+      </p>
+      <div class="hud__acoes">
+        <button type="button" id="botao-ranking-mapa" class="botao botao--discreto" aria-haspopup="dialog">
+          <svg class="icone" aria-hidden="true"><use href="#icone-estrela"/></svg>
+          Ranking
+        </button>
+        <button type="button" class="botao botao--icone alternar-tema" data-alternar-tema>
+          <svg class="icone icone-tema--sol" aria-hidden="true"><use href="#icone-sol"/></svg>
+          <svg class="icone icone-tema--lua" aria-hidden="true"><use href="#icone-lua"/></svg>
+        </button>
+        <button type="button" id="botao-sair-mapa" class="botao botao--discreto" title="Voltar à tela inicial">
+          <svg class="icone" aria-hidden="true"><use href="#icone-sair"/></svg>
+          <span class="hud__sair">Sair</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="mapa__mesa">
+      <h1 class="visualmente-oculto">Mapa dos casos</h1>
+      <section class="mapa__quadro" aria-label="Mapa: escolha uma fase ou a placa de um caso">
+        <div id="mapa-rolagem" class="mapa__rolagem">
+          <div id="mapa-palco" class="mapa__palco">
+            <svg class="mapa__desenho" viewBox="0 0 1600 900" aria-hidden="true" focusable="false">
+              <defs>
+                <radialGradient id="mapa-lago" cx=".45" cy=".4" r=".7">
+                  <stop offset="0" class="m-agua-clara"/>
+                  <stop offset="1" class="m-agua-funda"/>
+                </radialGradient>
+                <linearGradient id="mapa-vidro" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" class="m-vidro-claro"/>
+                  <stop offset="1" class="m-vidro-escuro"/>
+                </linearGradient>
+              </defs>
+              <!-- as máscaras que desenham os caminhos novos (js/mapa.js) -->
+              <defs id="mapa-mascaras"></defs>
+
+              <!-- o chão, a grama e o lago -->
+              <rect class="m-chao" width="1600" height="900"/>
+              <ellipse class="m-grama" cx="260" cy="640" rx="210" ry="90"/>
+              <ellipse class="m-grama" cx="760" cy="260" rx="260" ry="120"/>
+              <ellipse class="m-grama" cx="980" cy="830" rx="230" ry="70"/>
+              <ellipse class="m-grama" cx="540" cy="420" rx="120" ry="60"/>
+              <path class="m-margem" d="M540 120c40-50 170-60 230-20 60 40 40 110-30 130-80 22-170 10-205-40-15-22-10-48 5-70Z"/>
+              <path class="m-lago" fill="url(#mapa-lago)" d="M540 120c40-50 170-60 230-20 60 40 40 110-30 130-80 22-170 10-205-40-15-22-10-48 5-70Z"/>
+              <path class="m-onda" d="M600 120q12-8 24 0t24 0M660 170q12-8 24 0t24 0M590 196q10-7 20 0t20 0"/>
+
+              <!-- caso 5: as montanhas e a neve, no alto à direita -->
+              <path class="m-montanha m-montanha--longe" d="M1320 440 1500 20 1600 220 1600 440Z"/>
+              <path class="m-montanha" d="M1120 440 1290 60 1460 440Z"/>
+              <path class="m-neve" d="M1290 60 1248 155 1272 142 1293 168 1314 140 1334 160Z"/>
+              <path class="m-neve" d="M1500 20 1460 112 1488 98 1508 120 1532 92 1550 112Z"/>
+              <path class="m-campo-neve" d="M1110 445c80-60 200-95 330-90 70 3 120 20 160 40v180c-60-40-150-60-250-58-90 2-170 22-240 60Z"/>
+
+              <!-- os caminhos (js/mapa.js) -->
+              <g id="mapa-trechos" class="m-trechos"></g>
+
+              <!-- a Delegacia, de onde o detetive sai -->
+              <g class="m-delegacia">
+                <rect class="m-predio" x="48" y="72" width="152" height="80" rx="4"/>
+                <path class="m-telhado m-telhado--azul" d="M36 76 124 32 212 76Z"/>
+                <rect class="m-placa-fachada" x="70" y="80" width="108" height="15" rx="2"/>
+                <text class="m-letreiro" x="124" y="91.5">DELEGACIA</text>
+                <rect class="m-janela" x="62" y="104" width="28" height="20" rx="2"/>
+                <rect class="m-janela" x="158" y="104" width="28" height="20" rx="2"/>
+                <rect class="m-porta" x="111" y="114" width="26" height="38" rx="2"/>
+                <circle class="m-sirene" cx="124" cy="44" r="7"/>
+              </g>
+
+              <!-- caso 1: o prédio do Bug Zero, com o Pato de Ouro no telhado -->
+              <g class="m-cena" data-caso="1">
+                <rect class="m-predio m-predio--fundo" x="262" y="262" width="64" height="150" rx="3"/>
+                <rect class="m-predio m-predio--fundo" x="436" y="288" width="54" height="124" rx="3"/>
+                <rect class="m-vidro" fill="url(#mapa-vidro)" x="316" y="226" width="130" height="186" rx="4"/>
+                <g>
+                  <rect class="m-janela" x="328" y="242" width="22" height="16"/><rect class="m-janela" x="360" y="242" width="22" height="16"/><rect class="m-janela" x="392" y="242" width="22" height="16"/><rect class="m-janela" x="424" y="242" width="14" height="16"/>
+                  <rect class="m-janela" x="328" y="268" width="22" height="16"/><rect class="m-janela" x="360" y="268" width="22" height="16"/><rect class="m-janela" x="392" y="268" width="22" height="16"/><rect class="m-janela" x="424" y="268" width="14" height="16"/>
+                  <rect class="m-janela" x="328" y="330" width="22" height="16"/><rect class="m-janela" x="360" y="330" width="22" height="16"/><rect class="m-janela" x="392" y="330" width="22" height="16"/><rect class="m-janela" x="424" y="330" width="14" height="16"/>
+                  <rect class="m-janela" x="328" y="356" width="22" height="16"/><rect class="m-janela" x="392" y="356" width="22" height="16"/><rect class="m-janela" x="424" y="356" width="14" height="16"/>
+                  <rect class="m-janela" x="272" y="280" width="16" height="12"/><rect class="m-janela" x="298" y="280" width="16" height="12"/><rect class="m-janela" x="272" y="320" width="16" height="12"/><rect class="m-janela" x="298" y="360" width="16" height="12"/>
+                  <rect class="m-janela" x="446" y="306" width="14" height="12"/><rect class="m-janela" x="468" y="306" width="14" height="12"/><rect class="m-janela" x="446" y="346" width="14" height="12"/><rect class="m-janela" x="468" y="380" width="14" height="12"/>
+                </g>
+                <rect class="m-faixa" x="316" y="296" width="130" height="22"/>
+                <text class="m-letreiro m-letreiro--bug" x="381" y="312">BUG ZERO</text>
+                <rect class="m-porta" x="366" y="380" width="30" height="32" rx="2"/>
+                <rect class="m-pedestal" x="364" y="212" width="34" height="14" rx="2"/>
+                <use href="#icone-pato" x="352" y="160" width="58" height="58"/>
+                <rect class="m-calcada" x="250" y="410" width="252" height="16" rx="6"/>
+                <rect class="m-poste" x="268" y="372" width="5" height="40"/><circle class="m-lampada" cx="270.5" cy="370" r="7"/>
+                <rect class="m-poste" x="478" y="372" width="5" height="40"/><circle class="m-lampada" cx="480.5" cy="370" r="7"/>
+              </g>
+
+              <!-- caso 2: o Parque Girassol, com a Tenda dos Gatos (a roda-gigante gira por cima do desenho) -->
+              <g class="m-cena" data-caso="2">
+                <rect class="m-praca" x="378" y="612" width="330" height="140" rx="50"/>
+                <path class="m-ferro" d="M600 650 560 742M600 650 640 742M546 742h108"/>
+                <path class="m-tenda" d="M392 742 442 652 492 742Z"/>
+                <path class="m-tenda-listra" d="M442 652 418 742M442 652 466 742"/>
+                <path class="m-bandeira" d="M442 652v-22l16 6-16 6"/>
+                <rect class="m-barraca" x="490" y="700" width="46" height="40" rx="3"/>
+                <path class="m-toldo" d="M484 702h58l-6-14h-46Z"/>
+                <path class="m-cerca" d="M380 762h330M392 752v20M432 752v20M472 752v20M512 752v20M552 752v20M592 752v20M632 752v20M672 752v20"/>
+                <path class="m-fio" d="M690 640c-2 30 2 60-2 96M708 628c3 34-3 70 0 108"/>
+                <circle class="m-balao m-balao--vermelho" cx="690" cy="630" r="13"/>
+                <circle class="m-balao m-balao--azul" cx="710" cy="616" r="12"/>
+                <use href="#icone-caso-2" x="424" y="702" width="38" height="38"/>
+              </g>
+
+              <!-- caso 3: o museu, com colunas e a escadaria, e A Dama de Azul num cavalete na frente -->
+              <g class="m-cena" data-caso="3">
+                <rect class="m-degrau" x="596" y="530" width="198" height="12" rx="2"/>
+                <rect class="m-degrau" x="608" y="518" width="174" height="12" rx="2"/>
+                <rect class="m-museu" x="620" y="446" width="150" height="72"/>
+                <rect class="m-coluna" x="630" y="446" width="12" height="72"/><rect class="m-coluna" x="660" y="446" width="12" height="72"/>
+                <rect class="m-coluna" x="718" y="446" width="12" height="72"/><rect class="m-coluna" x="748" y="446" width="12" height="72"/>
+                <rect class="m-porta m-porta--museu" x="682" y="470" width="26" height="48" rx="2"/>
+                <path class="m-fronte" d="M606 448 695 398 784 448Z"/>
+                <text class="m-letreiro m-letreiro--museu" x="695" y="440">MUSEU</text>
+                <circle class="m-relogio" cx="695" cy="418" r="7"/>
+                <path class="m-cavalete" d="M564 490 552 544M582 490 594 544M573 500v44"/>
+                <use href="#icone-caso-3" x="548" y="462" width="46" height="46"/>
+              </g>
+
+              <!-- caso 4: a estação e o Expresso Aurora, com o relógio parado do Augusto num poste da plataforma -->
+              <g class="m-cena" data-caso="4">
+                <rect class="m-poste" x="1002.5" y="650" width="5" height="56"/>
+                <use href="#icone-caso-4" x="982" y="606" width="46" height="46"/>
+                <rect class="m-plataforma" x="1026" y="694" width="330" height="12" rx="2"/>
+                <path class="m-trilho-reto" d="M1020 712h340M1020 722h340"/>
+                <rect class="m-estacao" x="1048" y="612" width="152" height="82" rx="3"/>
+                <path class="m-telhado" d="M1036 616 1124 572 1212 616Z"/>
+                <circle class="m-relogio" cx="1124" cy="598" r="10"/>
+                <path class="m-ponteiro" d="M1124 598v-6M1124 598h5"/>
+                <rect class="m-placa-fachada" x="1086" y="620" width="76" height="14" rx="2"/>
+                <text class="m-letreiro" x="1124" y="631">ESTAÇÃO</text>
+                <rect class="m-janela" x="1062" y="642" width="26" height="20" rx="2"/><rect class="m-janela" x="1160" y="642" width="26" height="20" rx="2"/>
+                <rect class="m-porta" x="1110" y="652" width="28" height="42" rx="2"/>
+                <rect class="m-trem" x="1232" y="648" width="98" height="44" rx="7"/>
+                <rect class="m-trem m-trem--cabine" x="1294" y="622" width="36" height="30" rx="3"/>
+                <rect class="m-janela" x="1301" y="629" width="22" height="14" rx="2"/>
+                <rect class="m-chamine" x="1248" y="626" width="13" height="24" rx="2"/>
+                <rect class="m-faixa-trem" x="1232" y="668" width="98" height="6"/>
+                <circle class="m-roda" cx="1252" cy="694" r="9"/><circle class="m-roda" cx="1280" cy="694" r="9"/><circle class="m-roda" cx="1310" cy="694" r="9"/>
+                <path class="m-farol" d="M1330 660h10"/>
+              </g>
+
+              <!-- caso 5: o Hotel Pico Gelado, na neve -->
+              <g class="m-cena" data-caso="5">
+                <rect class="m-chale" x="1208" y="240" width="118" height="70" rx="3"/>
+                <path class="m-telhado m-telhado--neve" d="M1194 246 1267 194 1340 246Z"/>
+                <rect class="m-chamine" x="1300" y="200" width="12" height="24"/>
+                <rect class="m-placa-fachada" x="1236" y="248" width="62" height="13" rx="2"/>
+                <text class="m-letreiro" x="1267" y="258.5">HOTEL</text>
+                <rect class="m-janela" x="1222" y="268" width="22" height="18" rx="2"/><rect class="m-janela" x="1290" y="268" width="22" height="18" rx="2"/>
+                <rect class="m-porta" x="1255" y="272" width="24" height="38" rx="2"/>
+                <path class="m-pinheiro" d="M1160 330 1180 280 1200 330Z"/><path class="m-pinheiro" d="M1168 300 1180 262 1192 300Z"/>
+                <path class="m-pinheiro" d="M1336 320 1358 266 1380 320Z"/><path class="m-pinheiro" d="M1150 400 1170 350 1190 400Z"/>
+                <path class="m-pinheiro" d="M1520 330 1542 276 1564 330Z"/><path class="m-pinheiro" d="M1550 400 1570 350 1590 400Z"/>
+                <use href="#icone-caso-5" x="1206" y="314" width="46" height="46"/>
+              </g>
+
+              <!-- árvores pelo caminho -->
+              <g class="m-arvores">
+                <circle class="m-copa" cx="60" cy="420" r="26"/><circle class="m-copa" cx="88" cy="520" r="22"/>
+                <circle class="m-copa" cx="200" cy="760" r="24"/><circle class="m-copa" cx="150" cy="860" r="28"/>
+                <circle class="m-copa" cx="900" cy="250" r="26"/><circle class="m-copa" cx="950" cy="290" r="20"/>
+                <circle class="m-copa" cx="1000" cy="230" r="24"/><circle class="m-copa" cx="870" cy="790" r="24"/>
+                <circle class="m-copa" cx="980" cy="570" r="22"/><circle class="m-copa" cx="1450" cy="620" r="28"/>
+                <circle class="m-copa" cx="1500" cy="760" r="24"/><circle class="m-copa" cx="760" cy="868" r="22"/>
+                <circle class="m-copa" cx="520" cy="300" r="20"/><circle class="m-copa" cx="230" cy="190" r="18"/>
+                <circle class="m-copa" cx="40" cy="650" r="24"/><circle class="m-copa" cx="1420" cy="850" r="26"/>
+              </g>
+            </svg>
+
+            <!-- A vida do mapa: o que se mexe fica numa camada própria, que a placa de vídeo move sozinha -->
+            <div class="mapa__vida" aria-hidden="true">
+              <span class="m-vida m-vida--sirene" style="--x: 124; --y: 44"></span>
+              <svg class="m-vida m-vida--brilho" data-caso="1" style="--x: 400; --y: 172" viewBox="-10 -10 20 20" focusable="false">
+                <path d="M0-9 1.8-1.8 9 0 1.8 1.8 0 9-1.8 1.8-9 0-1.8-1.8Z"/>
+              </svg>
+              <svg class="m-vida m-vida--roda" data-caso="2" style="--x: 600; --y: 650" viewBox="-75 -75 150 150" focusable="false">
+                <circle class="m-roda-aro" r="64"/>
+                <circle class="m-roda-aro" r="40"/>
+                <path class="m-roda-raio" d="M0-64V64M-64 0H64M-45-45 45 45M-45 45 45-45"/>
+                <circle class="m-roda-cabine m-roda-cabine--1" cy="-64" r="8"/><circle class="m-roda-cabine m-roda-cabine--2" cx="45" cy="-45" r="8"/>
+                <circle class="m-roda-cabine m-roda-cabine--3" cx="64" r="8"/><circle class="m-roda-cabine m-roda-cabine--1" cx="45" cy="45" r="8"/>
+                <circle class="m-roda-cabine m-roda-cabine--2" cy="64" r="8"/><circle class="m-roda-cabine m-roda-cabine--3" cx="-45" cy="45" r="8"/>
+                <circle class="m-roda-cabine m-roda-cabine--1" cx="-64" r="8"/><circle class="m-roda-cabine m-roda-cabine--2" cx="-45" cy="-45" r="8"/>
+                <circle class="m-roda-centro" r="8"/>
+              </svg>
+              <svg class="m-vida m-vida--fantasma" data-caso="3" style="--x: 695; --y: 492" viewBox="0 0 34 40" focusable="false">
+                <path class="m-fantasma" d="M17 1C8 1 3 8 3 17v21l4.7-4 4.6 4 4.7-4 4.7 4 4.6-4 4.7 4V17C31 8 26 1 17 1Z"/>
+                <ellipse class="m-fantasma-olho" cx="12.5" cy="15" rx="2.4" ry="3.2"/>
+                <ellipse class="m-fantasma-olho" cx="21.5" cy="15" rx="2.4" ry="3.2"/>
+              </svg>
+              <span class="m-vida m-vida--fumaca" data-caso="4" style="--x: 1254; --y: 624"><i></i><i></i><i></i></span>
+              <span class="m-vida m-vida--neve" data-caso="5" style="--x: 1100; --y: 0; --l: 500; --a: 470"></span>
+            </div>
+            <div id="mapa-neblina" class="mapa__neblina" aria-hidden="true"></div>
+            <div id="mapa-placas" class="mapa__placas"></div>
+            <div id="mapa-fases" class="mapa__nos"></div>
+            <div id="mapa-detetive" class="m-detetive" aria-hidden="true" hidden>
+              <svg class="m-detetive__corpo" viewBox="0 0 48 58" focusable="false">
+                <path class="m-detetive__pino" d="M24 56C19.5 47 6 38.5 6 24a18 18 0 0 1 36 0c0 14.5-13.5 23-18 32Z"/>
+                <use class="m-detetive__cartola" href="#icone-cartola" x="11" y="10" width="26" height="26"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div id="mapa-aviso" class="mapa__aviso" role="status" hidden></div>
+        <p class="mapa__deslize" aria-hidden="true">← Deslize o mapa para ver todos os casos →</p>
+      </section>
+      <aside id="mapa-painel" class="painel mapa__painel" aria-live="polite" aria-labelledby="mapa-painel-titulo"></aside>
+      <p id="mapa-erro" class="mensagem mensagem--erro mapa__erro" role="alert" hidden></p>
+    </main>
+  </div>
+
+  <!-- A ficha que abre um caso: a história e o botão de começar -->
+  <dialog id="ficha-caso" class="dialogo dialogo--ficha" aria-labelledby="ficha-caso-titulo">
+    <section class="papel ficha ficha--caso">
+      <svg class="clipe" aria-hidden="true"><use href="#icone-clipe"/></svg>
+      <header class="ficha__topo">
+        <p id="ficha-caso-numero" class="rotulo">Caso nº 001</p>
+        <p class="carimbo" aria-hidden="true">Confidencial</p>
+      </header>
+      <h2 id="ficha-caso-titulo" class="ficha-caso__titulo" tabindex="-1" autofocus>-</h2>
+      <div id="ficha-caso-historia" class="historia"></div>
+      <form method="dialog" class="ficha-caso__acoes">
+        <button type="submit" value="cancelar" class="botao">Voltar ao mapa</button>
+        <button type="submit" value="comecar" class="botao botao--principal">
+          <svg class="icone" aria-hidden="true"><use href="#icone-lupa"/></svg>
+          <span id="ficha-caso-comecar">Começar a investigação</span>
+        </button>
+      </form>
+    </section>
+  </dialog>
+
+  <!-- Investigação: o HUD, o dossiê da fase, o terminal SQL e a conclusão -->
+  <div id="investigacao" class="tela investigacao" hidden>
+    <header class="hud">
+      <div class="hud__conteudo">
+        <div class="hud__marca">
+          <svg class="icone icone--marca" aria-hidden="true"><use href="#icone-cartola"/></svg>
+          <strong>Detetive SQL</strong>
+        </div>
+        <div class="hud__percurso">
+          <span id="hud-caso" class="hud__caso"></span>
+          <ol id="trilha" class="trilha" aria-label="Fases do caso"></ol>
+        </div>
+        <dl class="hud__status">
+          <div><dt>Agente</dt><dd id="hud-agente">-</dd></div>
+          <div><dt id="hud-tempo-rotulo">Tempo</dt><dd id="hud-tempo">00:00:00</dd></div>
+          <div><dt>Consultas</dt><dd id="hud-consultas">0</dd></div>
+          <div class="hud__conexao"><dt>Conexão</dt><dd id="hud-sinal" data-estado="online">Linha segura</dd></div>
+        </dl>
+        <div class="hud__acoes">
+          <button type="button" id="botao-como-jogar" class="botao botao--icone" title="Como jogar" aria-label="Como jogar">
+            <svg class="icone" aria-hidden="true"><use href="#icone-ajuda"/></svg>
+          </button>
+          <button type="button" class="botao botao--icone alternar-tema" data-alternar-tema>
+            <svg class="icone icone-tema--sol" aria-hidden="true"><use href="#icone-sol"/></svg>
+            <svg class="icone icone-tema--lua" aria-hidden="true"><use href="#icone-lua"/></svg>
+          </button>
+          <button type="button" id="botao-mapa" class="botao botao--discreto" aria-label="Mapa dos casos"
+                  title="Voltar ao mapa dos casos. O relógio do caso continua correndo.">
+            <svg class="icone" aria-hidden="true"><use href="#icone-mapa"/></svg>
+            <span class="hud__sair">Mapa</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- À esquerda, o que consultar (a pista e as tabelas); à direita, o trabalho, em passos -->
+    <main class="mesa">
+      <div class="mesa__lado">
+        <section class="painel papel dossie" aria-labelledby="titulo-fase">
+          <svg class="clipe" aria-hidden="true"><use href="#icone-clipe"/></svg>
+          <header class="painel__topo">
+            <p class="rotulo">
+              <span class="passo" aria-hidden="true">1</span>
+              Leia a pista · Fase <span id="numero-fase">-</span> de 4
+            </p>
+            <span id="conceito-fase" class="selo" hidden></span>
+            <span id="selo-treino" class="selo selo--treino" title="Jogar de novo uma fase já resolvida não muda o ranking" hidden>Treino · não conta no ranking</span>
+          </header>
+          <h2 id="titulo-fase" class="titulo-fase">Abrindo o dossiê…</h2>
+          <div id="pista" class="pista"></div>
+        </section>
+
+        <details class="painel arquivos" open>
+          <summary class="painel__topo">
+            <h2 class="rotulo">
+              <svg class="icone" aria-hidden="true"><use href="#icone-tabela"/></svg>
+              Tabelas do caso <span id="contagem-arquivos" class="contagem"></span>
+            </h2>
+          </summary>
+          <p class="dica">Toque numa tabela ou coluna para colocar o nome no terminal.</p>
+          <div id="esquema" class="esquema"></div>
+        </details>
+      </div>
+
+      <div class="mesa__trabalho">
+        <section class="painel terminal" aria-labelledby="titulo-terminal">
+          <header class="painel__topo">
+            <h2 id="titulo-terminal" class="rotulo">
+              <span class="passo" aria-hidden="true">2</span>
+              Escreva o SQL
+            </h2>
+            <span class="dica"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> executa · <kbd>Tab</kbd> completa</span>
+          </header>
+          <p class="terminal__conexao">conectado como <b>detetive_jogador</b> · somente leitura</p>
+          <div class="editor">
+            <pre id="realce" class="editor__realce" aria-hidden="true"></pre>
+            <textarea id="sql" class="editor__texto" spellcheck="false" autocapitalize="off" autocomplete="off"
+                      aria-label="Consulta SQL" aria-autocomplete="list" aria-controls="sugestoes"></textarea>
+            <ul id="sugestoes" class="sugestoes" role="listbox" aria-label="Sugestões" hidden></ul>
+          </div>
+          <div class="terminal__acoes">
+            <button type="button" id="botao-executar" class="botao botao--principal">
+              <svg class="icone" aria-hidden="true"><use href="#icone-executar"/></svg>
+              Executar
+            </button>
+            <button type="button" id="botao-limpar" class="botao">Limpar</button>
+            <button type="button" id="botao-colinha" class="botao" aria-haspopup="dialog">
+              <svg class="icone" aria-hidden="true"><use href="#icone-livro"/></svg>
+              Colinha de SQL
+            </button>
+            <details id="historico" class="historico">
+              <summary>Últimas consultas</summary>
+              <ol id="lista-historico"></ol>
+            </details>
+          </div>
+        </section>
+
+        <section class="painel resultado" aria-labelledby="titulo-resultado">
+          <header class="painel__topo">
+            <h2 id="titulo-resultado" class="rotulo">
+              <span class="passo" aria-hidden="true">3</span>
+              Veja o resultado
+            </h2>
+            <span id="resumo-resultado" class="resumo" aria-live="polite"></span>
+          </header>
+          <div id="area-resultado" class="area-resultado">
+            <p class="vazio">Execute uma consulta para ver os registros aqui.</p>
+          </div>
+        </section>
+
+        <section class="painel conclusao" aria-labelledby="titulo-conclusao">
+          <header class="painel__topo">
+            <h2 id="titulo-conclusao" class="rotulo">
+              <span class="passo" aria-hidden="true">4</span>
+              Envie a resposta
+            </h2>
+          </header>
+          <form id="form-resposta" class="resposta">
+            <label for="resposta" class="visualmente-oculto">Resposta da fase</label>
+            <input id="resposta" name="resposta" maxlength="500" autocomplete="off" placeholder="Digite a resposta da fase">
+            <button type="submit" class="botao botao--principal">Enviar</button>
+          </form>
+          <p class="dica">Toque numa célula do resultado para anotar o valor aqui.</p>
+          <p id="retorno-resposta" class="mensagem" role="status"></p>
+        </section>
+      </div>
+    </main>
+
+    <!-- A lâmpada de dicas, no canto de baixo à direita: 4 por fase, da mais fraca até a resposta -->
+    <button type="button" id="botao-dicas" class="lampada" aria-expanded="false" aria-controls="painel-dicas">
+      <svg class="icone" aria-hidden="true"><use href="#icone-lampada"/></svg>
+      Dicas
+      <span id="contador-dicas" class="lampada__contador">0/4</span>
+    </button>
+    <section id="painel-dicas" class="painel-dicas" aria-labelledby="titulo-dicas" hidden>
+      <header class="painel-dicas__topo">
+        <h2 id="titulo-dicas" class="painel-dicas__titulo">Dicas da fase <span id="fase-das-dicas">-</span></h2>
+        <button type="button" id="fechar-dicas" class="painel-dicas__fechar" aria-label="Fechar as dicas">×</button>
+      </header>
+      <p class="painel-dicas__explica">Abra uma de cada vez: a primeira é a mais leve, e a última mostra a resposta.</p>
+      <ol id="lista-dicas" class="lista-dicas"></ol>
+      <p id="erro-dicas" class="mensagem mensagem--erro" role="alert" hidden></p>
+    </section>
+  </div>
+
+  <!-- Encerramento: o relatório do caso resolvido -->
+  <main id="encerramento" class="tela encerramento" hidden>
+    <button type="button" class="botao botao--discreto alternar-tema canto-da-tela" data-alternar-tema>
+      <svg class="icone icone-tema--sol" aria-hidden="true"><use href="#icone-sol"/></svg>
+      <svg class="icone icone-tema--lua" aria-hidden="true"><use href="#icone-lua"/></svg>
+      <span class="alternar-tema__texto">Modo claro</span>
+    </button>
+    <section class="papel encerramento__painel" aria-labelledby="titulo-encerramento">
+      <p class="carimbo" aria-hidden="true">Caso encerrado</p>
+      <svg id="emblema-caso" class="pato-dourado" viewBox="0 0 64 64" aria-hidden="true"><use href="#icone-pato"/></svg>
+      <h1 id="titulo-encerramento" class="titulo-encerramento">Caso resolvido!</h1>
+      <p id="encerramento-caso" class="subtitulo encerramento__caso"></p>
+
+      <!-- O desempenho desta tentativa: de 1 a 3 estrelas, o motivo de cada uma e os números -->
+      <section class="estrelas" aria-labelledby="titulo-estrelas">
+        <h2 id="titulo-estrelas" class="visualmente-oculto">Suas estrelas</h2>
+        <p id="estrelas-tentativa" class="estrelas__tentativa" hidden></p>
+        <p id="estrelas-fila" class="estrelas__fila" role="img" aria-label="">
+          <svg class="estrela" aria-hidden="true"><use href="#icone-estrela"/></svg>
+          <svg class="estrela" aria-hidden="true"><use href="#icone-estrela"/></svg>
+          <svg class="estrela" aria-hidden="true"><use href="#icone-estrela"/></svg>
+        </p>
+        <p id="estrelas-frase" class="estrelas__frase"></p>
+        <ul id="estrelas-motivos" class="estrelas__motivos"></ul>
+      </section>
+      <dl class="placar">
+        <div><dt>Agente</dt><dd id="placar-agente">-</dd></div>
+        <div><dt>Tempo</dt><dd id="placar-tempo">-</dd></div>
+        <div><dt>Consultas</dt><dd id="placar-consultas">-</dd></div>
+        <div><dt>Dicas</dt><dd id="placar-dicas">-</dd></div>
+        <div><dt>Erros</dt><dd id="placar-erros">-</dd></div>
+      </dl>
+      <p id="placar-ranking" class="placar__ranking"></p>
+
+      <section class="relatorio" aria-labelledby="titulo-relatorio">
+        <h2 id="titulo-relatorio" class="ranking__titulo">O que aconteceu</h2>
+        <div id="epilogo" class="epilogo"></div>
+      </section>
+
+      <section class="ranking" aria-labelledby="titulo-ranking">
+        <h2 id="titulo-ranking" class="ranking__titulo">Ranking</h2>
+        <div id="ranking-final" class="ranking__conteudo" aria-live="polite"></div>
+      </section>
+
+      <!-- Tentar de novo, para melhorar o tempo; o mapa, onde o caminho até o próximo caso se abre -->
+      <div class="encerramento__acoes">
+        <button type="button" id="botao-tentar-de-novo" class="botao">
+          <svg class="icone" aria-hidden="true"><use href="#icone-de-novo"/></svg>
+          Tentar de novo
+        </button>
+        <button type="button" id="botao-ir-mapa" class="botao botao--principal">
+          <svg class="icone" aria-hidden="true"><use href="#icone-mapa"/></svg>
+          Ir para o mapa
+        </button>
+        <button type="button" id="botao-compartilhar" class="botao" title="Compartilhar o seu resultado">
+          <svg class="icone" aria-hidden="true"><use href="#icone-compartilhar"/></svg>
+          Compartilhar
+        </button>
+      </div>
+      <p id="retorno-compartilhar" class="mensagem encerramento__retorno" role="status"></p>
+      <p id="erro-encerramento" class="mensagem mensagem--erro" role="alert" hidden></p>
+    </section>
+  </main>
+
+  <!-- Confirmação antes de tentar de novo -->
+  <dialog id="dialogo-tentar" class="dialogo" aria-labelledby="titulo-dialogo-tentar">
+    <h2 id="titulo-dialogo-tentar" class="dialogo__titulo">Tentar de novo?</h2>
+    <div class="dialogo__texto">
+      <p>Você volta para a fase 1, com o relógio, as consultas, as dicas e os erros zerados.</p>
+      <p>O ranking fica com o seu melhor resultado: se esta tentativa for pior, nada muda.</p>
+    </div>
+    <form method="dialog" class="dialogo__acoes">
+      <button type="submit" value="cancelar" class="botao">Cancelar</button>
+      <button type="submit" value="comecar" class="botao botao--principal">Começar de novo</button>
+    </form>
+  </dialog>
+
+  <!-- O ranking público, aberto pela abertura e pelo mapa: o geral e o de cada caso, em abas -->
+  <dialog id="dialogo-ranking" class="dialogo dialogo--ranking" aria-labelledby="titulo-dialogo-ranking">
+    <h2 id="titulo-dialogo-ranking" class="dialogo__titulo">Ranking</h2>
+    <div id="abas-ranking" class="abas abas--ranking" role="tablist" aria-label="Qual ranking"></div>
+    <p id="ranking-publico-sobre" class="ranking__sobre"></p>
+    <div id="ranking-publico" class="ranking__conteudo" role="tabpanel" aria-live="polite"></div>
+    <form method="dialog">
+      <button type="submit" class="botao botao--principal">Fechar</button>
+    </form>
+  </dialog>
+
+  <!-- A colinha de SQL: os comandos que resolvem os casos, com exemplos de uma escola de mentira.
+       Não custa tempo, ao contrário das dicas. O conceito da fase atual aparece destacado. -->
+  <dialog id="colinha" class="dialogo dialogo--colinha" aria-labelledby="titulo-colinha">
+    <h2 id="titulo-colinha" class="dialogo__titulo" tabindex="-1" autofocus>Colinha de SQL</h2>
+    <p class="colinha__intro">Os comandos que resolvem os casos. Os exemplos usam uma escola de mentira, com as
+      tabelas <code>alunos</code>, <code>professores</code>, <code>turmas</code>, <code>presencas</code> e
+      <code>notas</code>: troque pelos nomes das tabelas do caso.
+      A colinha não soma tempo no ranking.</p>
+    <div class="colinha">
+      <section class="colinha__item" data-conceitos="select">
+        <h3>SELECT e FROM <small>escolher colunas</small></h3>
+        <p>Diga as colunas e a tabela. O <code>*</code> traz todas as colunas, e o <code>LIMIT</code> mostra só as
+          primeiras linhas: bom para espiar uma tabela.</p>
+        <pre>SELECT nome, idade FROM alunos LIMIT 10;</pre>
+      </section>
+      <section class="colinha__item" data-conceitos="where subconsultas ilike horários">
+        <h3>WHERE <small>filtrar linhas</small></h3>
+        <p>Textos vão entre aspas simples, escritos igual ao banco, com acento e maiúsculas. Junte condições com
+          <code>AND</code> e <code>OR</code>.</p>
+        <pre>SELECT nome FROM alunos
+WHERE cidade = 'São Paulo' AND idade >= 18;</pre>
+        <p>Datas e horas também vão entre aspas, no formato <code>'ano-mês-dia hora:minuto'</code>.
+          <code>BETWEEN</code> pega um intervalo, com as duas pontas.</p>
+        <pre>SELECT * FROM presencas
+WHERE data_hora BETWEEN '2026-03-02 08:00' AND '2026-03-02 12:00';</pre>
+        <p>O <code>BETWEEN</code> também funciona ao contrário: um horário entre duas colunas. Aqui, as turmas que
+          estavam em aula às 9h30.</p>
+        <pre>SELECT nome FROM turmas
+WHERE '2026-03-02 09:30' BETWEEN inicio AND fim;</pre>
+        <p>Para achar um pedaço de texto, use <code>ILIKE</code> com <code>%</code> (qualquer coisa antes ou
+          depois), sem ligar para maiúsculas. O <code>LIKE</code> liga: <code>'%Silva%'</code> não acha
+          <code>SILVA</code>.</p>
+        <pre>SELECT nome FROM alunos WHERE nome ILIKE '%silva%';</pre>
+      </section>
+      <section class="colinha__item" data-conceitos="null">
+        <h3>IS NULL <small>achar o vazio</small></h3>
+        <p>Uma coluna sem valor guarda <code>NULL</code>: o valor que não se sabe. Nada é igual a ele, nem outro
+          <code>NULL</code>, então o <code>= NULL</code> nunca acha nada. Use <code>IS NULL</code>, ou
+          <code>IS NOT NULL</code> para o contrário.</p>
+        <pre>SELECT nome FROM alunos
+WHERE email IS NULL;</pre>
+      </section>
+      <section class="colinha__item" data-conceitos="ordem order limit">
+        <h3>ORDER BY, LIMIT e DISTINCT <small>ordenar, cortar e tirar repetidos</small></h3>
+        <p><code>ORDER BY</code> ordena; com <code>DESC</code>, do maior para o menor. Com <code>LIMIT 1</code> no fim,
+          sobra só o primeiro da fila: o mais recente, o maior, o último.</p>
+        <pre>SELECT * FROM presencas
+ORDER BY data_hora DESC
+LIMIT 1;</pre>
+        <p><code>DISTINCT</code> mostra cada valor uma vez só: ótimo para ver como os textos estão escritos.</p>
+        <pre>SELECT DISTINCT cidade FROM alunos ORDER BY cidade;</pre>
+      </section>
+      <section class="colinha__item" data-conceitos="join">
+        <h3>JOIN <small>juntar tabelas</small></h3>
+        <p>Junte duas tabelas pela coluna que liga uma à outra. Aqui, cada aluno guarda o <code>id</code> da turma em
+          <code>turma_id</code>. No caso, procure colunas que guardam o mesmo valor nas duas tabelas.</p>
+        <pre>SELECT a.nome, t.sala
+FROM alunos a
+JOIN turmas t ON t.id = a.turma_id;</pre>
+        <p>As letras <code>a</code> e <code>t</code> são apelidos: <code>a.nome</code> é a coluna nome da tabela
+          alunos.</p>
+      </section>
+      <section class="colinha__item" data-conceitos="left">
+        <h3>LEFT JOIN <small>quem ficou sem par</small></h3>
+        <p>O <code>JOIN</code> só mostra as linhas que acharam par na outra tabela. O <code>LEFT JOIN</code> mostra
+          todas as da primeira; quando não há par, as colunas da outra tabela vêm <code>NULL</code>.</p>
+        <pre>SELECT t.nome, p.nome AS professor
+FROM turmas t
+LEFT JOIN professores p ON p.id = t.professor_id;</pre>
+        <p>Com <code>IS NULL</code> no <code>WHERE</code>, sobram só as que ficaram sem par. Aqui, as turmas ainda sem
+          professor.</p>
+        <pre>SELECT t.nome
+FROM turmas t
+LEFT JOIN professores p ON p.id = t.professor_id
+WHERE p.id IS NULL;</pre>
+      </section>
+      <section class="colinha__item" data-conceitos="mesma">
+        <h3>A mesma tabela, dois JOINs <small>uma tabela com dois papéis</small></h3>
+        <p>Quando duas colunas apontam para a mesma tabela, junte essa tabela duas vezes, cada uma com um apelido.
+          Aqui, cada turma tem um professor titular e um substituto.</p>
+        <pre>SELECT t.nome, titular.nome AS titular, substituto.nome AS substituto
+FROM turmas t
+JOIN professores titular ON titular.id = t.titular_id
+JOIN professores substituto ON substituto.id = t.substituto_id;</pre>
+        <p>Cada apelido é uma cópia separada da tabela: <code>titular.nome</code> e <code>substituto.nome</code> são
+          pessoas diferentes.</p>
+      </section>
+      <section class="colinha__item" data-conceitos="self">
+        <h3>Self join <small>a tabela junto com ela mesma</small></h3>
+        <p>Uma tabela também se junta com ela mesma, com dois apelidos. Aqui, os colegas de turma da Ana: os alunos da
+          mesma turma que ela. O <code>&lt;&gt;</code> (diferente) tira a própria Ana da lista.</p>
+        <pre>SELECT colega.nome
+FROM alunos a
+JOIN alunos colega ON colega.turma_id = a.turma_id
+                  AND colega.id &lt;&gt; a.id
+WHERE a.nome = 'Ana Souza';</pre>
+      </section>
+      <section class="colinha__item" data-conceitos="subconsultas">
+        <h3>Subconsulta com IN <small>uma consulta dentro da outra</small></h3>
+        <p>A consulta de dentro devolve uma lista, e a de fora usa essa lista no filtro.</p>
+        <pre>SELECT nome FROM alunos
+WHERE turma_id IN (SELECT id FROM turmas WHERE turno = 'noite');</pre>
+      </section>
+      <section class="colinha__item" data-conceitos="exists">
+        <h3>EXISTS e NOT EXISTS <small>tem ou não tem par</small></h3>
+        <p>A consulta de dentro olha cada linha da de fora: repare no <code>a.id</code> lá dentro. O
+          <code>EXISTS</code> fica com as linhas para as quais ela acha alguma coisa; o <code>NOT EXISTS</code>, com as
+          que ela não acha nada. Aqui, os alunos que não foram a nenhuma aula em março.</p>
+        <pre>SELECT a.nome
+FROM alunos a
+WHERE NOT EXISTS (
+  SELECT 1 FROM presencas p
+  WHERE p.aluno_id = a.id
+    AND p.data_hora BETWEEN '2026-03-01' AND '2026-03-31 23:59'
+);</pre>
+        <p>Cuidado com o <code>NOT IN</code>: se a lista de dentro tiver um <code>NULL</code>, ele não acha ninguém. O
+          <code>NOT EXISTS</code> não tem esse problema.</p>
+      </section>
+      <section class="colinha__item" data-conceitos="union">
+        <h3>UNION <small>uma lista embaixo da outra</small></h3>
+        <p>Junta o resultado de duas consultas com as mesmas colunas. O <code>UNION</code> tira as linhas repetidas; o
+          <code>UNION ALL</code> deixa todas.</p>
+        <pre>SELECT nome FROM alunos
+UNION
+SELECT nome FROM professores;</pre>
+        <p>Entre parênteses, no <code>FROM</code>, o <code>UNION</code> vira uma tabela só, que dá para filtrar e juntar
+          com outras.</p>
+        <pre>SELECT t.nome
+FROM (SELECT nome, cidade FROM alunos
+      UNION ALL
+      SELECT nome, cidade FROM professores) t
+WHERE t.cidade = 'Santos';</pre>
+      </section>
+      <section class="colinha__item" data-conceitos="except intersect">
+        <h3>EXCEPT e INTERSECT <small>comparar duas listas</small></h3>
+        <p>Como o <code>UNION</code>, juntam duas consultas com as mesmas colunas. O <code>EXCEPT</code> fica com o que
+          está na primeira e não está na segunda: a ordem importa. Aqui, os alunos que não foram a nenhuma aula.</p>
+        <pre>SELECT id FROM alunos
+EXCEPT
+SELECT aluno_id FROM presencas;</pre>
+        <p>O <code>INTERSECT</code> fica só com o que está nas duas: aqui, quem é aluno e professor ao mesmo tempo. Dá
+          para encadear: com mais um <code>INTERSECT</code>, sobra o que está nas três listas.</p>
+        <pre>SELECT nome FROM alunos
+INTERSECT
+SELECT nome FROM professores;</pre>
+      </section>
+      <section class="colinha__item" data-conceitos="group count having">
+        <h3>GROUP BY e COUNT <small>contar por grupo</small></h3>
+        <p>Junta as linhas com o mesmo valor num grupo só e conta quantas são. <code>HAVING</code> filtra os grupos
+          depois de contar.</p>
+        <pre>SELECT turma_id, count(*) AS total
+FROM alunos
+GROUP BY turma_id
+HAVING count(*) > 30
+ORDER BY total DESC;</pre>
+        <p><code>count(*)</code> conta linhas; <code>count(DISTINCT coluna)</code> conta valores diferentes. Aqui, os
+          alunos que assistiram aula em mais de uma sala.</p>
+        <pre>SELECT aluno_id, count(DISTINCT sala) AS salas
+FROM presencas
+GROUP BY aluno_id
+HAVING count(DISTINCT sala) > 1;</pre>
+      </section>
+      <section class="colinha__item" data-conceitos="with">
+        <h3>WITH <small>uma consulta com nome</small></h3>
+        <p>O <code>WITH</code> dá um nome a uma consulta, e a consulta principal usa esse nome como se fosse uma
+          tabela. O nome só vale dentro da mesma consulta: escreva o <code>WITH</code> sempre junto. Aqui, a primeira
+          presença da Ana e quem chegou até meia hora depois dela.</p>
+        <pre>WITH chegada_da_ana AS (
+  SELECT MIN(p.data_hora) AS hora
+  FROM presencas p
+  JOIN alunos a ON a.id = p.aluno_id
+  WHERE a.nome = 'Ana Souza'
+)
+SELECT a.nome, p.data_hora
+FROM presencas p
+JOIN alunos a ON a.id = p.aluno_id
+JOIN chegada_da_ana c ON p.data_hora > c.hora
+                     AND p.data_hora &lt;= c.hora + INTERVAL '30 minutes';</pre>
+        <p>O <code>INTERVAL</code> soma tempo a uma data. O tempo vai entre aspas e em inglês:
+          <code>'30 minutes'</code>, <code>'2 hours'</code>, <code>'1 day'</code>.</p>
+      </section>
+      <section class="colinha__item" data-conceitos="row_number">
+        <h3>ROW_NUMBER <small>numerar as linhas</small></h3>
+        <p>O <code>ROW_NUMBER() OVER (...)</code> numera as linhas: 1, 2, 3... O <code>PARTITION BY</code> recomeça a
+          conta em cada grupo, e o <code>ORDER BY</code> diz quem é o número 1. Aqui, as presenças de cada aluno, da
+          mais recente para a mais antiga.</p>
+        <pre>SELECT aluno_id, data_hora,
+       ROW_NUMBER() OVER (PARTITION BY aluno_id
+                          ORDER BY data_hora DESC) AS posicao
+FROM presencas;</pre>
+        <p>O <code>WHERE</code> não enxerga a <code>posicao</code>: ele roda antes do <code>ROW_NUMBER</code>. Para
+          ficar só com a última presença de cada aluno, numere num <code>WITH</code> e filtre na consulta principal.</p>
+        <pre>WITH numeradas AS (
+  SELECT aluno_id, data_hora,
+         ROW_NUMBER() OVER (PARTITION BY aluno_id
+                            ORDER BY data_hora DESC) AS posicao
+  FROM presencas
+)
+SELECT * FROM numeradas WHERE posicao = 1;</pre>
+      </section>
+      <section class="colinha__item" data-conceitos="lag">
+        <h3>LAG <small>o valor da linha anterior</small></h3>
+        <p>O <code>LAG(coluna) OVER (ORDER BY ...)</code> traz o valor da linha anterior, na ordem do
+          <code>OVER</code>. A primeira linha não tem anterior, e fica com <code>NULL</code>. Aqui, cada nota do aluno 7
+          ao lado da nota anterior, e quanto ela subiu.</p>
+        <pre>SELECT data, nota,
+       LAG(nota) OVER (ORDER BY data) AS nota_anterior,
+       nota - LAG(nota) OVER (ORDER BY data) AS subiu
+FROM notas
+WHERE aluno_id = 7;</pre>
+        <p>Com <code>PARTITION BY aluno_id</code> dentro do <code>OVER</code>, cada aluno é comparado só com ele
+          mesmo. E, como o <code>ROW_NUMBER</code>, o <code>LAG</code> não pode ficar no <code>WHERE</code>: calcule
+          num <code>WITH</code> e filtre depois.</p>
+      </section>
+      <section class="colinha__item" data-conceitos="etapas">
+        <h3>Várias etapas com WITH <small>um problema grande em partes</small></h3>
+        <p>Um <code>WITH</code> pode ter várias consultas, separadas por vírgula, e cada uma usa as de antes. Resolva
+          um pedaço por vez. Aqui, a primeira prova em que a nota da Ana subiu, e as aulas a que ela foi na semana
+          antes dessa prova.</p>
+        <pre>WITH notas_da_ana AS (
+  SELECT n.data, n.nota,
+         LAG(n.nota) OVER (ORDER BY n.data) AS antes
+  FROM notas n
+  JOIN alunos a ON a.id = n.aluno_id
+  WHERE a.nome = 'Ana Souza'
+),
+subiu AS (
+  SELECT data FROM notas_da_ana
+  WHERE nota > antes
+  ORDER BY data
+  LIMIT 1
+)
+SELECT p.data_hora, p.sala
+FROM presencas p
+JOIN alunos a ON a.id = p.aluno_id
+JOIN subiu s ON p.data_hora BETWEEN s.data - INTERVAL '7 days' AND s.data
+WHERE a.nome = 'Ana Souza';</pre>
+        <p>Antes de juntar tudo, confira cada etapa sozinha, como <code>SELECT * FROM notas_da_ana</code>, com o
+          <code>WITH</code> em cima.</p>
+      </section>
+    </div>
+    <form method="dialog">
+      <button type="submit" class="botao botao--principal">Fechar</button>
+    </form>
+  </dialog>
+
+  <!-- Como jogar: aparece na primeira investigação e pelo botão de ajuda do HUD -->
+  <dialog id="como-jogar" class="dialogo" aria-labelledby="titulo-como-jogar">
+    <h2 id="titulo-como-jogar" class="dialogo__titulo">Como jogar</h2>
+    <ol class="passos">
+      <li><span class="passo" aria-hidden="true">1</span>
+        <p><strong>Leia a pista.</strong> O dossiê diz o que você precisa descobrir em cada fase.</p></li>
+      <li><span class="passo" aria-hidden="true">2</span>
+        <p><strong>Escreva o SQL</strong> no terminal e clique em Executar. Enquanto você digita, o terminal
+          sugere comandos, tabelas e colunas. Esqueceu um comando? A <strong>Colinha de SQL</strong>, embaixo do
+          terminal, tem exemplos.</p></li>
+      <li><span class="passo" aria-hidden="true">3</span>
+        <p><strong>Veja o resultado.</strong> Toque numa célula para anotar o valor na resposta.</p></li>
+      <li><span class="passo" aria-hidden="true">4</span>
+        <p><strong>Envie a resposta.</strong> Travou? A lâmpada no canto de baixo, à direita, tem 4 dicas por fase,
+          e a última mostra a resposta.</p></li>
+    </ol>
+    <form method="dialog">
+      <button type="submit" class="botao botao--principal">Entendi, vamos lá</button>
+    </form>
+  </dialog>
+
+  <!-- Aviso por cima da tela: acerto, erro e fim do caso -->
+  <div id="aviso" class="aviso" role="status" aria-live="assertive" hidden>
+    <div class="aviso__caixa">
+      <p id="aviso-titulo" class="aviso__titulo"></p>
+      <p id="aviso-texto" class="aviso__texto"></p>
+      <div class="aviso__barra" aria-hidden="true"></div>
+    </div>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,86 @@
+spring:
+  application:
+    name: detetive-sql
+
+  # Em desenvolvimento, as senhas vêm do mesmo .env usado pelo Docker Compose.
+  # Em produção não existe .env: as variáveis vêm do ambiente do servidor.
+  config:
+    import: optional:file:.env[.properties]
+
+  # Banco do sistema (conexão principal): jogadores, fases, respostas,
+  # progresso e consultas. Leitura e escrita.
+  datasource:
+    url: ${SISTEMA_DB_URL:jdbc:postgresql://localhost:${POSTGRES_PORTA:5432}/detetive_sistema}
+    username: ${SISTEMA_DB_USER:detetive_sistema}
+    password: ${SISTEMA_DB_PASSWORD}
+    hikari:
+      pool-name: sistema
+
+  # O Flyway automático do Spring Boot cuida do banco do sistema, com as
+  # migrações em src/main/resources/db/sistema. O banco do caso tem o próprio
+  # Flyway, criado em BancoDoCasoConfig, com as migrações em db/caso.
+  flyway:
+    locations: classpath:db/sistema
+
+  # O navegador confere se os arquivos da tela mudaram a cada visita e só baixa
+  # de novo o que mudou (o resto volta como 304, sem corpo): depois de atualizar
+  # o jogo, ninguém fica com a versão velha guardada.
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          no-cache: true
+
+  # O Spring prepara a parte que atende os pedidos já na subida, e não no
+  # primeiro acesso: quem abre o jogo logo depois de o servidor ligar não espera.
+  mvc:
+    servlet:
+      load-on-startup: 1
+
+# HTML, CSS, JavaScript, JSON e SVG vão comprimidos: a página pesa bem menos para baixar
+server:
+  compression:
+    enabled: true
+    mime-types: text/html,text/css,text/javascript,application/javascript,application/json,image/svg+xml
+
+detetive:
+  # Banco do caso: pessoas, acessos, depoimentos e compras.
+  # Só é usado por quem pedir explicitamente com @Qualifier("caso").
+  caso:
+    datasource:
+      url: ${CASO_DB_URL:jdbc:postgresql://localhost:${POSTGRES_PORTA:5432}/detetive_caso}
+      username: ${CASO_DB_USER:detetive_caso}
+      password: ${CASO_DB_PASSWORD}
+      hikari:
+        pool-name: caso
+
+  # Conexão com o banco do caso usada só para rodar o SQL do jogador, com o
+  # usuário somente leitura detetive_jogador.
+  jogador:
+    datasource:
+      url: ${JOGADOR_DB_URL:jdbc:postgresql://localhost:${POSTGRES_PORTA:5432}/detetive_caso}
+      username: ${JOGADOR_DB_USER:detetive_jogador}
+      password: ${JOGADOR_DB_PASSWORD}
+      hikari:
+        pool-name: jogador
+        maximum-pool-size: 5
+        read-only: true
+        # Se as 5 conexões estiverem ocupadas, espera até 3 segundos por uma
+        connection-timeout: 3000
+        data-source-properties:
+          # O driver recusa resultados com mais de 2 MB
+          maxResultBuffer: 2M
+
+  # Limites do SQL do jogador
+  consultas:
+    maximo-de-linhas: 200
+    tempo-limite: 5s
+
+  # O ranking: só quem resolveu o caso, do menor para o maior tempo. O tempo do
+  # ranking é o tempo real de investigação mais o que as dicas e as respostas
+  # erradas somam; no empate, fica na frente quem executou menos consultas.
+  ranking:
+    tamanho: 10        # quantas colocações a lista mostra
+    por-dica: 1m       # cada dica 1, 2 ou 3 de uma fase
+    pela-resposta: 5m  # a dica 4 de uma fase, que mostra a resposta
+    por-erro: 1m       # cada resposta errada
