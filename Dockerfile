@@ -1,6 +1,6 @@
 # Imagem do jogo para a publicação na internet (veja docs/PUBLICAR.md).
-# O Render constrói esta imagem sozinho, a partir do GitHub, a cada push na
-# branch dev. No computador, o jogo continua rodando como antes, sem ela.
+# O Render constrói esta imagem sozinho, a partir do GitHub, a cada versão
+# nova na branch main. No computador, o jogo continua rodando como antes, sem ela.
 
 # 1) Constrói o jar com o Maven. Os testes ficam de fora: eles precisam do
 #    Docker e já rodam no computador antes de cada push.
