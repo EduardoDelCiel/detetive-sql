@@ -9,7 +9,9 @@ services:
     # Na Virgínia (EUA), perto do banco do Neon na região AWS US East 1 (N. Virginia):
     # o jogo conversa com o banco muitas vezes a cada clique
     region: virginia
-    branch: dev
+    # O site mostra a branch main. O trabalho do dia a dia fica na dev, e uma
+    # versão nova entra no ar quando a dev é juntada na main (pull request no GitHub).
+    branch: main
     dockerfilePath: ./Dockerfile
     healthCheckPath: /
     envVars:

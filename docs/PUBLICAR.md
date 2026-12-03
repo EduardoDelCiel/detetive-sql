@@ -9,7 +9,7 @@ São dois serviços, os dois com plano grátis:
 | [Neon](https://neon.com) | guarda o banco de dados (PostgreSQL): contas, progresso, ranking e as tabelas dos casos |
 | [Render](https://render.com) | roda o jogo e dá o link |
 
-Tudo é feito pelo navegador e leva uns 20 minutos. Não precisa instalar nada no computador: o que o Render usa já está no repositório, na branch `dev`.
+Tudo é feito pelo navegador e leva uns 20 minutos. Não precisa instalar nada no computador: o que o Render usa já está no repositório, na branch `main`.
 
 > **Um segredo:** o endereço do banco que o Neon mostra (o `DATABASE_URL`) traz a senha do banco. Ele vai só para o Render. Não coloque esse endereço no GitHub nem mande por mensagem.
 
@@ -43,7 +43,7 @@ Tudo é feito pelo navegador e leva uns 20 minutos. Não precisa instalar nada n
 3. Na lista de repositórios, escolha `EduardoDelCiel/detetive-sql` e clique em **Connect**. Se ele não aparecer na lista, clique em **Configure GitHub** e dê ao Render acesso a esse repositório.
 4. Preencha:
    - **Blueprint Name:** `detetive-sql`
-   - **Branch:** `dev`
+   - **Branch:** `main`
 
    O Render lê o `render.yaml` e mostra o que vai criar: um **Web Service** chamado `detetive-sql`, no plano **Free**.
 5. No campo **DATABASE_URL**, cole o endereço que você copiou do Neon. Só esse campo precisa ser preenchido: as senhas dos usuários do jogo, o Render sorteia sozinho.
@@ -66,7 +66,7 @@ Tudo é feito pelo navegador e leva uns 20 minutos. Não precisa instalar nada n
 
 - **O site dorme.** No plano grátis, depois de 15 minutos sem ninguém jogando, o Render desliga o jogo. Quem abre o link depois disso espera de 1 a 2 minutos, enquanto o jogo liga de novo. Dali em diante, tudo fica rápido. Antes de mostrar o jogo para alguém, abra o link uns minutos antes.
 - **Nada se perde.** Contas, progresso e ranking ficam no banco do Neon. Eles continuam lá quando o site dorme e quando sai uma versão nova.
-- **A versão nova entra sozinha.** A cada push na branch `dev`, o Render constrói e publica a versão nova, em uns 5 minutos. Enquanto ela não fica pronta, a versão anterior continua no ar. Se a nova der erro, a anterior também continua, e o erro aparece nas abas **Events** e **Logs** do serviço.
+- **Publicar uma versão nova.** O trabalho do dia a dia fica na branch `dev`, e o site mostra a branch `main`: um commit na `dev` não muda o site. Para publicar, abra no GitHub um pull request da `dev` para a `main` (**Pull requests** → **New pull request**, com **base** `main` e **compare** `dev`) e faça o merge. Em uns 5 minutos, o Render constrói e publica a versão nova. Enquanto ela não fica pronta, a versão anterior continua no ar. Se a nova der erro, a anterior também continua, e o erro aparece nas abas **Events** e **Logs** do serviço.
 - **Os limites do plano grátis:**
   - **Render:** 750 horas de site ligado por mês, o que dá para deixar o jogo no ar o mês inteiro.
   - **Neon:** o banco também dorme, depois de 5 minutos parado. O plano tem um limite de uso por mês (100 "CU-horas") e um limite de espaço, mas os dados do jogo ocupam só alguns megabytes. Para um jogo que algumas pessoas jogam por dia, sobra. Se o limite de um mês acabar, o banco para até o mês seguinte. O consumo aparece no painel do Neon.
@@ -121,7 +121,7 @@ Nada: o jogo usa só os planos grátis do Render e do Neon. Se um dia o jogo pre
 
 | Arquivo | O que faz |
 |---|---|
-| `render.yaml` | diz ao Render o que criar: o serviço do jogo, no plano grátis, na Virgínia, a partir da branch `dev`, com as variáveis |
+| `render.yaml` | diz ao Render o que criar: o serviço do jogo, no plano grátis, na Virgínia, a partir da branch `main`, com as variáveis |
 | `Dockerfile` | a receita da imagem do jogo: o Maven constrói o jogo, e a imagem final leva só o Java e o jogo, sem o código e sem o Maven |
 | `.dockerignore` | deixa de fora da imagem tudo o que não é o `pom.xml` e o `src/main`, principalmente o `.env` com as senhas do seu computador |
 | `config/BancoNaNuvem.java` | com o `DATABASE_URL`, cria os usuários e os bancos do jogo no Neon antes de o jogo subir |
