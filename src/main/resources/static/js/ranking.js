@@ -165,9 +165,12 @@ function proximo({ voce, linhas }) {
   if (falta > 0) {
     paragrafo.append(`Para passar ${acima.nome} (${ordinal(acima.posicao)}), você precisa fazer `,
       criar('strong', '', `${duracaoFalada(falta)} a menos`), '.');
-  } else {
+  } else if (acima.consultas < voce.consultas) {
     paragrafo.append(`Você empatou no tempo com ${acima.nome} (${ordinal(acima.posicao)}); `
       + 'no empate, fica na frente quem executou menos consultas.');
+  } else {
+    paragrafo.append(`Você empatou no tempo e nas consultas com ${acima.nome} (${ordinal(acima.posicao)}); `
+      + 'aí, fica na frente quem terminou primeiro.');
   }
   return paragrafo;
 }
@@ -182,7 +185,8 @@ function regrasEmTexto({ regras, tipo }) {
       + `Vale a melhor tentativa de cada caso, com o tempo do ranking do caso (o tempo de investigação + ${doTempo}).`;
   }
   return `Tempo do ranking: o tempo de investigação + ${doTempo}. Vale a melhor tentativa de cada um. `
-    + 'No empate, fica na frente quem executou menos consultas (as vezes em que a pessoa executou SQL).';
+    + 'No empate, fica na frente quem executou menos consultas (as vezes em que a pessoa executou SQL) e, depois, '
+    + 'quem terminou primeiro.';
 }
 
 /** Desenha o ranking em destino, a partir do que já foi carregado. */
